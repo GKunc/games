@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wieczór Gier</title>
+  <meta name="description" content="Gry towarzyskie w przeglądarce: słowne, imprezowe i dedukcyjne. Na jednym ekranie albo z telefonem w obiegu.">
+  <meta name="theme-color" content="#1E36C8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+  <header class="hero">
+    <h1 class="tiles" aria-label="Wieczór Gier">
+      <span class="tile-row" aria-hidden="true">
+        <span class="tile">W</span><span class="tile">I</span><span class="tile">E</span><span class="tile">C</span><span class="tile">Z</span><span class="tile">Ó</span><span class="tile">R</span>
+      </span>
+      <span class="tile-row" aria-hidden="true">
+        <span class="tile">G</span><span class="tile">I</span><span class="tile">E</span><span class="tile">R</span>
+      </span>
+    </h1>
+    <p class="lede">Wybierz grę. W jedne gracie wszyscy przy jednym ekranie, w innych telefon krąży z rąk do rąk.</p>
+  </header>
+
+  <main>
+    <nav class="filters" aria-label="Rodzaj gry" id="filters"></nav>
+    <ul class="shelf" id="shelf"></ul>
+    <p class="empty" id="empty" hidden>Nie ma jeszcze gier w tej kategorii.</p>
+  </main>
+
+  <footer class="footer">
+    <p>Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą.</p>
+  </footer>
+
+  <script type="module" src="assets/js/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+:root {
+  --table: #1E36C8;      /* stół: kobaltowe tło */
+  --table-deep: #14259A; /* cień stołu, obramowania na tle */
+  --ink: #120F3D;        /* tekst na kolorowych pudełkach */
+  --ivory: #FFF4D6;      /* płytki z literami */
+  --ivory-edge: #D9C48F; /* spód płytki */
+  --chalk: #F2F4FF;      /* tekst na tle */
+
+  --font: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --radius-box: 14px;
+  --radius-tile: 8px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--table);
+  color: var(--chalk);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  font-variation-settings: "opsz" 16;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ivory);
+  outline-offset: 3px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Nagłówek z płytkami ---------- */
+
+.hero {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 7vw, 5rem) clamp(1.25rem, 4vw, 2.5rem) 2rem;
+}
+
+.tiles {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.35rem, 1vw, 0.6rem);
+  margin: 0 0 1.75rem;
+  font-size: clamp(1.9rem, 7.4vw, 4.6rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.3rem, 0.9vw, 0.55rem);
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: 1.18em;
+  height: 1.22em;
+  padding-bottom: 0.04em;
+  border-radius: var(--radius-tile);
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow:
+    0 0.09em 0 var(--ivory-edge),
+    0 0.16em 0 var(--table-deep);
+  font-variation-settings: "opsz" 96, "wdth" 82;
+  animation: tile-drop 520ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.tile-row:first-child .tile:nth-child(odd) { rotate: -2deg; }
+.tile-row:first-child .tile:nth-child(3n) { rotate: 1.5deg; }
+.tile-row:last-child .tile:nth-child(even) { rotate: 2.5deg; }
+.tile-row:last-child .tile:first-child { rotate: -3deg; }
+
+.tile-row:first-child .tile:nth-child(1) { animation-delay: 0ms; }
+.tile-row:first-child .tile:nth-child(2) { animation-delay: 45ms; }
+.tile-row:first-child .tile:nth-child(3) { animation-delay: 90ms; }
+.tile-row:first-child .tile:nth-child(4) { animation-delay: 135ms; }
+.tile-row:first-child .tile:nth-child(5) { animation-delay: 180ms; }
+.tile-row:first-child .tile:nth-child(6) { animation-delay: 225ms; }
+.tile-row:first-child .tile:nth-child(7) { animation-delay: 270ms; }
+.tile-row:last-child .tile:nth-child(1) { animation-delay: 360ms; }
+.tile-row:last-child .tile:nth-child(2) { animation-delay: 405ms; }
+.tile-row:last-child .tile:nth-child(3) { animation-delay: 450ms; }
+.tile-row:last-child .tile:nth-child(4) { animation-delay: 495ms; }
+
+@keyframes tile-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.9em) scale(1.08);
+  }
+}
+
+.lede {
+  max-width: 34rem;
+  margin: 0;
+  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  line-height: 1.45;
+  color: rgb(242 244 255 / 0.88);
+}
+
+/* ---------- Filtry ---------- */
+
+main {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 2.5rem) 4rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 1.75rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.95rem;
+  border: 2px solid rgb(242 244 255 / 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--chalk);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--ivory);
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.chip-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+
+/* ---------- Półka z grami ---------- */
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf > li {
+  display: flex;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 1.4rem 1.4rem 1.2rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-box);
+  background: var(--box, var(--ivory));
+  color: var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  text-decoration: none;
+}
+
+a.box {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+a.box:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+a.box:active {
+  transform: translate(4px, 4px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.box-name {
+  margin: 0 0 0.5rem;
+  padding-right: 4.5rem; /* miejsce na naklejkę */
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 72, "wdth" 85;
+  text-wrap: balance;
+}
+
+.box-pitch {
+  flex: 1;
+  margin: 0 0 1.1rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  padding: 0.85rem 0 0;
+  border-top: 2px dashed rgb(18 15 61 / 0.35);
+  list-style: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.meta svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sticker {
+  position: absolute;
+  top: 1.1rem;
+  right: -0.6rem;
+  padding: 0.2rem 0.65rem 0.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  rotate: 6deg;
+}
+
+.box-play {
+  align-self: flex-start;
+  margin-top: 1rem;
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--box, var(--ivory));
+  font-weight: 700;
+}
+
+.empty {
+  margin: 2rem 0;
+  font-size: 1.1rem;
+}
+
+/* ---------- Stopka ---------- */
+
+.footer {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 2.5rem) 2.5rem;
+  font-size: 0.9rem;
+  color: rgb(242 244 255 / 0.7);
+}
+
+.footer p {
+  margin: 0;
+  max-width: 40rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    animation: none;
+  }
+
+  a.box {
+    transition: none;
+  }
+}
