@@ -1,0 +1,149 @@
+/* Rewolwer: hasło na górze, bębenek z nabojami pokazuje, ile punktów jest jeszcze do wzięcia. */
+
+.revolver {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.secret {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1rem 1rem 0.85rem;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--ivory);
+  box-shadow: 6px 6px 0 var(--ink);
+  color: var(--ink);
+  text-align: center;
+}
+
+.secret-label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(18 15 61 / 0.6);
+}
+
+.secret-word {
+  margin: 0;
+  font-size: clamp(2.2rem, 11vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.secret.is-hidden .secret-word {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: rgb(18 15 61 / 0.55);
+}
+
+.secret .btn-quiet {
+  border-color: rgb(18 15 61 / 0.35);
+  color: var(--ink);
+}
+
+.shooter {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.shooter-team {
+  margin: 0.15rem 0 0.25rem;
+  font-size: clamp(1.6rem, 6vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--team-color);
+  font-variation-settings: "opsz" 72, "wdth" 85;
+}
+
+.shooter-text .intro-text {
+  margin: 0;
+}
+
+/* Bębenek: 10 komór po okręgu, w środku punkty do zdobycia. */
+.cylinder {
+  --size: 7.5rem;
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--team-color);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.chamber {
+  --r: calc(var(--size) / 2 - 1.05rem);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: -0.525rem 0 0 -0.525rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #E8B04A;
+  box-shadow: inset -2px -2px 0 rgb(0 0 0 / 0.18);
+  transform: rotate(var(--angle)) translateY(calc(var(--r) * -1)) rotate(calc(var(--angle) * -1));
+}
+
+.chamber.is-fired {
+  background: var(--ink);
+  box-shadow: none;
+}
+
+.chamber.is-next {
+  outline: 3px solid var(--ivory);
+  outline-offset: 1px;
+}
+
+.cylinder-points {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  line-height: 0.9;
+}
+
+.cylinder-points strong {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.cylinder-points span {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.revolver .acts {
+  grid-template-columns: 1fr 1fr;
+}
+
+.reveal-word {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+  font-weight: 800;
+  font-variation-settings: "opsz" 72, "wdth" 85;
+}
+
+@media (max-width: 380px) {
+  .cylinder {
+    --size: 6.25rem;
+  }
+
+  .chamber {
+    width: 0.9rem;
+    height: 0.9rem;
+    margin: -0.45rem 0 0 -0.45rem;
+    --r: calc(var(--size) / 2 - 0.9rem);
+  }
+}

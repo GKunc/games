@@ -34,7 +34,10 @@ games/<slug>/               każda gra we własnym folderze
 - **Kryptonim** – każdy gra na swoim telefonie (sync.js).
 - **Szubienica** – jeden ekran, hasło losowe albo własne.
 - **Statki** – z komputerem na jednym urządzeniu albo we dwoje przez sync.js. Flota zostaje na telefonie gracza, który sam odpowiada na strzały, a do wspólnego stanu trafia dopiero po końcu gry.
-- **Zakazane Słowa** i **Kalambury** – telefon w obiegu, oparte na team-rounds.js. Nowa gra tego typu to tylko talia kart, wygląd karty i przyciski oceny.
+- **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika).
+- **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
+
+Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
 ## Gra na kilku urządzeniach
 

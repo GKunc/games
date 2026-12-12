@@ -10,6 +10,7 @@
 //   cardLabel(card) => tekst w podsumowaniu tury
 //   actions: [{ id, label, points, kind: "good" | "skip" | "bad" }]
 //   intro(teamName) => tekst przed turą
+//   tilt: { down: actionId, up: actionId } // opcjonalnie: ocena przechyleniem telefonu (Na czole)
 // });
 
 const TEAM_DEFAULTS = ["Lisy", "Żaby", "Sowy", "Jeże"];
@@ -87,6 +88,28 @@ async function keepScreenOn(on) {
   }
 }
 
+// ---------- Przechylanie telefonu ----------
+// Liczymy, gdzie patrzy ekran: składowa pionowa wektora prostopadłego do ekranu to cos(beta)·cos(gamma).
+// 0 – telefon stoi pionowo (przy czole), dodatnia – ekran patrzy w sufit, ujemna – w podłogę.
+// Działa tak samo w pionie i w poziomie, na iOS i Androidzie.
+
+const RAD = Math.PI / 180;
+function screenFacing(event) {
+  if (event.beta == null || event.gamma == null) return null;
+  return Math.cos(event.beta * RAD) * Math.cos(event.gamma * RAD);
+}
+
+async function askForMotion() {
+  try {
+    if (typeof DeviceOrientationEvent?.requestPermission === "function") {
+      return (await DeviceOrientationEvent.requestPermission()) === "granted";
+    }
+    return "DeviceOrientationEvent" in window;
+  } catch {
+    return false;
+  }
+}
+
 // ---------- Silnik ----------
 
 export function startTeamRounds(config) {
@@ -105,6 +128,8 @@ export function startTeamRounds(config) {
   let state = readJson(stateKey);
   let deck = state ? config.buildDeck(state.settings.categories) : [];
   let ticker = null;
+  let tiltArmed = false; // przechylenie liczy się dopiero po powrocie telefonu do pionu
+  let tiltSeen = false;
 
   const save = () => writeJson(stateKey, state);
   const teamOf = (s) => s.turnIndex % s.settings.teams.length;
@@ -276,8 +301,13 @@ export function startTeamRounds(config) {
         <button type="button" class="btn-quiet small" data-action="quit">Przerwij grę</button>
       </section>`;
 
-    app.querySelector('[data-action="go"]').addEventListener("click", () => {
+    app.querySelector('[data-action="go"]').addEventListener("click", async () => {
       beep(660, 0.12, 0.15);
+      if (config.tilt) {
+        await askForMotion();
+        tiltArmed = false;
+        tiltSeen = false;
+      }
       state.phase = "turn";
       state.turn = { endsAt: Date.now() + state.settings.seconds * 1000, pausedLeft: null, card: drawCard(), log: [] };
       save();
@@ -309,6 +339,7 @@ export function startTeamRounds(config) {
         <div class="timer-bar" aria-hidden="true"><span></span></div>
         <div class="cardview">${paused ? '<p class="paused-text">Pauza. Hasło jest ukryte.</p>' : config.renderCard(card)}</div>
         <div class="acts">${buttons}</div>
+        ${config.tilt ? `<p class="tilt-hint ${tiltSeen ? "is-live" : ""}">Przechyl telefon w dół: ${escape(actionById[config.tilt.down].label.toLowerCase())}. W górę: ${escape(actionById[config.tilt.up].label.toLowerCase())}.<span class="tilt-off"> Ten telefon nie zgłasza ruchu, użyjcie przycisków.</span></p>` : ""}
         <div class="turn-foot">
           <button type="button" class="btn-quiet small" data-action="pause">${paused ? "Wznów" : "Pauza"}</button>
           <button type="button" class="btn-quiet small" data-action="end">Zakończ turę</button>
@@ -318,13 +349,7 @@ export function startTeamRounds(config) {
     app.querySelector(".acts").addEventListener("click", (event) => {
       const button = event.target.closest("[data-result]");
       if (!button || button.disabled) return;
-      const action = actionById[button.dataset.result];
-      if (action.kind === "good") beep(988, 0.1, 0.15);
-      else if (action.kind === "bad") beep(220, 0.25, 0.2);
-      state.turn.log.push({ card: state.turn.card, result: action.id });
-      state.turn.card = drawCard();
-      save();
-      renderTurn();
+      applyResult(button.dataset.result);
     });
 
     app.querySelector('[data-action="pause"]').addEventListener("click", () => {
@@ -345,6 +370,42 @@ export function startTeamRounds(config) {
     updateTimer();
     stopTicker();
     ticker = setInterval(updateTimer, 200);
+  }
+
+  function applyResult(id) {
+    const action = actionById[id];
+    if (!action || state?.phase !== "turn" || state.turn.pausedLeft != null) return;
+    if (action.kind === "good") beep(988, 0.1, 0.15);
+    else if (action.kind === "bad") beep(220, 0.25, 0.2);
+    else beep(440, 0.1, 0.12);
+    navigator.vibrate?.(action.kind === "good" ? 60 : [30, 40, 30]);
+    state.turn.log.push({ card: state.turn.card, result: action.id });
+    state.turn.card = drawCard();
+    save();
+    renderTurn();
+    // Krótki błysk całego ekranu: widać go nawet kątem oka, z telefonem przy czole.
+    const view = app.querySelector(".turn-view");
+    view?.classList.add(`flash-${action.kind}`);
+    setTimeout(() => view?.classList.remove(`flash-${action.kind}`), 450);
+  }
+
+  if (config.tilt) {
+    window.addEventListener("deviceorientation", (event) => {
+      if (state?.phase !== "turn" || state.turn.pausedLeft != null) return;
+      const facing = screenFacing(event);
+      if (facing == null) return;
+      if (!tiltSeen) {
+        tiltSeen = true;
+        app.querySelector(".tilt-hint")?.classList.add("is-live");
+      }
+      if (Math.abs(facing) < 0.35) {
+        tiltArmed = true;
+        return;
+      }
+      if (!tiltArmed || Math.abs(facing) < 0.7) return;
+      tiltArmed = false;
+      applyResult(facing < 0 ? config.tilt.down : config.tilt.up);
+    });
   }
 
   let lastSecond = null;

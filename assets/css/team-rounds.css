@@ -332,3 +332,42 @@
     transition: none;
   }
 }
+
+/* ---------- Ocena przechyleniem (Na czole) ---------- */
+
+.tilt-hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.95rem;
+  text-align: center;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.tilt-hint:not(.is-live) .tilt-off {
+  display: inline;
+}
+
+.tilt-off {
+  display: none;
+}
+
+.turn-view.flash-good .cardview {
+  animation: flash-good 0.45s ease-out;
+}
+
+.turn-view.flash-skip .cardview {
+  animation: flash-skip 0.45s ease-out;
+}
+
+.turn-view.flash-bad .cardview {
+  animation: flash-bad 0.45s ease-out;
+}
+
+@keyframes flash-good { from { background: var(--team-b); } }
+@keyframes flash-skip { from { background: var(--team-d); } }
+@keyframes flash-bad { from { background: #FF8A8E; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-view[class*="flash-"] .cardview {
+    animation-duration: 0.2s;
+  }
+}

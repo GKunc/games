@@ -1,0 +1,60 @@
+.forehead {
+  display: grid;
+  align-content: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+
+.forehead-category {
+  justify-self: center;
+  margin: 0;
+  padding: 0.15rem 0.75rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ivory);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.forehead-word {
+  margin: 0;
+  font-size: clamp(2.2rem, 10vw, 4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+/* Telefon poziomo przy czole: hasło na cały ekran, reszta schodzi na bok. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body:has(.turn-view) .topbar {
+    display: none;
+  }
+
+  body:has(.turn-view) .app {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .turn-view .cardview {
+    min-height: calc(100dvh - 9rem);
+  }
+
+  .turn-view .forehead-word {
+    font-size: clamp(2.6rem, 22vh, 6.5rem);
+  }
+
+  .turn-view .acts,
+  .turn-view .tilt-hint {
+    display: none;
+  }
+
+  .turn-view .tilt-hint:not(.is-live) {
+    display: block;
+  }
+
+  .turn-view:has(.tilt-hint:not(.is-live)) .acts {
+    display: grid;
+  }
+}
