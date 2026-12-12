@@ -1,6 +1,7 @@
 // Katalog gier. Żeby dodać grę: dopisz wpis tutaj i utwórz folder games/<slug>/index.html.
 // status: "ready" – gra działa i da się w nią wejść, "soon" – jeszcze w budowie.
-// mode: "screen" – wszyscy patrzą na jeden ekran, "pass" – telefon krąży między graczami.
+// mode: "screen" – wszyscy patrzą na jeden ekran, "pass" – telefon krąży między graczami,
+// "phones" – każdy gra na swoim telefonie (połączone przez assets/js/sync.js).
 
 export const categories = [
   { id: "all", label: "Wszystkie" },
@@ -17,7 +18,7 @@ export const games = [
     category: "words",
     players: "4–10",
     time: "20 min",
-    mode: "screen",
+    mode: "phones",
     color: "#FFC93C",
     status: "ready",
   },

@@ -72,11 +72,11 @@
   font-size: 1.2rem;
 }
 
-.join {
+.join-code {
   margin: 2.5rem 0 0;
 }
 
-.join-label {
+.field-label {
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 700;
@@ -89,28 +89,41 @@
   align-items: center;
 }
 
-.join-input {
-  width: 8.5rem;
+.text-input {
   padding: 0.6rem 0.8rem;
   border: 2px solid var(--ink);
   border-radius: 10px;
   background: var(--ivory);
   color: var(--ink);
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.text-input::placeholder {
+  color: rgb(18 15 61 / 0.45);
+  font-weight: 500;
+}
+
+.code-input,
+#clue-word {
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.join-input::placeholder {
-  color: rgb(18 15 61 / 0.4);
+.code-input {
+  width: 8.5rem;
+  font-size: 1.25rem;
+}
+
+.code-input::placeholder,
+#clue-word::placeholder {
   letter-spacing: 0.02em;
-  font-weight: 500;
   text-transform: none;
 }
 
-.join-error {
+.form-error {
   min-height: 1.5em;
   margin: 0.5rem 0 0;
   color: var(--ivory);
@@ -417,10 +430,6 @@
 
 /* ---------- Widok kapitana ---------- */
 
-.key {
-  max-width: 48rem;
-}
-
 .key-warning {
   margin: 0 0 1rem;
   padding: 0.7rem 1rem;
@@ -428,18 +437,6 @@
   background: var(--ivory);
   color: var(--ink);
   font-weight: 700;
-}
-
-.key-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.key-first {
-  margin: 0;
 }
 
 .legend {
@@ -476,10 +473,6 @@
 .swatch.role-n { background: var(--neutral); }
 .swatch.role-x { background: var(--assassin); border-color: var(--ivory); }
 
-.board-key .card {
-  cursor: pointer;
-}
-
 .board-key .card.is-done {
   opacity: 0.35;
 }
@@ -487,10 +480,6 @@
 .board-key .card.is-done .card-word {
   text-decoration: line-through;
   text-decoration-thickness: 2px;
-}
-
-.key .btn-quiet {
-  margin-top: 1.25rem;
 }
 
 @media (max-width: 40rem) {
@@ -557,17 +546,250 @@
   50% { opacity: 0.3; }
 }
 
-.key-progress {
-  margin: 0 0 0.75rem;
-}
-
-.key .sync-status {
-  display: flex;
-  margin-top: 1rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .sync-status[data-role="connecting"] .sync-dot {
     animation: none;
+  }
+}
+
+/* ---------- Dołączanie ---------- */
+
+.join {
+  max-width: 42rem;
+  padding-top: clamp(0.5rem, 3vw, 2rem);
+}
+
+.join-title {
+  margin: 0.5rem 0 1.5rem;
+  font-size: clamp(2.2rem, 7vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.join-form > .text-input {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.choice {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border: 2px solid rgb(242 244 255 / 0.4);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.option:hover {
+  border-color: var(--chalk);
+}
+
+.option:has(input:focus-visible) {
+  outline: 3px solid var(--ivory);
+  outline-offset: 3px;
+}
+
+.option:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.option-a:has(input:checked) { background: var(--team-a); }
+.option-b:has(input:checked) { background: var(--team-b); }
+
+.option-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.option-note {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.join-form .btn-big {
+  margin-top: 0.5rem;
+}
+
+.join-screen {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 2px dashed rgb(242 244 255 / 0.3);
+}
+
+.join-screen p {
+  margin: 0 0 0.75rem;
+}
+
+.rules-note {
+  margin: 1rem 0 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+/* ---------- Podpowiedź ---------- */
+
+.turn-body {
+  flex: 1 1 18rem;
+}
+
+.clue {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.clue-label,
+.clue-left {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.clue-main {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.clue-word {
+  font-size: clamp(1.8rem, 5vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.clue-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 0.2em;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--ivory);
+  font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+  font-weight: 800;
+}
+
+.clue-form .turn-text {
+  margin-bottom: 0.6rem;
+}
+
+.clue-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+#clue-word {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.clue-count-select {
+  font-weight: 800;
+}
+
+.turn .form-error {
+  min-height: 0;
+  color: var(--ink);
+}
+
+.turn .form-error:empty {
+  display: none;
+}
+
+/* ---------- Drużyny ---------- */
+
+.teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.team {
+  padding: 1rem 1.15rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-top: 6px solid var(--team-color);
+  border-radius: 12px;
+}
+
+.team-a { --team-color: var(--team-a); }
+.team-b { --team-color: var(--team-b); }
+
+.team-name {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.team-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-list li {
+  padding: 0.15rem 0;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.45em 0.1em;
+  border-radius: 999px;
+  background: var(--team-color, var(--ivory));
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tag-me {
+  background: var(--ivory);
+}
+
+.muted {
+  color: rgb(242 244 255 / 0.65);
+}
+
+.team-clues {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.share-me {
+  margin: 0.6rem 0 0;
+}
+
+@media (max-width: 40rem) {
+  .choice-row,
+  .teams {
+    grid-template-columns: 1fr;
   }
 }
