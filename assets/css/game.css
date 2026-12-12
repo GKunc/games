@@ -158,3 +158,99 @@
 .rules li::marker {
   font-weight: 800;
 }
+
+/* ---------- Gra na kilku urządzeniach: kod i stan połączenia ---------- */
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.share-code {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.code {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05em 0.45em;
+  border-radius: 6px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.share-text {
+  max-width: 36rem;
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.share-feedback {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.share-feedback:empty {
+  display: none;
+}
+
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.sync-dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--neutral, #E6D9B5);
+}
+
+.sync-status[data-role="host"] .sync-dot,
+.sync-status[data-role="client"] .sync-dot {
+  background: var(--team-b);
+}
+
+.sync-status[data-role="offline"] .sync-dot {
+  background: var(--team-a);
+}
+
+.sync-status[data-role="connecting"] .sync-dot {
+  animation: sync-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes sync-pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-status[data-role="connecting"] .sync-dot {
+    animation: none;
+  }
+}

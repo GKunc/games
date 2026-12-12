@@ -7,6 +7,7 @@ export const categories = [
   { id: "all", label: "Wszystkie" },
   { id: "words", label: "Słowne" },
   { id: "party", label: "Imprezowe" },
+  { id: "board", label: "Planszowe" },
 ];
 
 export const games = [
@@ -52,6 +53,17 @@ export const games = [
     time: "30 min",
     mode: "pass",
     color: "#9BE15D",
+    status: "ready",
+  },
+  {
+    slug: "statki",
+    name: "Statki",
+    pitch: "Ustaw flotę na kartce w kratkę i zatop statki przeciwnika. Z komputerem albo we dwoje, każdy na swoim telefonie.",
+    category: "board",
+    players: "1–2",
+    time: "15 min",
+    mode: "phones",
+    color: "#B79CFF",
     status: "ready",
   },
 ];
