@@ -1,0 +1,521 @@
+:root {
+  --team-a: #FF8A5B;   /* Lisy */
+  --team-b: #3DD6A3;   /* Żaby */
+  --neutral: #E6D9B5;  /* Przechodnie */
+  --assassin: var(--ink);
+}
+
+/* ---------- Pasek górny ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 3vw, 2rem);
+}
+
+.topbar a {
+  color: var(--chalk);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.topbar-back::before {
+  content: "‹ ";
+}
+
+.topbar-back:hover,
+.topbar-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.topbar-title {
+  font-weight: 800;
+  font-variation-settings: "opsz" 48, "wdth" 85;
+}
+
+.app {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 3vw, 2rem) 3rem;
+}
+
+/* ---------- Ekran startowy ---------- */
+
+.start {
+  max-width: 44rem;
+  padding-top: clamp(1rem, 5vw, 3rem);
+}
+
+.start-title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(3rem, 11vw, 6rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 96, "wdth" 78;
+}
+
+.start-lede {
+  max-width: 34rem;
+  margin: 0 0 2rem;
+  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  color: rgb(242 244 255 / 0.88);
+}
+
+.btn-big {
+  padding: 0.9rem 2rem;
+  font-size: 1.2rem;
+}
+
+.join {
+  margin: 2.5rem 0 0;
+}
+
+.join-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.join-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.join-input {
+  width: 8.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.join-input::placeholder {
+  color: rgb(18 15 61 / 0.4);
+  letter-spacing: 0.02em;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.join-error {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.rules {
+  margin-top: 2.5rem;
+  padding: 1.5rem 1.75rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.rules h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  font-variation-settings: "opsz" 48;
+}
+
+.rules ol {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.rules li {
+  margin-bottom: 0.55rem;
+  max-width: 38rem;
+}
+
+.rules li::marker {
+  font-weight: 800;
+}
+
+/* ---------- Wynik i tura ---------- */
+
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "name num"
+    "note num";
+  align-items: center;
+  column-gap: 1rem;
+  padding: 0.75rem 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.score-a { background: var(--team-a); }
+.score-b { background: var(--team-b); }
+
+.score-name {
+  grid-area: name;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.score-note {
+  grid-area: note;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.score-num {
+  grid-area: num;
+  justify-self: end;
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.score:not(.is-turn) {
+  box-shadow: none;
+  translate: 2px 2px;
+}
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.8rem 1rem 0.8rem 1.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+}
+
+.turn.role-a { background: var(--team-a); }
+.turn.role-b { background: var(--team-b); }
+
+.turn-text {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.turn-text strong {
+  font-weight: 800;
+}
+
+.turn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.btn-quiet.on-team {
+  border-color: rgb(18 15 61 / 0.5);
+  color: var(--ink);
+}
+
+.btn-quiet.on-team:hover {
+  border-color: var(--ink);
+}
+
+/* ---------- Plansza ---------- */
+
+.board {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(0.35rem, 1.2vw, 0.9rem);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(3.6rem, 11cqi, 7.5rem);
+  padding: 0.4rem 0.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ivory-edge), 0 7px 0 var(--table-deep);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 100ms ease;
+}
+
+.card-word {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  /* Krótkie słowa większe, długie dopasowane do szerokości karty (--len to liczba liter). */
+  font-size: clamp(0.62rem, min(3.4cqi, 17cqi / (var(--len, 8) * 0.62)), 1.6rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  font-variation-settings: "opsz" 48, "wdth" 75;
+}
+
+.card:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.card.is-selected {
+  transform: translateY(-4px);
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 4px 0 var(--ivory-edge), 0 7px 0 var(--ink);
+}
+
+.card-confirm {
+  position: absolute;
+  bottom: -0.75em;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.1em 0.6em 0.15em;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ivory);
+  font-size: clamp(0.6rem, 1.7cqi, 0.9rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+/* Odkryte karty: kolor drużyny i wzór, żeby dało się je rozróżnić także bez kolorów. */
+
+.card.is-revealed {
+  box-shadow: none;
+}
+
+.card.role-a {
+  background:
+    repeating-linear-gradient(135deg, rgb(18 15 61 / 0.12) 0 6px, transparent 6px 14px),
+    var(--team-a);
+}
+
+.card.role-b {
+  background:
+    radial-gradient(circle, rgb(18 15 61 / 0.16) 2px, transparent 2.5px) 0 0 / 12px 12px,
+    var(--team-b);
+}
+
+.card.role-n {
+  background: var(--neutral);
+}
+
+.card.role-x {
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 4px, transparent 4px 10px),
+    var(--assassin);
+  color: var(--ivory);
+}
+
+.board:not(.board-key) .card.is-revealed:not(.role-x) .card-word {
+  opacity: 0.55;
+}
+
+/* Po końcu gry: karty, których nikt nie odkrył, w pełnym kolorze z przerywaną ramką. */
+.card.is-ghost {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.card.is-flipping {
+  animation: card-flip 380ms ease-out;
+}
+
+@keyframes card-flip {
+  0% { transform: perspective(600px) rotateX(0); }
+  50% { transform: perspective(600px) rotateX(90deg); }
+  100% { transform: perspective(600px) rotateX(0); }
+}
+
+.board-hint {
+  min-height: 1.5em;
+  margin: 1.1rem 0 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.75);
+}
+
+/* ---------- Udostępnianie ---------- */
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.share-code {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.code {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05em 0.45em;
+  border-radius: 6px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.share-text {
+  max-width: 36rem;
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.share-feedback {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.share-feedback:empty {
+  display: none;
+}
+
+/* ---------- Widok kapitana ---------- */
+
+.key {
+  max-width: 48rem;
+}
+
+.key-warning {
+  margin: 0 0 1rem;
+  padding: 0.7rem 1rem;
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.key-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.key-first {
+  margin: 0;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+
+.swatch.role-a {
+  background: repeating-linear-gradient(135deg, rgb(18 15 61 / 0.2) 0 3px, transparent 3px 6px), var(--team-a);
+}
+
+.swatch.role-b {
+  background: radial-gradient(circle, rgb(18 15 61 / 0.3) 1.5px, transparent 2px) 0 0 / 6px 6px, var(--team-b);
+}
+.swatch.role-n { background: var(--neutral); }
+.swatch.role-x { background: var(--assassin); border-color: var(--ivory); }
+
+.board-key .card {
+  cursor: pointer;
+}
+
+.board-key .card.is-done {
+  opacity: 0.35;
+}
+
+.board-key .card.is-done .card-word {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.key .btn-quiet {
+  margin-top: 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .scores {
+    gap: 0.6rem;
+  }
+
+  .score {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .score-note {
+    display: none;
+  }
+
+  .card {
+    border-radius: 7px;
+    border-width: 1.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card.is-flipping {
+    animation: none;
+    transition: none;
+  }
+}

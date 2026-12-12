@@ -18,7 +18,8 @@ Potem otwórz http://localhost:8000.
 
 ```
 index.html            ekran wyboru gry
-assets/css/main.css   wspólne style
+assets/css/base.css   wspólne style (kolory, czcionka, przyciski)
+assets/css/home.css   style ekranu wyboru
 assets/js/catalog.js  lista gier (nazwa, opis, liczba graczy, status)
 assets/js/home.js     renderowanie ekranu wyboru
 games/<slug>/         każda gra we własnym folderze

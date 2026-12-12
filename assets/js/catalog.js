@@ -19,7 +19,7 @@ export const games = [
     time: "20 min",
     mode: "screen",
     color: "#FFC93C",
-    status: "soon",
+    status: "ready",
   },
   {
     slug: "szubienica",
