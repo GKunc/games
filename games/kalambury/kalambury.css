@@ -1,0 +1,27 @@
+.charade {
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.charade-category {
+  justify-self: center;
+  margin: 0;
+  padding: 0.15rem 0.75rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ivory);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.charade-word {
+  margin: 0;
+  font-size: clamp(1.9rem, 8vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-variation-settings: "opsz" 96, "wdth" 82;
+}

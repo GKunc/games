@@ -1,4 +1,4 @@
-import { categories, games } from "./catalog.js";
+import { categories, games, SHOW_FILTERS_FROM } from "./catalog.js";
 
 const modeLabels = {
   screen: "Jeden ekran",
@@ -33,6 +33,10 @@ function escape(text) {
 }
 
 function renderFilters() {
+  if (games.length < SHOW_FILTERS_FROM) {
+    filtersEl.hidden = true;
+    return;
+  }
   filtersEl.innerHTML = categories
     .map((c) => {
       const count = c.id === "all" ? games.length : games.filter((g) => g.category === c.id).length;

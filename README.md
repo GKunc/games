@@ -17,14 +17,23 @@ Potem otwórz http://localhost:8000.
 ## Struktura
 
 ```
-index.html            ekran wyboru gry
-assets/css/base.css   wspólne style (kolory, czcionka, przyciski)
-assets/css/home.css   style ekranu wyboru
-assets/js/catalog.js  lista gier (nazwa, opis, liczba graczy, status)
-assets/js/home.js     renderowanie ekranu wyboru
-assets/js/sync.js     wspólny stan gry między urządzeniami (PeerJS)
-games/<slug>/         każda gra we własnym folderze
+index.html                  ekran wyboru gry
+assets/css/base.css         wspólne style (kolory, czcionka, przyciski)
+assets/css/home.css         style ekranu wyboru
+assets/css/game.css         wspólne style stron gier (pasek górny, ekran startowy, formularze)
+assets/css/team-rounds.css  style gier drużynowych na czas
+assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
+assets/js/home.js           renderowanie ekranu wyboru
+assets/js/sync.js           wspólny stan gry między urządzeniami (PeerJS)
+assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
+games/<slug>/               każda gra we własnym folderze
 ```
+
+## Gry
+
+- **Kryptonim** – każdy gra na swoim telefonie (sync.js).
+- **Szubienica** – jeden ekran, hasło losowe albo własne.
+- **Zakazane Słowa** i **Kalambury** – telefon w obiegu, oparte na team-rounds.js. Nowa gra tego typu to tylko talia kart, wygląd karty i przyciski oceny.
 
 ## Gra na kilku urządzeniach
 

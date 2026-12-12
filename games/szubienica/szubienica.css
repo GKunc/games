@@ -1,0 +1,311 @@
+/* ---------- Ekran startowy ---------- */
+
+.panel {
+  margin-top: 1.75rem;
+  padding: 1.4rem 1.5rem 1.5rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.panel-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.4rem;
+  font-variation-settings: "opsz" 48;
+}
+
+.panel-text {
+  margin: 0 0 1rem;
+  color: rgb(242 244 255 / 0.85);
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.pick {
+  padding: 0.45rem 0.9rem;
+  border: 2px solid rgb(242 244 255 / 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pick:hover {
+  border-color: var(--chalk);
+}
+
+.pick.is-active {
+  border-color: var(--ivory);
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.custom-form .join-row {
+  margin-bottom: 1rem;
+}
+
+.secret {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.wide {
+  width: 100%;
+  max-width: 26rem;
+}
+
+.reveal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reveal-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ivory);
+}
+
+.tally {
+  margin: 1.5rem 0 0;
+  color: rgb(242 244 255 / 0.8);
+}
+
+/* ---------- Gra ---------- */
+
+.hangman {
+  display: grid;
+  grid-template-columns: minmax(11rem, 18rem) 1fr;
+  gap: clamp(1rem, 4vw, 3rem);
+  align-items: start;
+  padding-top: 0.5rem;
+}
+
+.stage {
+  position: sticky;
+  top: 1rem;
+  padding: 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--ivory);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.gallows {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.part {
+  opacity: 0;
+}
+
+.part.is-drawn {
+  opacity: 1;
+}
+
+/* Rysunek poprzednich pomyłek jest szary, ostatni element w kolorze. */
+.part.is-drawn:not(.is-new) {
+  stroke: rgb(18 15 61 / 0.75);
+}
+
+.part.is-new {
+  stroke: #E5484D;
+  animation: draw-in 320ms ease-out;
+}
+
+.gallows.is-lost .part {
+  stroke: #E5484D;
+}
+
+@keyframes draw-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.play-area {
+  min-width: 0;
+}
+
+.hint {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.phrase {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  margin: 0 0 1.25rem;
+}
+
+.word {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+}
+
+.slot,
+.mark {
+  display: inline-grid;
+  place-items: center;
+  width: clamp(1.7rem, 4.6vw, 2.6rem);
+  height: clamp(2.1rem, 5.6vw, 3.1rem);
+  font-size: clamp(1.1rem, 3.2vw, 1.8rem);
+  font-weight: 800;
+  font-variation-settings: "opsz" 72, "wdth" 80;
+}
+
+.slot {
+  border-radius: 6px;
+  background: rgb(255 244 214 / 0.18);
+  box-shadow: inset 0 -4px 0 rgb(255 244 214 / 0.55);
+  color: var(--ink);
+}
+
+.slot.is-shown {
+  background: var(--ivory);
+  box-shadow: 0 3px 0 var(--ivory-edge);
+}
+
+.slot.is-missed {
+  background: #FFB3B5;
+  box-shadow: 0 3px 0 #E5484D;
+}
+
+.mark {
+  width: auto;
+  color: var(--chalk);
+}
+
+.mistakes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
+.wrong-list {
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  color: #FFB3B5;
+}
+
+.result {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+}
+
+.result p {
+  margin: 0;
+}
+
+.result.is-won { background: var(--team-b); }
+.result.is-lost { background: #FFB3B5; }
+
+.keyboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.7rem, 1fr));
+  gap: 0.4rem;
+  max-width: 40rem;
+}
+
+.key {
+  height: 3rem;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.key:disabled {
+  cursor: default;
+  box-shadow: none;
+}
+
+.key.is-hit {
+  background: var(--team-b);
+}
+
+.key.is-miss {
+  background: transparent;
+  border-color: rgb(242 244 255 / 0.3);
+  color: rgb(242 244 255 / 0.45);
+  text-decoration: line-through;
+}
+
+.keyboard:has(.key:disabled:not(.is-hit, .is-miss)) .key:not(.is-hit, .is-miss) {
+  opacity: 0.5;
+}
+
+.kb-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: rgb(242 244 255 / 0.7);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 44rem) {
+  .hangman {
+    grid-template-columns: 1fr;
+  }
+
+  .stage {
+    position: static;
+    width: min(8.5rem, 42%);
+    margin: 0 auto;
+    padding: 0.4rem;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .kb-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part.is-new {
+    animation: none;
+  }
+}

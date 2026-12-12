@@ -1,0 +1,488 @@
+// Wspólny silnik gier drużynowych na czas, w których telefon krąży między graczami
+// (Zakazane Słowa, Kalambury). Gra podaje talię kart, wygląd karty i przyciski oceny,
+// a silnik zajmuje się drużynami, kolejnością tur, zegarem, punktami i podsumowaniem.
+//
+// startTeamRounds({
+//   gameId, title, lede, rules: [..], note,
+//   categories: [{ id, name }]            // opcjonalnie: wybór kategorii kart
+//   buildDeck(categoryIds) => [{ id, ... }]
+//   renderCard(card) => html
+//   cardLabel(card) => tekst w podsumowaniu tury
+//   actions: [{ id, label, points, kind: "good" | "skip" | "bad" }]
+//   intro(teamName) => tekst przed turą
+// });
+
+const TEAM_DEFAULTS = ["Lisy", "Żaby", "Sowy", "Jeże"];
+const TEAM_COLORS = ["var(--team-a)", "var(--team-b)", "var(--team-c)", "var(--team-d)"];
+const SECONDS = [30, 45, 60, 90];
+const ROUNDS = [2, 3, 4, 5, 6];
+
+function escape(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
+
+function readJson(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Bez zapisu gra działa dalej.
+  }
+}
+
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+function plural(n, one, few, many) {
+  if (n === 1) return one;
+  const tens = n % 100;
+  const units = n % 10;
+  return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? few : many;
+}
+
+const pointsText = (n) => `${n} ${plural(Math.abs(n), "punkt", "punkty", "punktów")}`;
+
+// ---------- Dźwięk, wibracja, wygaszanie ekranu ----------
+
+let audio = null;
+function beep(frequency = 880, duration = 0.18, volume = 0.25) {
+  try {
+    audio ??= new AudioContext();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+    osc.connect(gain).connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + duration);
+  } catch {
+    // Brak dźwięku nie przeszkadza w grze.
+  }
+}
+
+let wakeLock = null;
+async function keepScreenOn(on) {
+  try {
+    if (on && !wakeLock && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch {
+    wakeLock = null;
+  }
+}
+
+// ---------- Silnik ----------
+
+export function startTeamRounds(config) {
+  const app = document.getElementById("app");
+  const stateKey = `${config.gameId}:stan`;
+  const settingsKey = `${config.gameId}:ustawienia`;
+  const actionById = Object.fromEntries(config.actions.map((a) => [a.id, a]));
+  const timeoutAction = { id: "timeout", label: "Koniec czasu", points: 0, kind: "skip" };
+
+  let settings = readJson(settingsKey) ?? {
+    teams: TEAM_DEFAULTS.slice(0, 2),
+    seconds: 60,
+    rounds: 3,
+    categories: config.categories?.map((c) => c.id) ?? [],
+  };
+  let state = readJson(stateKey);
+  let deck = state ? config.buildDeck(state.settings.categories) : [];
+  let ticker = null;
+
+  const save = () => writeJson(stateKey, state);
+  const teamOf = (s) => s.turnIndex % s.settings.teams.length;
+  const roundOf = (s) => Math.floor(s.turnIndex / s.settings.teams.length) + 1;
+  const cardById = (id) => deck.find((c) => c.id === id);
+  const teamStyle = (i) => `style="--team-color:${TEAM_COLORS[i]}"`;
+
+  function drawCard() {
+    if (state.deckPos >= state.order.length) {
+      state.order = shuffle(deck.map((c) => c.id));
+      state.deckPos = 0;
+    }
+    return state.order[state.deckPos++];
+  }
+
+  function timeLeft() {
+    const turn = state.turn;
+    if (!turn) return 0;
+    if (turn.pausedLeft != null) return turn.pausedLeft;
+    return Math.max(0, turn.endsAt - Date.now());
+  }
+
+  function stopTicker() {
+    clearInterval(ticker);
+    ticker = null;
+  }
+
+  // ---------- Ustawienia ----------
+
+  function renderSetup() {
+    stopTicker();
+    keepScreenOn(false);
+    document.title = `${config.title} – Wieczór Gier`;
+
+    const teamFields = settings.teams
+      .map(
+        (name, i) => `
+        <div class="team-field" ${teamStyle(i)}>
+          <label class="sr" for="team-${i}">Nazwa drużyny ${i + 1}</label>
+          <input class="text-input" id="team-${i}" name="team" maxlength="20" value="${escape(name)}" autocomplete="off">
+          ${settings.teams.length > 2 ? `<button type="button" class="btn-quiet small" data-remove="${i}" aria-label="Usuń drużynę ${escape(name)}">Usuń</button>` : ""}
+        </div>`,
+      )
+      .join("");
+
+    const options = (values, current, name, label) =>
+      values
+        .map(
+          (v) => `<label class="seg"><input type="radio" name="${name}" value="${v}" ${v === current ? "checked" : ""}><span>${label(v)}</span></label>`,
+        )
+        .join("");
+
+    const categoryChecks = config.categories
+      ? `<fieldset class="setting">
+          <legend class="field-label">Kategorie haseł</legend>
+          <div class="segs">${config.categories
+            .map(
+              (c) => `<label class="seg"><input type="checkbox" name="category" value="${c.id}" ${settings.categories.includes(c.id) ? "checked" : ""}><span>${escape(c.name)}</span></label>`,
+            )
+            .join("")}</div>
+        </fieldset>`
+      : "";
+
+    app.innerHTML = `
+      <section class="start">
+        <h1 class="start-title">${escape(config.title)}</h1>
+        <p class="start-lede">${config.lede}</p>
+
+        <form class="setup" novalidate>
+          <fieldset class="setting">
+            <legend class="field-label">Drużyny</legend>
+            <div class="team-fields">${teamFields}</div>
+            ${settings.teams.length < 4 ? '<button type="button" class="btn-quiet small" data-action="add-team">Dodaj drużynę</button>' : ""}
+          </fieldset>
+
+          <fieldset class="setting">
+            <legend class="field-label">Czas na turę</legend>
+            <div class="segs">${options(SECONDS, settings.seconds, "seconds", (v) => `${v} s`)}</div>
+          </fieldset>
+
+          <fieldset class="setting">
+            <legend class="field-label">Liczba tur każdej drużyny</legend>
+            <div class="segs">${options(ROUNDS, settings.rounds, "rounds", (v) => v)}</div>
+          </fieldset>
+
+          ${categoryChecks}
+
+          <p class="form-error" id="setup-error" role="alert"></p>
+          <button type="submit" class="btn btn-big">Zaczynamy</button>
+        </form>
+
+        <section class="rules" aria-labelledby="rules-title">
+          <h2 id="rules-title">Jak grać</h2>
+          <ol>${config.rules.map((r) => `<li>${r}</li>`).join("")}</ol>
+          ${config.note ? `<p class="rules-note">${config.note}</p>` : ""}
+        </section>
+      </section>`;
+
+    const form = app.querySelector(".setup");
+    const readForm = () => {
+      settings = {
+        teams: [...form.querySelectorAll('[name="team"]')].map((input, i) => input.value.trim() || TEAM_DEFAULTS[i]),
+        seconds: Number(form.seconds.value),
+        rounds: Number(form.rounds.value),
+        categories: [...form.querySelectorAll('[name="category"]:checked')].map((c) => c.value),
+      };
+    };
+
+    app.querySelector('[data-action="add-team"]')?.addEventListener("click", () => {
+      readForm();
+      settings.teams.push(TEAM_DEFAULTS[settings.teams.length]);
+      renderSetup();
+      app.querySelector(`#team-${settings.teams.length - 1}`)?.select();
+    });
+    app.querySelectorAll("[data-remove]").forEach((button) =>
+      button.addEventListener("click", () => {
+        readForm();
+        settings.teams.splice(Number(button.dataset.remove), 1);
+        renderSetup();
+      }),
+    );
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      readForm();
+      if (config.categories && !settings.categories.length) {
+        app.querySelector("#setup-error").textContent = "Zaznacz co najmniej jedną kategorię haseł.";
+        return;
+      }
+      writeJson(settingsKey, settings);
+      deck = config.buildDeck(settings.categories);
+      state = {
+        phase: "intro",
+        settings: structuredClone(settings),
+        scores: settings.teams.map(() => 0),
+        turnIndex: 0,
+        order: shuffle(deck.map((c) => c.id)),
+        deckPos: 0,
+        turn: null,
+      };
+      save();
+      render();
+    });
+  }
+
+  // ---------- Przed turą ----------
+
+  function scoreboard(highlight) {
+    const ranked = state.settings.teams.map((name, i) => ({ name, i, score: state.scores[i] }));
+    return `<ul class="scoreboard">${ranked
+      .map(
+        (t) => `<li class="${t.i === highlight ? "is-next" : ""}" ${teamStyle(t.i)}><span class="sb-name">${escape(t.name)}</span><span class="sb-score">${t.score}</span></li>`,
+      )
+      .join("")}</ul>`;
+  }
+
+  function renderIntro() {
+    stopTicker();
+    keepScreenOn(false);
+    const team = teamOf(state);
+    const name = state.settings.teams[team];
+    app.innerHTML = `
+      <section class="intro" ${teamStyle(team)}>
+        <p class="round-label">Tura ${roundOf(state)} z ${state.settings.rounds}</p>
+        <h1 class="intro-title">Teraz grają ${escape(name)}</h1>
+        <p class="intro-text">${config.intro(escape(name))}</p>
+        <button type="button" class="btn btn-big" data-action="go">Start, ${state.settings.seconds} sekund</button>
+        ${scoreboard(team)}
+        <button type="button" class="btn-quiet small" data-action="quit">Przerwij grę</button>
+      </section>`;
+
+    app.querySelector('[data-action="go"]').addEventListener("click", () => {
+      beep(660, 0.12, 0.15);
+      state.phase = "turn";
+      state.turn = { endsAt: Date.now() + state.settings.seconds * 1000, pausedLeft: null, card: drawCard(), log: [] };
+      save();
+      render();
+    });
+    app.querySelector('[data-action="quit"]').addEventListener("click", quit);
+  }
+
+  // ---------- Tura ----------
+
+  function renderTurn() {
+    const team = teamOf(state);
+    const card = cardById(state.turn.card);
+    const paused = state.turn.pausedLeft != null;
+    keepScreenOn(!paused);
+
+    const buttons = config.actions
+      .map((a) => `<button type="button" class="act act-${a.kind}" data-result="${a.id}" ${paused ? "disabled" : ""}>${escape(a.label)}<span class="act-points">${a.points > 0 ? "+" : ""}${a.points}</span></button>`)
+      .join("");
+    const guessed = state.turn.log.filter((l) => actionById[l.result]?.points > 0).length;
+
+    app.innerHTML = `
+      <section class="turn-view ${paused ? "is-paused" : ""}" ${teamStyle(team)}>
+        <div class="turn-head">
+          <p class="turn-team">${escape(state.settings.teams[team])}</p>
+          <p class="timer" aria-live="off"><span class="timer-num">0</span><span class="sr"> sekund</span></p>
+          <p class="turn-count">Zgadnięte: ${guessed}</p>
+        </div>
+        <div class="timer-bar" aria-hidden="true"><span></span></div>
+        <div class="cardview">${paused ? '<p class="paused-text">Pauza. Hasło jest ukryte.</p>' : config.renderCard(card)}</div>
+        <div class="acts">${buttons}</div>
+        <div class="turn-foot">
+          <button type="button" class="btn-quiet small" data-action="pause">${paused ? "Wznów" : "Pauza"}</button>
+          <button type="button" class="btn-quiet small" data-action="end">Zakończ turę</button>
+        </div>
+      </section>`;
+
+    app.querySelector(".acts").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-result]");
+      if (!button || button.disabled) return;
+      const action = actionById[button.dataset.result];
+      if (action.kind === "good") beep(988, 0.1, 0.15);
+      else if (action.kind === "bad") beep(220, 0.25, 0.2);
+      state.turn.log.push({ card: state.turn.card, result: action.id });
+      state.turn.card = drawCard();
+      save();
+      renderTurn();
+    });
+
+    app.querySelector('[data-action="pause"]').addEventListener("click", () => {
+      if (paused) {
+        state.turn.endsAt = Date.now() + state.turn.pausedLeft;
+        state.turn.pausedLeft = null;
+      } else {
+        state.turn.pausedLeft = timeLeft();
+      }
+      save();
+      renderTurn();
+    });
+
+    app.querySelector('[data-action="end"]').addEventListener("click", () => {
+      if (confirm("Zakończyć turę przed czasem?")) finishTurn(false);
+    });
+
+    updateTimer();
+    stopTicker();
+    ticker = setInterval(updateTimer, 200);
+  }
+
+  let lastSecond = null;
+  function updateTimer() {
+    if (state?.phase !== "turn") return stopTicker();
+    const left = timeLeft();
+    const seconds = Math.ceil(left / 1000);
+    const num = app.querySelector(".timer-num");
+    if (num) num.textContent = seconds;
+    const bar = app.querySelector(".timer-bar span");
+    if (bar) bar.style.transform = `scaleX(${left / (state.settings.seconds * 1000)})`;
+    app.querySelector(".turn-view")?.classList.toggle("is-hurry", seconds <= 5);
+    if (state.turn.pausedLeft == null && seconds !== lastSecond && seconds <= 3 && seconds > 0) beep(520, 0.08, 0.12);
+    lastSecond = seconds;
+    if (left <= 0) finishTurn(true);
+  }
+
+  function finishTurn(timeUp) {
+    stopTicker();
+    if (timeUp) {
+      beep(330, 0.6, 0.3);
+      navigator.vibrate?.([200, 100, 200]);
+    }
+    // Karta, która była na ekranie, trafia do podsumowania jako niedokończona.
+    state.turn.log.push({ card: state.turn.card, result: "timeout" });
+    state.phase = "summary";
+    save();
+    render();
+  }
+
+  // ---------- Podsumowanie tury ----------
+
+  function renderSummary() {
+    keepScreenOn(false);
+    const team = teamOf(state);
+    const log = state.turn.log;
+    const total = log.reduce((sum, l) => sum + (actionById[l.result]?.points ?? 0), 0);
+    const cycle = [...config.actions.map((a) => a.id)];
+
+    const rows = log
+      .map((l, i) => {
+        const action = actionById[l.result] ?? timeoutAction;
+        return `<li>
+          <button type="button" class="sum-row sum-${action.kind}" data-row="${i}">
+            <span class="sum-card">${escape(config.cardLabel(cardById(l.card)))}</span>
+            <span class="sum-result">${escape(action.label)}<span class="act-points">${action.points > 0 ? "+" : ""}${action.points}</span></span>
+          </button>
+        </li>`;
+      })
+      .join("");
+
+    app.innerHTML = `
+      <section class="summary" ${teamStyle(team)}>
+        <p class="round-label">Koniec tury</p>
+        <h1 class="intro-title">${escape(state.settings.teams[team])}: ${pointsText(total)}</h1>
+        <p class="intro-text">Kliknij hasło, żeby poprawić ocenę, jeśli coś zostało źle zaznaczone.</p>
+        <ul class="sum-list">${rows}</ul>
+        <button type="button" class="btn btn-big" data-action="confirm">Zatwierdź punkty</button>
+      </section>`;
+
+    app.querySelector(".sum-list").addEventListener("click", (event) => {
+      const row = event.target.closest("[data-row]");
+      if (!row) return;
+      const entry = log[Number(row.dataset.row)];
+      const at = cycle.indexOf(entry.result);
+      entry.result = cycle[(at + 1) % cycle.length];
+      save();
+      renderSummary();
+      app.querySelector(`[data-row="${row.dataset.row}"]`)?.focus();
+    });
+
+    app.querySelector('[data-action="confirm"]').addEventListener("click", () => {
+      state.scores[team] += total;
+      state.turnIndex++;
+      state.turn = null;
+      state.phase = state.turnIndex >= state.settings.rounds * state.settings.teams.length ? "final" : "intro";
+      save();
+      render();
+    });
+  }
+
+  // ---------- Koniec gry ----------
+
+  function renderFinal() {
+    keepScreenOn(false);
+    const ranked = state.settings.teams
+      .map((name, i) => ({ name, i, score: state.scores[i] }))
+      .sort((a, b) => b.score - a.score);
+    const best = ranked[0].score;
+    const winners = ranked.filter((t) => t.score === best);
+    const headline = winners.length > 1
+      ? `Remis: ${winners.map((w) => escape(w.name)).join(" i ")}`
+      : `Wygrywają ${escape(winners[0].name)}`;
+
+    app.innerHTML = `
+      <section class="final" ${teamStyle(winners[0].i)}>
+        <p class="round-label">Koniec gry</p>
+        <h1 class="intro-title">${headline}</h1>
+        <ol class="ranking">${ranked
+          .map((t) => `<li ${teamStyle(t.i)}><span class="sb-name">${escape(t.name)}</span><span class="sb-score">${pointsText(t.score)}</span></li>`)
+          .join("")}</ol>
+        <div class="final-actions">
+          <button type="button" class="btn btn-big" data-action="again">Zagrajcie jeszcze raz</button>
+          <button type="button" class="btn-quiet" data-action="setup">Zmień ustawienia</button>
+        </div>
+      </section>`;
+
+    app.querySelector('[data-action="again"]').addEventListener("click", () => {
+      state = { ...state, phase: "intro", scores: state.settings.teams.map(() => 0), turnIndex: 0, turn: null };
+      save();
+      render();
+    });
+    app.querySelector('[data-action="setup"]').addEventListener("click", () => {
+      state = null;
+      save();
+      render();
+    });
+  }
+
+  function quit() {
+    if (!confirm("Przerwać grę? Wyniki zostaną skasowane.")) return;
+    state = null;
+    save();
+    render();
+  }
+
+  function render() {
+    window.scrollTo(0, 0);
+    if (!state) return renderSetup();
+    if (state.phase === "intro") return renderIntro();
+    if (state.phase === "turn") return renderTurn();
+    if (state.phase === "summary") return renderSummary();
+    return renderFinal();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state?.phase === "turn") keepScreenOn(state.turn.pausedLeft == null);
+  });
+
+  render();
+}
