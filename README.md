@@ -22,8 +22,19 @@ assets/css/base.css   wspólne style (kolory, czcionka, przyciski)
 assets/css/home.css   style ekranu wyboru
 assets/js/catalog.js  lista gier (nazwa, opis, liczba graczy, status)
 assets/js/home.js     renderowanie ekranu wyboru
+assets/js/sync.js     wspólny stan gry między urządzeniami (PeerJS)
 games/<slug>/         każda gra we własnym folderze
 ```
+
+## Gra na kilku urządzeniach
+
+`assets/js/sync.js` łączy urządzenia, które otworzyły tę samą grę z tym samym kodem. Nie ma własnego serwera:
+
+- Pierwsze urządzenie zostaje gospodarzem i trzyma stan gry. Pozostałe wysyłają mu ruchy i dostają z powrotem aktualny stan.
+- Gdy gospodarz zniknie (zamknięta karta, uśpiony telefon), pozostałe urządzenia w ciągu kilku sekund wybierają nowego i grają dalej.
+- Połączenie zestawia darmowy publiczny serwer PeerJS, a ruchy idą już bezpośrednio między urządzeniami (WebRTC). W niektórych sieciach, np. firmowych, połączenie może się nie udać. Wtedy gra działa dalej na jednym urządzeniu.
+
+Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany stanu, i rysuje ekran w `onChange`. Przykład użycia jest w `games/kryptonim/kryptonim.js`.
 
 ## Dodawanie gry
 

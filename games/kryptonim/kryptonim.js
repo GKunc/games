@@ -1,4 +1,5 @@
 import { WORDS } from "./words.js";
+import { createSharedState, describeStatus } from "../../assets/js/sync.js";
 
 // ---------- Drużyny i role kart ----------
 
@@ -69,27 +70,33 @@ function makeBoard(code) {
 }
 
 // ---------- Stan rozgrywki ----------
-// Zapisujemy tylko listę zdarzeń (odkrycie karty, koniec tury).
-// Stan wyliczamy od nowa, dzięki czemu cofanie to po prostu usunięcie ostatniego zdarzenia.
+// Wspólny stan to lista zdarzeń (odkrycie karty, koniec tury) i ewentualny kod następnej gry.
+// Resztę (czyja tura, kto wygrał) wyliczamy od nowa, więc cofanie to usunięcie ostatniego zdarzenia.
 
 const storageKey = (code) => `kryptonim:${code}`;
-const keyStorageKey = (code) => `kryptonim-klucz:${code}`;
+const marksKey = (code) => `kryptonim-klucz:${code}`;
 
-function loadList(key) {
+function loadJson(key) {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(value) ? value : [];
+    return JSON.parse(localStorage.getItem(key));
   } catch {
-    return [];
+    return null;
   }
 }
 
-function saveList(key, list) {
+function saveJson(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(list));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch {
     // Brak miejsca albo tryb prywatny: gra działa dalej, tylko bez zapisu.
   }
+}
+
+function loadState(code) {
+  const saved = loadJson(storageKey(code));
+  if (Array.isArray(saved)) return { events: saved, next: null }; // zapis ze starszej wersji
+  if (saved && Array.isArray(saved.events)) return { events: saved.events, next: saved.next ?? null };
+  return { events: [], next: null };
 }
 
 function derive(board, events) {
@@ -124,6 +131,28 @@ function derive(board, events) {
   }
 
   return { revealed, turn, winner, reason, left: { a: left("a"), b: left("b") } };
+}
+
+// Ta sama funkcja działa u gospodarza i offline, więc każdy ruch jest sprawdzany w jednym miejscu.
+function reduce(board, state, action) {
+  const { events } = state;
+  if (action?.t === "new") {
+    return normalizeCode(action.code) ? { ...state, next: action.code } : state;
+  }
+  if (action?.t === "undo") {
+    return events.length ? { ...state, events: events.slice(0, -1) } : state;
+  }
+  const current = derive(board, events);
+  if (current.winner) return state;
+  if (action?.t === "pass") {
+    return { ...state, events: [...events, { t: "pass" }] };
+  }
+  if (action?.t === "reveal") {
+    const i = action.i;
+    if (!Number.isInteger(i) || i < 0 || i >= 25 || current.revealed.has(i)) return state;
+    return { ...state, events: [...events, { t: "reveal", i }] };
+  }
+  return state;
 }
 
 // ---------- Pomocnicze ----------
@@ -208,17 +237,87 @@ function renderStart() {
   });
 }
 
+// ---------- Połączenie z innymi urządzeniami ----------
+
+let session = null; // { code, board, room }
+let syncStatus = { role: "connecting", devices: 1 };
+let lastRevealed = new Set();
+
+function openSession(code) {
+  if (session?.code === code) return session;
+
+  // Stary pokój zamykamy z opóźnieniem, żeby zdążył rozesłać informację o nowej grze.
+  const previous = session;
+  if (previous) setTimeout(() => previous.room.leave(), 1500);
+
+  const board = makeBoard(code);
+  const current = { code, board, room: null };
+  session = current;
+  lastRevealed = derive(board, loadState(code).events).revealed;
+
+  current.room = createSharedState({
+    roomId: `kryptonim-${code}`,
+    initial: loadState(code),
+    reduce: (state, action) => reduce(board, state, action),
+    onChange: (state) => {
+      if (session !== current) return;
+      saveJson(storageKey(code), state);
+      if (state.next && state.next !== code) {
+        followTo(state.next);
+        return;
+      }
+      rerender();
+    },
+    onStatus: (status) => {
+      if (session !== current) return;
+      syncStatus = status;
+      showStatus();
+    },
+  });
+  return current;
+}
+
+function followTo(code) {
+  const route = routeFromHash();
+  go(route.view === "key" ? `kapitan=${code}` : `gra=${code}`);
+}
+
+function showStatus() {
+  const el = app.querySelector(".sync-status");
+  if (!el) return;
+  el.dataset.role = syncStatus.role;
+  el.querySelector(".sync-text").textContent = describeStatus(syncStatus);
+}
+
+const statusMarkup = () =>
+  `<p class="sync-status" data-role="${syncStatus.role}"><span class="sync-dot" aria-hidden="true"></span><span class="sync-text">${describeStatus(syncStatus)}</span></p>`;
+
+function rerender() {
+  const route = routeFromHash();
+  if (!session || route.code !== session.code) return;
+  if (route.view === "board") renderBoard();
+  else if (route.view === "key") renderKey();
+}
+
+// Karty odkryte od ostatniego rysowania dostają animację, także te odkryte na innym urządzeniu.
+function newlyRevealed(revealed) {
+  const fresh = [...revealed].filter((i) => !lastRevealed.has(i));
+  lastRevealed = revealed;
+  return new Set(fresh);
+}
+
 // ---------- Plansza na wspólny ekran ----------
 
-let selected = null;      // karta wskazana raz, czeka na potwierdzenie
-let justRevealed = null;  // karta do animacji odkrycia
-let showAll = false;      // po końcu gry: odsłoń całą planszę
+let selected = null; // karta wskazana raz, czeka na potwierdzenie
+let showAll = false; // po końcu gry: odsłoń całą planszę
 
-function renderBoard(code) {
-  const board = makeBoard(code);
-  const events = loadList(storageKey(code));
+function renderBoard() {
+  const { code, board, room } = session;
+  const { events } = room.state;
   const state = derive(board, events);
+  const flipping = newlyRevealed(state.revealed);
   const over = Boolean(state.winner);
+  if (selected !== null && (state.revealed.has(selected) || over)) selected = null;
   document.title = `Kryptonim ${code} – Wieczór Gier`;
 
   const cards = board.words
@@ -230,7 +329,7 @@ function renderBoard(code) {
       if (isRevealed) classes.push("is-revealed", `role-${role}`);
       if (isGhost) classes.push("is-ghost", `role-${role}`);
       if (i === selected) classes.push("is-selected");
-      if (i === justRevealed) classes.push("is-flipping");
+      if (flipping.has(i)) classes.push("is-flipping");
 
       const label = isRevealed
         ? `${word}, ${ROLE_NAMES[role]}`
@@ -290,7 +389,8 @@ function renderBoard(code) {
       <aside class="share">
         <div>
           <p class="share-code">Kod gry <span class="code">${code}</span></p>
-          <p class="share-text">Kapitanowie: otwórzcie tę stronę na telefonie, wpiszcie kod i wybierzcie widok kapitana. Albo wyślijcie sobie link.</p>
+          <p class="share-text">Kapitanowie: otwórzcie tę stronę na telefonie, wpiszcie kod i wybierzcie widok kapitana. Odkryte karty przygasną u was same. Plansza otwarta z tym kodem na innym urządzeniu też pokazuje wszystkie ruchy, więc da się grać zdalnie.</p>
+          ${statusMarkup()}
         </div>
         <div class="share-actions">
           <button type="button" class="btn-quiet" data-action="copy">Kopiuj link dla kapitanów</button>
@@ -300,27 +400,18 @@ function renderBoard(code) {
       </aside>
     </section>`;
 
-  justRevealed = null;
-
-  const commit = (next) => {
-    saveList(storageKey(code), next);
-    renderBoard(code);
-  };
-
   app.querySelector(".board").addEventListener("click", (event) => {
     const button = event.target.closest(".card");
     if (!button || button.disabled) return;
     const i = Number(button.dataset.i);
     if (selected === i) {
       selected = null;
-      justRevealed = i;
-      commit([...events, { t: "reveal", i }]);
-      app.querySelector(`.card[data-i="${i}"]`)?.focus();
+      room.dispatch({ t: "reveal", i });
     } else {
       selected = i;
-      renderBoard(code);
-      app.querySelector(`.card[data-i="${i}"]`)?.focus();
+      renderBoard();
     }
+    app.querySelector(`.card[data-i="${i}"]`)?.focus();
   });
 
   app.querySelectorAll("[data-action]").forEach((button) => {
@@ -328,19 +419,19 @@ function renderBoard(code) {
       const action = button.dataset.action;
       if (action === "pass") {
         selected = null;
-        commit([...events, { t: "pass" }]);
+        room.dispatch({ t: "pass" });
       } else if (action === "undo") {
         selected = null;
         showAll = false;
-        commit(events.slice(0, -1));
+        room.dispatch({ t: "undo" });
       } else if (action === "toggle-all") {
         showAll = !showAll;
-        renderBoard(code);
+        renderBoard();
       } else if (action === "new") {
-        if (!over && events.length && !confirm("Zacząć nową grę? Ta plansza zostanie porzucona.")) return;
+        if (!over && events.length && !confirm("Zacząć nową grę? Ta plansza zostanie porzucona na wszystkich urządzeniach.")) return;
         selected = null;
         showAll = false;
-        go(`gra=${randomCode()}`);
+        room.dispatch({ t: "new", code: randomCode() });
       } else if (action === "copy") {
         copyCaptainLink(code);
       }
@@ -361,21 +452,30 @@ async function copyCaptainLink(code) {
 
 // ---------- Widok kapitana ----------
 
-function renderKey(code) {
-  const board = makeBoard(code);
-  const marked = new Set(loadList(keyStorageKey(code)));
+function renderKey() {
+  const { code, board, room } = session;
+  const state = derive(board, room.state.events);
+  const flipping = newlyRevealed(state.revealed);
+  const marked = new Set(loadJson(marksKey(code)) ?? []);
   document.title = `Kapitan ${code} – Kryptonim`;
 
   const cells = board.words
     .map((word, i) => {
       const role = board.roles[i];
-      const done = marked.has(i);
-      return `<button type="button" class="card is-revealed role-${role} ${done ? "is-done" : ""}" data-i="${i}"
+      const done = state.revealed.has(i) || marked.has(i);
+      const classes = ["card", "is-revealed", `role-${role}`];
+      if (done) classes.push("is-done");
+      if (flipping.has(i)) classes.push("is-flipping");
+      return `<button type="button" class="${classes.join(" ")}" data-i="${i}"
           aria-pressed="${done}" aria-label="${escape(`${word}, ${ROLE_NAMES[role]}${done ? ", odkryta" : ""}`)}">
           <span class="card-word" style="--len:${[...word].length}">${escape(word)}</span>
         </button>`;
     })
     .join("");
+
+  const progress = state.winner
+    ? `<strong>Wygrywają ${TEAMS[state.winner].name}.</strong>`
+    : `Zgadują <strong>${TEAMS[state.turn].name}</strong>. Zostało: Lisy ${state.left.a}, Żaby ${state.left.b}.`;
 
   app.innerHTML = `
     <section class="key">
@@ -384,6 +484,7 @@ function renderKey(code) {
         <p class="share-code">Kod gry <span class="code">${code}</span></p>
         <p class="key-first">Zaczynają <strong>${TEAMS[board.first].name}</strong> (9 kart)</p>
       </div>
+      <p class="key-progress">${progress}</p>
       <ul class="legend">
         <li><span class="swatch role-a"></span>Lisy</li>
         <li><span class="swatch role-b"></span>Żaby</li>
@@ -391,7 +492,8 @@ function renderKey(code) {
         <li><span class="swatch role-x"></span>Zabójca</li>
       </ul>
       <div class="board board-key" role="group" aria-label="Klucz kapitana">${cells}</div>
-      <p class="board-hint">Dotknij karty, którą drużyny już odkryły, żeby ją przygasić.</p>
+      ${statusMarkup()}
+      <p class="board-hint">Odkryte karty przygasają same, gdy telefon jest połączony z planszą. Bez połączenia dotknij karty, żeby przygasić ją ręcznie.</p>
       <a class="btn-quiet" href="#gra=${code}">Pokaż planszę dla wszystkich</a>
     </section>`;
 
@@ -399,10 +501,11 @@ function renderKey(code) {
     const button = event.target.closest(".card");
     if (!button) return;
     const i = Number(button.dataset.i);
+    if (state.revealed.has(i)) return; // odkrytej na planszy nie da się „odznaczyć”
     if (marked.has(i)) marked.delete(i);
     else marked.add(i);
-    saveList(keyStorageKey(code), [...marked]);
-    renderKey(code);
+    saveJson(marksKey(code), [...marked]);
+    renderKey();
     app.querySelector(`.card[data-i="${i}"]`)?.focus();
   });
 }
@@ -413,18 +516,35 @@ function render() {
   const route = routeFromHash();
   selected = null;
   showAll = false;
-  if (route.view === "board") renderBoard(route.code);
-  else if (route.view === "key") renderKey(route.code);
-  else renderStart();
+  if (route.view === "start") {
+    if (session) {
+      session.room.leave();
+      session = null;
+    }
+    renderStart();
+  } else {
+    // Ta sama gra w innym widoku zachowuje połączenie.
+    openSession(route.code);
+    if (route.view === "board") renderBoard();
+    else renderKey();
+  }
   window.scrollTo(0, 0);
 }
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && selected !== null) {
-    const route = routeFromHash();
+  if (event.key === "Escape" && selected !== null && routeFromHash().view === "board") {
     selected = null;
-    if (route.view === "board") renderBoard(route.code);
+    renderBoard();
   }
+});
+
+// Zamknięcie karty od razu zwalnia miejsce gospodarza, żeby inne urządzenie mogło je przejąć.
+window.addEventListener("pagehide", () => {
+  session?.room.leave();
+  session = null;
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) render();
 });
 
 window.addEventListener("hashchange", render);
