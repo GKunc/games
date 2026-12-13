@@ -36,6 +36,7 @@ games/<slug>/               każda gra we własnym folderze
 - **Statki** – z komputerem na jednym urządzeniu albo we dwoje przez sync.js. Flota zostaje na telefonie gracza, który sam odpowiada na strzały, a do wspólnego stanu trafia dopiero po końcu gry.
 - **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika).
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
+- **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
@@ -61,3 +62,12 @@ W ustawieniach repozytorium: **Settings → Pages → Deploy from a branch**, ga
 ## Uwaga prawna
 
 Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą. Projekt używa własnych nazw, grafik, list słów i opisów zasad.
+
+## Sudoku offline
+
+`games/sudoku/` działa bez internetu na dwa sposoby:
+
+- **Ze strony.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje pliki gry i czcionkę na urządzeniu. Potem gra otwiera się także bez sieci, a na telefonie można ją dodać do ekranu głównego jako osobną aplikację (`manifest.webmanifest`). Po zmianie plików gry podbij `VERSION` w `sw.js`.
+- **Z dysku.** Gra używa zwykłych skryptów zamiast modułów, więc wystarczy skopiować folder `games/sudoku/` razem z `assets/css/` i otworzyć `index.html` bez serwera.
+
+Plansze generuje `engine.js` na urządzeniu: każda ma dokładnie jedno rozwiązanie, a poziom wynika z technik potrzebnych do jej rozwiązania (łatwy i średni: same pojedynki, trudny: pary, trójki i zablokowani kandydaci, ekspert: więcej niż to). Postęp, statystyki i ustawienia zostają w `localStorage`.

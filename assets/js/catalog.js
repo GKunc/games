@@ -1,13 +1,15 @@
 // Katalog gier. Żeby dodać grę: dopisz wpis tutaj i utwórz folder games/<slug>/index.html.
 // status: "ready" – gra działa i da się w nią wejść, "soon" – jeszcze w budowie.
 // mode: "screen" – wszyscy patrzą na jeden ekran, "pass" – telefon krąży między graczami,
-// "phones" – każdy gra na swoim telefonie (połączone przez assets/js/sync.js).
+// "phones" – każdy gra na swoim telefonie (połączone przez assets/js/sync.js),
+// "solo" – łamigłówka dla jednej osoby.
 
 export const categories = [
   { id: "all", label: "Wszystkie" },
   { id: "words", label: "Słowne" },
   { id: "party", label: "Imprezowe" },
   { id: "board", label: "Planszowe" },
+  { id: "puzzle", label: "Łamigłówki" },
 ];
 
 export const games = [
@@ -86,6 +88,17 @@ export const games = [
     time: "15 min",
     mode: "phones",
     color: "#B79CFF",
+    status: "ready",
+  },
+  {
+    slug: "sudoku",
+    name: "Sudoku",
+    pitch: "Klasyczne sudoku na cztery poziomy, z notatkami, podpowiedziami i cofaniem. Raz otwarte działa bez internetu, także jako aplikacja na telefonie.",
+    category: "puzzle",
+    players: "1",
+    time: "5–40 min",
+    mode: "solo",
+    color: "#FFB3D9",
     status: "ready",
   },
 ];

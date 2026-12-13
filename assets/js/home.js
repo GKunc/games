@@ -4,6 +4,7 @@ const modeLabels = {
   screen: "Jeden ekran",
   pass: "Telefon w obiegu",
   phones: "Każdy na swoim telefonie",
+  solo: "Dla jednej osoby, offline",
 };
 
 const icons = {
@@ -15,6 +16,8 @@ const icons = {
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>',
   phones:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="8" height="14" rx="1.6"/><rect x="13.5" y="4" width="8" height="14" rx="1.6"/><path d="M6.5 17h0M17.5 15h0"/></svg>',
+  solo:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>',
   pass:
     '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.5" y="2.5" width="9" height="16" rx="1.8"/><path d="M3 21h18M5 18.5 3 21l2 2.5M19 18.5l2 2.5-2 2.5"/></svg>',
 };
