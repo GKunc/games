@@ -1,0 +1,28 @@
+// Sprawdza, czy lista FILES w sw.js zgadza się z plikami strony.
+// Uruchom z katalogu głównego: node tools/check-sw.mjs
+
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { join } from "node:path";
+
+const source = readFileSync("sw.js", "utf8");
+const list = source.slice(source.indexOf("const FILES = ["), source.indexOf("];", source.indexOf("const FILES = [")));
+const listed = new Set([...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+
+// Pliki, które nie muszą być zapisane offline.
+const skip = (path) => path === "sw.js" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/");
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    if (name.startsWith(".")) return [];
+    const path = dir === "." ? name : join(dir, name);
+    return statSync(path).isDirectory() ? walk(path) : [path];
+  });
+}
+
+const missing = walk(".").filter((path) => !skip(path) && !listed.has(path));
+const gone = [...listed].filter((path) => !existsSync(path === "./" ? "index.html" : path.endsWith("/") ? join(path, "index.html") : path));
+
+for (const path of missing) console.log(`brakuje w sw.js: ${path}`);
+for (const path of gone) console.log(`nie ma takiego pliku: ${path}`);
+if (missing.length || gone.length) process.exit(1);
+console.log(`sw.js: wszystkie pliki na liście (${listed.size}).`);

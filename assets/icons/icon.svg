@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1E36C8"/>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="150" text-anchor="middle">
+    <g transform="rotate(-4 176 256)">
+      <rect x="106" y="196" width="140" height="146" rx="18" fill="#14259A"/>
+      <rect x="106" y="182" width="140" height="146" rx="18" fill="#D9C48F"/>
+      <rect x="106" y="170" width="140" height="146" rx="18" fill="#FFF4D6"/>
+      <text x="176" y="298" fill="#120F3D">W</text>
+    </g>
+    <g transform="rotate(5 336 256)">
+      <rect x="266" y="196" width="140" height="146" rx="18" fill="#14259A"/>
+      <rect x="266" y="182" width="140" height="146" rx="18" fill="#D9C48F"/>
+      <rect x="266" y="170" width="140" height="146" rx="18" fill="#FFF4D6"/>
+      <text x="336" y="298" fill="#120F3D">G</text>
+    </g>
+  </g>
+</svg>

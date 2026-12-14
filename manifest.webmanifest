@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Wieczór Gier",
+  "short_name": "Wieczór Gier",
+  "description": "Gry towarzyskie: słowne, imprezowe i dedukcyjne. Działają też bez internetu.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1E36C8",
+  "theme_color": "#1E36C8",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

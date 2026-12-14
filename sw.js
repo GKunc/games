@@ -1,0 +1,167 @@
+// Service worker całej strony: zapisuje wszystkie gry na urządzeniu, żeby działały bez internetu.
+// Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
+// (node tools/check-sw.mjs pokaże, czego brakuje na liście).
+
+const VERSION = "wieczor-gier-v1";
+const EXTERNAL = "wieczor-gier-external";
+
+const FILES = [
+  "./",
+  "index.html",
+  "manifest.webmanifest",
+  "assets/icons/icon.svg",
+  "assets/icons/icon-192.png",
+  "assets/icons/icon-512.png",
+  "assets/css/base.css",
+  "assets/css/game.css",
+  "assets/css/home.css",
+  "assets/css/team-rounds.css",
+  "assets/js/catalog.js",
+  "assets/js/home.js",
+  "assets/js/pwa.js",
+  "assets/js/sync.js",
+  "assets/js/team-rounds.js",
+
+  "games/kalambury/",
+  "games/kalambury/index.html",
+  "games/kalambury/kalambury.css",
+  "games/kalambury/kalambury.js",
+  "games/kalambury/hasla.js",
+
+  "games/kryptonim/",
+  "games/kryptonim/index.html",
+  "games/kryptonim/kryptonim.css",
+  "games/kryptonim/kryptonim.js",
+  "games/kryptonim/words.js",
+
+  "games/na-czole/",
+  "games/na-czole/index.html",
+  "games/na-czole/na-czole.css",
+  "games/na-czole/na-czole.js",
+  "games/na-czole/hasla.js",
+
+  "games/rewolwer/",
+  "games/rewolwer/index.html",
+  "games/rewolwer/rewolwer.css",
+  "games/rewolwer/rewolwer.js",
+  "games/rewolwer/hasla.js",
+
+  "games/statki/",
+  "games/statki/index.html",
+  "games/statki/statki.css",
+  "games/statki/statki.js",
+  "games/statki/zasady.js",
+
+  "games/sudoku/",
+  "games/sudoku/index.html",
+  "games/sudoku/sudoku.css",
+  "games/sudoku/engine.js",
+  "games/sudoku/sudoku.js",
+  "games/sudoku/manifest.webmanifest",
+  "games/sudoku/icon.svg",
+  "games/sudoku/icon-192.png",
+  "games/sudoku/icon-512.png",
+
+  "games/szubienica/",
+  "games/szubienica/index.html",
+  "games/szubienica/szubienica.css",
+  "games/szubienica/szubienica.js",
+  "games/szubienica/hasla.js",
+
+  "games/zakazane-slowa/",
+  "games/zakazane-slowa/index.html",
+  "games/zakazane-slowa/zakazane-slowa.css",
+  "games/zakazane-slowa/zakazane-slowa.js",
+  "games/zakazane-slowa/karty.js",
+];
+
+// Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
+const EXTERNAL_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(VERSION)
+      .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            // Stare wersje i pamięć dawnego service workera Sudoku.
+            .filter((k) => (k.startsWith("wieczor-gier-v") && k !== VERSION) || k.startsWith("sudoku-"))
+            .map((k) => caches.delete(k)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Strona po pierwszym załadowaniu podaje adresy zewnętrznych plików, które już pobrała
+// (zanim service worker zaczął ją obsługiwać).
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "cache-external") return;
+  const urls = (event.data.urls || []).filter((url) => EXTERNAL_HOSTS.includes(new URL(url).hostname));
+  event.waitUntil(
+    caches.open(EXTERNAL).then((cache) =>
+      Promise.all(
+        urls.map(async (url) => {
+          if (await cache.match(url)) return;
+          // Arkusz czcionek strona ładuje bez CORS, a pliki czcionek i skrypty z CORS.
+          const mode = new URL(url).hostname === "fonts.googleapis.com" ? "no-cors" : "cors";
+          const response = await fetch(url, { mode }).catch(() => null);
+          if (response && (response.ok || response.type === "opaque")) await cache.put(url, response);
+        }),
+      ),
+    ),
+  );
+});
+
+// Pliki strony: najpierw sieć (świeża wersja), a gdy jej nie ma albo odpowiada zbyt długo, pamięć.
+async function networkFirst(request) {
+  const cache = await caches.open(VERSION);
+  const fromNetwork = fetch(request).then((response) => {
+    if (response.ok) cache.put(request, response.clone());
+    return response;
+  });
+  const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+  try {
+    const response = await Promise.race([fromNetwork, timeout]);
+    if (response) return response;
+  } catch {
+    // Brak sieci: sięgamy do pamięci.
+  }
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  return fromNetwork;
+}
+
+// Czcionki i biblioteki z CDN mają wersję w adresie, więc nie zmieniają się: najpierw pamięć.
+async function cacheFirst(request) {
+  const cache = await caches.open(EXTERNAL);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok || response.type === "opaque") cache.put(request, response.clone());
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+
+  if (EXTERNAL_HOSTS.includes(url.hostname)) {
+    event.respondWith(cacheFirst(request));
+    return;
+  }
+  if (url.origin === self.location.origin) {
+    event.respondWith(networkFirst(request));
+  }
+});

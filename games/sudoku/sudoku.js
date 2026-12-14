@@ -778,19 +778,12 @@
     refreshOfflinePanel();
   });
 
+  // Service worker rejestruje wspólny ../../assets/js/pwa.js (cała strona działa offline).
   if (offlineState === "pending") {
-    navigator.serviceWorker
-      .register("sw.js")
-      .then(() => navigator.serviceWorker.ready)
-      .then((registration) => {
+    (window.pwaReady || Promise.reject(new Error("missing pwa.js")))
+      .then(() => {
         offlineState = "ready";
         refreshOfflinePanel();
-        // Czcionkę z Google Fonts dokładamy do pamięci, gdy strona już ją pobrała.
-        const fonts = performance
-          .getEntriesByType("resource")
-          .map((entry) => entry.name)
-          .filter((url) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
-        if (fonts.length && registration.active) registration.active.postMessage({ type: "cache-fonts", urls: fonts });
       })
       .catch(() => {
         offlineState = "failed";

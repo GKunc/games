@@ -258,3 +258,31 @@ a.box:active {
     transition: none;
   }
 }
+
+/* ---------- Instalacja jako aplikacja ---------- */
+
+.install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  max-width: 40rem;
+  margin: 0 0 2rem;
+  padding: 1.1rem 1.25rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: var(--radius-box);
+  color: var(--chalk);
+  font-size: 1rem;
+}
+
+.install-title {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.footer .install-text {
+  flex: 1 1 18rem;
+  color: rgb(242 244 255 / 0.85);
+}
