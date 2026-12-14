@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v1";
+const VERSION = "wieczor-gier-v2";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -57,10 +57,7 @@ const FILES = [
   "games/sudoku/sudoku.css",
   "games/sudoku/engine.js",
   "games/sudoku/sudoku.js",
-  "games/sudoku/manifest.webmanifest",
   "games/sudoku/icon.svg",
-  "games/sudoku/icon-192.png",
-  "games/sudoku/icon-512.png",
 
   "games/szubienica/",
   "games/szubienica/index.html",

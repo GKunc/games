@@ -77,7 +77,7 @@ Cała strona jest aplikacją PWA: na telefonie i komputerze można ją dodać do
 - **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (Kryptonim, Statki we dwoje) potrzebują jednak internetu do połączenia urządzeń; bez niego działają na jednym.
 - **Aktualizacje.** Service worker najpierw pyta sieć, więc przy połączeniu zawsze jest najnowsza wersja. Po zmianie lub dodaniu plików dopisz je do `FILES` w `sw.js` i podbij `VERSION`.
 
-Sudoku ma dodatkowo własny `manifest.webmanifest`, więc da się je zainstalować też osobno, jako samo Sudoku. Jego dawny `games/sudoku/sw.js` tylko usuwa się z urządzeń, które go zapisały; teraz Sudoku obsługuje wspólny `sw.js`.
+Każda strona, także strona gry, wskazuje ten sam manifest, więc skądkolwiek zainstalujesz, dostajesz całą aplikację ze wszystkimi grami. Dawny `games/sudoku/sw.js` tylko usuwa się z urządzeń, które go zapisały; teraz Sudoku obsługuje wspólny `sw.js`.
 
 ### Sudoku
 
