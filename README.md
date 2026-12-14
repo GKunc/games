@@ -18,15 +18,20 @@ Potem otwórz http://localhost:8000.
 
 ```
 index.html                  ekran wyboru gry
+manifest.webmanifest        opis aplikacji do instalacji (nazwa, ikony, kolory)
+sw.js                       service worker: zapisuje stronę na urządzeniu do gry offline
+assets/icons/               ikony aplikacji
 assets/css/base.css         wspólne style (kolory, czcionka, przyciski)
 assets/css/home.css         style ekranu wyboru
 assets/css/game.css         wspólne style stron gier (pasek górny, ekran startowy, formularze)
 assets/css/team-rounds.css  style gier drużynowych na czas
 assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
 assets/js/home.js           renderowanie ekranu wyboru
+assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (PeerJS)
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
 games/<slug>/               każda gra we własnym folderze
+tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 ```
 
 ## Gry
@@ -52,8 +57,9 @@ Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany s
 
 ## Dodawanie gry
 
-1. Utwórz `games/<slug>/index.html`.
+1. Utwórz `games/<slug>/index.html`. Skopiuj nagłówek `<head>` z innej gry (manifest, ikony) i dołącz `../../assets/js/pwa.js`.
 2. W `assets/js/catalog.js` zmień `status` tej gry na `"ready"`. Od tego momentu kafelek na ekranie wyboru staje się linkiem.
+3. Dopisz pliki gry do `FILES` w `sw.js` i podbij `VERSION`. `node tools/check-sw.mjs` pokaże, czego brakuje.
 
 ## Publikacja na GitHub Pages
 
@@ -63,11 +69,18 @@ W ustawieniach repozytorium: **Settings → Pages → Deploy from a branch**, ga
 
 Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą. Projekt używa własnych nazw, grafik, list słów i opisów zasad.
 
-## Sudoku offline
+## Aplikacja i gra bez internetu
 
-`games/sudoku/` działa bez internetu na dwa sposoby:
+Cała strona jest aplikacją PWA: na telefonie i komputerze można ją dodać do ekranu głównego jako „Wieczór Gier” z własną ikoną.
 
-- **Ze strony.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje pliki gry i czcionkę na urządzeniu. Potem gra otwiera się także bez sieci, a na telefonie można ją dodać do ekranu głównego jako osobną aplikację (`manifest.webmanifest`). Po zmianie plików gry podbij `VERSION` w `sw.js`.
-- **Z dysku.** Gra używa zwykłych skryptów zamiast modułów, więc wystarczy skopiować folder `games/sudoku/` razem z `assets/css/` i otworzyć `index.html` bez serwera.
+- **Instalacja.** W Chrome, Edge i na Androidzie ekran wyboru gry pokazuje przycisk „Zainstaluj”. Na iPhonie i iPadzie zamiast niego jest wskazówka: Udostępnij, potem „Do ekranu początkowego”.
+- **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (Kryptonim, Statki we dwoje) potrzebują jednak internetu do połączenia urządzeń; bez niego działają na jednym.
+- **Aktualizacje.** Service worker najpierw pyta sieć, więc przy połączeniu zawsze jest najnowsza wersja. Po zmianie lub dodaniu plików dopisz je do `FILES` w `sw.js` i podbij `VERSION`.
+
+Każda strona, także strona gry, wskazuje ten sam manifest, więc skądkolwiek zainstalujesz, dostajesz całą aplikację ze wszystkimi grami. Dawny `games/sudoku/sw.js` tylko usuwa się z urządzeń, które go zapisały; teraz Sudoku obsługuje wspólny `sw.js`.
+
+### Sudoku
+
+Sudoku da się też uruchomić z dysku: używa zwykłych skryptów zamiast modułów, więc wystarczy skopiować folder `games/sudoku/` razem z `assets/css/` i otworzyć `index.html` bez serwera.
 
 Plansze generuje `engine.js` na urządzeniu: każda ma dokładnie jedno rozwiązanie, a poziom wynika z technik potrzebnych do jej rozwiązania (łatwy i średni: same pojedynki, trudny: pary, trójki i zablokowani kandydaci, ekspert: więcej niż to). Postęp, statystyki i ustawienia zostają w `localStorage`.

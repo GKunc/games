@@ -366,7 +366,7 @@
           <h2 id="offline-title" class="panel-title">Gra bez internetu</h2>
           <p class="panel-text" id="offline-status">${offlineStatusText()}</p>
           <p class="panel-text install-tip" id="install-tip">${installTipText()}</p>
-          <button type="button" class="btn" data-action="install" ${installPrompt ? "" : "hidden"}>Zainstaluj jako aplikację</button>
+          <button type="button" class="btn" data-action="install" ${installPrompt ? "" : "hidden"}>Zainstaluj Wieczór Gier</button>
         </section>
 
         <section class="rules">
@@ -734,9 +734,9 @@
   function offlineStatusText() {
     switch (offlineState) {
       case "ready":
-        return "Gra jest zapisana na tym urządzeniu. Działa też bez internetu, a postęp zostaje w przeglądarce.";
+        return "Wszystkie gry są zapisane na tym urządzeniu. Działają też bez internetu, a postęp zostaje w przeglądarce.";
       case "pending":
-        return "Zapisuję grę na tym urządzeniu, żeby działała bez internetu…";
+        return "Zapisuję gry na tym urządzeniu, żeby działały bez internetu…";
       case "file":
         return "Gra jest otwarta z pliku na dysku, więc internet nie jest jej potrzebny.";
       case "failed":
@@ -751,8 +751,8 @@
     const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
     if (standalone) return "Grasz w zainstalowanej aplikacji.";
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (ios) return "Na iPhonie i iPadzie: Udostępnij, potem „Do ekranu początkowego”. Sudoku dostanie własną ikonę.";
-    return "Możesz też dodać grę do ekranu głównego z menu przeglądarki.";
+    if (ios) return "Na iPhonie i iPadzie: Udostępnij, potem „Do ekranu początkowego”. Wieczór Gier dostanie własną ikonę, ze wszystkimi grami.";
+    return "Możesz też dodać Wieczór Gier ze wszystkimi grami do ekranu głównego z menu przeglądarki.";
   }
 
   function refreshOfflinePanel() {
@@ -778,19 +778,12 @@
     refreshOfflinePanel();
   });
 
+  // Service worker rejestruje wspólny ../../assets/js/pwa.js (cała strona działa offline).
   if (offlineState === "pending") {
-    navigator.serviceWorker
-      .register("sw.js")
-      .then(() => navigator.serviceWorker.ready)
-      .then((registration) => {
+    (window.pwaReady || Promise.reject(new Error("missing pwa.js")))
+      .then(() => {
         offlineState = "ready";
         refreshOfflinePanel();
-        // Czcionkę z Google Fonts dokładamy do pamięci, gdy strona już ją pobrała.
-        const fonts = performance
-          .getEntriesByType("resource")
-          .map((entry) => entry.name)
-          .filter((url) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
-        if (fonts.length && registration.active) registration.active.postMessage({ type: "cache-fonts", urls: fonts });
       })
       .catch(() => {
         offlineState = "failed";

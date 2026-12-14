@@ -90,5 +90,35 @@ filtersEl.addEventListener("click", (event) => {
   renderShelf();
 });
 
+// ---------- Instalacja jako aplikacja ----------
+
+const installEl = document.getElementById("install");
+const installText = document.getElementById("install-text");
+const installButton = document.getElementById("install-button");
+
+function renderInstall() {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const prompt = window.pwaInstallPrompt;
+  installButton.hidden = !prompt;
+  if (ios && !prompt) {
+    installText.textContent =
+      "Na iPhonie i iPadzie: w Safari dotknij Udostępnij, potem „Do ekranu początkowego”. Gry dostaną własną ikonę i będą działać także bez internetu.";
+  }
+  installEl.hidden = standalone || !(prompt || ios) || location.protocol === "file:";
+}
+
+installButton.addEventListener("click", async () => {
+  const prompt = window.pwaInstallPrompt;
+  if (!prompt) return;
+  prompt.prompt();
+  await prompt.userChoice.catch(() => null);
+  window.pwaInstallPrompt = null;
+  renderInstall();
+});
+
+window.addEventListener("pwa-installable", renderInstall);
+
 renderFilters();
 renderShelf();
+renderInstall();
