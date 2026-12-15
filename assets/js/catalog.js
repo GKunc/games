@@ -311,6 +311,17 @@ export const games = [
     color: "#FFF4D6",
     status: "ready",
   },
+  {
+    slug: "pasjans",
+    name: "Pasjans",
+    pitch: "Klasyczny pasjans Klondike przerobiony na dotyk: stuknij kartę, a sama znajdzie najlepsze miejsce. Cofanie bez limitu i zapis rozgrywki.",
+    category: "board",
+    players: "1",
+    time: "5–15 min",
+    mode: "solo",
+    color: "#3DD6A3",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
