@@ -223,6 +223,28 @@ export const games = [
     color: "#7CC7FF",
     status: "ready",
   },
+  {
+    slug: "ptaszek",
+    name: "Ptaszek",
+    pitch: "Każde stuknięcie podrzuca ptaszka do góry. Przelatuj przez szczeliny między kominami i nie spadnij na ziemię. Ile kominów dasz radę?",
+    category: "arcade",
+    players: "1",
+    time: "1–10 min",
+    mode: "solo",
+    color: "#FFC93C",
+    status: "ready",
+  },
+  {
+    slug: "kulki",
+    name: "Kulki",
+    pitch: "Przestawiaj kulki i układaj po pięć tego samego koloru w linii, żeby znikały. Każdy ruch bez linii dokłada trzy nowe. Jak długo utrzymasz wolne miejsce?",
+    category: "puzzle",
+    players: "1",
+    time: "5–30 min",
+    mode: "solo",
+    color: "#FF6F91",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

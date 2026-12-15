@@ -1,0 +1,54 @@
+.kulki {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+  aspect-ratio: 1;
+  padding: 4px;
+}
+
+.kc {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.07);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.kc.is-blocked {
+  background: rgb(255 111 145 / 0.35);
+}
+
+.kb {
+  display: block;
+  width: 76%;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.7) 0 12%, transparent 30%), var(--c);
+}
+
+.kc.is-sel .kb {
+  animation: kb-bounce 0.5s ease-in-out infinite alternate;
+  box-shadow: 0 0 0 3px var(--ivory);
+}
+
+@keyframes kb-bounce {
+  to { translate: 0 -12%; }
+}
+
+.k-next {
+  display: inline-flex;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.k-next .kb {
+  width: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kc.is-sel .kb { animation: none; }
+}
