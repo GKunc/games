@@ -432,6 +432,17 @@ export const games = [
     color: "#FF4D6D",
     status: "ready",
   },
+  {
+    slug: "hop",
+    name: "Hop",
+    pitch: "Ludzik sam odbija się od platform, a ty kierujesz go w lewo i w prawo. Wspinaj się jak najwyżej i nie spadnij. Sprężyny wybijają wysoko, pomarańczowe platformy pękają.",
+    category: "arcade",
+    players: "1",
+    time: "1–10 min",
+    mode: "solo",
+    color: "#D7F75B",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
