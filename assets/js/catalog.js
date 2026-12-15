@@ -355,6 +355,17 @@ export const games = [
     color: "#D7F75B",
     status: "ready",
   },
+  {
+    slug: "zbijak",
+    name: "Zbijak",
+    pitch: "Stukaj grupy stykających się klocków jednego koloru, żeby je zbić. Im większa grupa, tym więcej punktów, więc opłaca się planować. Pusta plansza to bonus.",
+    category: "puzzle",
+    players: "1",
+    time: "3–10 min",
+    mode: "solo",
+    color: "#FF9F5A",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v26";
+const VERSION = "wieczor-gier-v27";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -183,6 +183,10 @@ const FILES = [
   "games/labirynt/",
   "games/labirynt/index.html",
   "games/labirynt/labirynt.js",
+
+  "games/zbijak/",
+  "games/zbijak/index.html",
+  "games/zbijak/zbijak.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
