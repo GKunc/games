@@ -43,6 +43,7 @@ tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
 - **Saper** – łamigłówka dla jednej osoby na trzy poziomy, flagi stawia się przytrzymaniem palca. Pierwsze odkryte pole jest zawsze bezpieczne, rekordy zostają w `localStorage`.
+- **2048** – łamigłówka dla jednej osoby, sterowanie przesunięciem palca albo strzałkami, z cofnięciem jednego ruchu. Stan gry i rekord zapisują się w `localStorage`.
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 

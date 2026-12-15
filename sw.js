@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v3";
+const VERSION = "wieczor-gier-v4";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -21,6 +21,11 @@ const FILES = [
   "assets/js/pwa.js",
   "assets/js/sync.js",
   "assets/js/team-rounds.js",
+
+  "games/2048/",
+  "games/2048/index.html",
+  "games/2048/2048.css",
+  "games/2048/2048.js",
 
   "games/kalambury/",
   "games/kalambury/index.html",

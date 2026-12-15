@@ -1,0 +1,205 @@
+/* ---------- 2048: układ ---------- */
+
+.g2048 {
+  --gap: clamp(8px, 2.4vw, 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding-top: 0.25rem;
+}
+
+.scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.score-box {
+  display: grid;
+  padding: 0.45rem 0.9rem 0.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.score-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(18 15 61 / 0.7);
+}
+
+.score-value {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "opsz" 72, "wdth" 85;
+}
+
+/* ---------- Plansza ---------- */
+
+.board-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.board {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-box);
+  background: var(--table-deep);
+  box-shadow: 5px 5px 0 var(--ink);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+.grid i {
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.1);
+}
+
+.tiles {
+  position: absolute;
+  inset: 0;
+}
+
+.tile {
+  --r: 0;
+  --c: 0;
+  position: absolute;
+  top: var(--gap);
+  left: var(--gap);
+  display: grid;
+  place-items: center;
+  width: calc((100% - 5 * var(--gap)) / 4);
+  height: calc((100% - 5 * var(--gap)) / 4);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--tile, var(--ivory));
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 rgb(18 15 61 / 0.18);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 8.5vw, 2.6rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+  transition: transform 110ms ease-in-out;
+}
+
+.tile.d3 { font-size: clamp(1.1rem, 7vw, 2.15rem); }
+.tile.d4 { font-size: clamp(0.95rem, 5.6vw, 1.75rem); }
+.tile.d5 { font-size: clamp(0.8rem, 4.4vw, 1.4rem); }
+
+.tile.is-new {
+  animation: tile-appear 160ms ease-out 90ms backwards;
+}
+
+.tile.is-merged {
+  z-index: 2;
+  animation: tile-pop 180ms ease-out 90ms backwards;
+}
+
+.tile.is-gone {
+  z-index: 1;
+}
+
+@keyframes tile-appear {
+  from { opacity: 0; scale: 0.3; }
+}
+
+@keyframes tile-pop {
+  0% { opacity: 0; scale: 0.6; }
+  10% { opacity: 1; }
+  60% { scale: 1.14; }
+  100% { scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition: none; }
+  .tile.is-new,
+  .tile.is-merged { animation: none; }
+}
+
+/* Kolory płytek z palety strony. */
+.v2 { --tile: #FFF4D6; }
+.v4 { --tile: #FFE3A3; }
+.v8 { --tile: #FFC93C; }
+.v16 { --tile: #FF9F5A; }
+.v32 { --tile: #FF8A5B; }
+.v64 { --tile: #FF6F91; }
+.v128 { --tile: #FFB3D9; }
+.v256 { --tile: #B79CFF; }
+.v512 { --tile: #7CC7FF; }
+.v1024 { --tile: #5EE0C8; }
+.v2048 { --tile: #D7F75B; }
+.vbig { --tile: #120F3D; color: var(--ivory); border-color: var(--ivory); }
+
+/* ---------- Ekran końca gry ---------- */
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-box);
+  background: rgb(20 37 154 / 0.88);
+  text-align: center;
+}
+
+.cover-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: "opsz" 96, "wdth" 78;
+}
+
+.cover-text {
+  margin: 0 0 0.75rem;
+  max-width: 22rem;
+  color: rgb(242 244 255 / 0.9);
+}
+
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.g2048 .rules {
+  width: 100%;
+  margin-top: 1.25rem;
+}
