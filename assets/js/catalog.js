@@ -410,6 +410,17 @@ export const games = [
     color: "#C98A5A",
     status: "ready",
   },
+  {
+    slug: "skoczek",
+    name: "Skoczek",
+    pitch: "Klasyczna zagadka szachowa: przeprowadź skoczka przez wszystkie pola planszy, każde odwiedzając tylko raz. Łatwo zacząć, trudno skończyć.",
+    category: "puzzle",
+    players: "1",
+    time: "3–20 min",
+    mode: "solo",
+    color: "#B7A9E8",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
