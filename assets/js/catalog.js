@@ -322,6 +322,17 @@ export const games = [
     color: "#3DD6A3",
     status: "ready",
   },
+  {
+    slug: "reversi",
+    name: "Reversi",
+    pitch: "Połóż pionek tak, żeby zamknąć pionki komputera między swoimi, a zmienią kolor. Na koniec wygrywa ten, kogo pionków jest więcej.",
+    category: "board",
+    players: "1",
+    time: "5–15 min",
+    mode: "solo",
+    color: "#1C7A4C",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
