@@ -377,6 +377,17 @@ export const games = [
     color: "#7CC7FF",
     status: "ready",
   },
+  {
+    slug: "rachmistrz",
+    name: "Rachmistrz",
+    pitch: "Dodawanie, odejmowanie, mnożenie i dzielenie na czas. Masz minutę, a każda dobra odpowiedź podnosi poprzeczkę. Seria pięciu trafień dodaje sekundy.",
+    category: "arcade",
+    players: "1",
+    time: "1 min",
+    mode: "solo",
+    color: "#FFE3A3",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
