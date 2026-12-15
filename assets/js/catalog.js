@@ -399,6 +399,17 @@ export const games = [
     color: "#C98A5A",
     status: "ready",
   },
+  {
+    slug: "kalaha",
+    name: "Kalaha",
+    pitch: "Jedna z najstarszych gier świata. Rozsiewaj kamienie po dołkach, trafiaj do magazynu po dodatkowy ruch i przechwytuj kamienie komputera.",
+    category: "board",
+    players: "1",
+    time: "5–10 min",
+    mode: "solo",
+    color: "#C98A5A",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
