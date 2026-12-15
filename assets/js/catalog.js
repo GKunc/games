@@ -256,6 +256,28 @@ export const games = [
     color: "#D9C48F",
     status: "ready",
   },
+  {
+    slug: "zalewanie",
+    name: "Zalewanie",
+    pitch: "Plama w lewym górnym rogu przejmuje kolor, który wybierzesz, i wchłania sąsiadów w tym kolorze. Zalej całą planszę, zanim skończą się ruchy.",
+    category: "puzzle",
+    players: "1",
+    time: "2–5 min",
+    mode: "solo",
+    color: "#9BE15D",
+    status: "ready",
+  },
+  {
+    slug: "chomiki",
+    name: "Chomiki",
+    pitch: "Chomiki wyskakują z norek coraz szybciej. Masz 45 sekund, żeby stuknąć jak najwięcej. Gwiazdka to bonus, a jeża lepiej nie dotykać.",
+    category: "arcade",
+    players: "1",
+    time: "1 min",
+    mode: "solo",
+    color: "#D7F75B",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
