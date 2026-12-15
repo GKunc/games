@@ -101,6 +101,17 @@ export const games = [
     color: "#FFB3D9",
     status: "ready",
   },
+  {
+    slug: "saper",
+    name: "Saper",
+    pitch: "Odkrywaj pola i omijaj miny, kierując się liczbami. Flagi stawiasz przytrzymaniem palca. Trzy poziomy, rekordy czasu i gra bez internetu.",
+    category: "puzzle",
+    players: "1",
+    time: "2–15 min",
+    mode: "solo",
+    color: "#D7F75B",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
