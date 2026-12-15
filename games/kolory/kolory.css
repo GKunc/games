@@ -1,0 +1,54 @@
+.ko-card {
+  display: grid;
+  place-items: center;
+  gap: 0.4rem;
+  min-height: 13rem;
+  padding: 1rem;
+  background: #120F3D;
+}
+
+.ko-word {
+  font-size: clamp(2.4rem, 13vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ko-word.is-pop {
+  animation: ko-pop 160ms ease-out;
+}
+
+@keyframes ko-pop {
+  from { scale: 0.85; opacity: 0.4; }
+}
+
+.ko-card.is-bad {
+  animation: ko-bad 260ms;
+}
+
+@keyframes ko-bad {
+  0% { background: #7A1530; }
+  25% { translate: -6px 0; }
+  75% { translate: 6px 0; }
+}
+
+.ko-streak {
+  min-height: 1.4em;
+  color: #FFD23F;
+  font-weight: 800;
+}
+
+.ko-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.ko-answers .btn {
+  height: 4.5rem;
+  font-size: 1.3rem;
+  touch-action: manipulation;
+}
+
+#no { background: #FF8A9F; }
+#yes { background: #9BE15D; }

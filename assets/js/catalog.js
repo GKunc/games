@@ -421,6 +421,17 @@ export const games = [
     color: "#B7A9E8",
     status: "ready",
   },
+  {
+    slug: "kolory",
+    name: "Kolory",
+    pitch: "Napis „zielony” wypisany na czerwono. Zgadza się czy nie? Odpowiadaj błyskawicznie przez 45 sekund, a mózg będzie próbował cię oszukać.",
+    category: "arcade",
+    players: "1",
+    time: "1 min",
+    mode: "solo",
+    color: "#FF4D6D",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

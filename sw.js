@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v32";
+const VERSION = "wieczor-gier-v33";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -211,6 +211,11 @@ const FILES = [
   "games/skoczek/index.html",
   "games/skoczek/skoczek.css",
   "games/skoczek/skoczek.js",
+
+  "games/kolory/",
+  "games/kolory/index.html",
+  "games/kolory/kolory.css",
+  "games/kolory/kolory.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
