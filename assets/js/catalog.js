@@ -289,6 +289,17 @@ export const games = [
     color: "#FFB3D9",
     status: "ready",
   },
+  {
+    slug: "czworki",
+    name: "Czwórki",
+    pitch: "Wrzucaj żetony do kolumn i ułóż cztery w linii, poziomo, pionowo albo po skosie, zanim zrobi to komputer. Trzy poziomy trudności.",
+    category: "board",
+    players: "1",
+    time: "3–10 min",
+    mode: "solo",
+    color: "#FFC93C",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
