@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zgaś światło – Wieczór Gier</title>
+  <meta name="description" content="Zgaś światło: łamigłówka, w której dotknięcie lampy przełącza ją i sąsiadów. Zgaś wszystkie lampy. Coraz trudniejsze poziomy, bez internetu.">
+  <meta name="theme-color" content="#1E36C8">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wieczór Gier">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/solo.css">
+  <link rel="stylesheet" href="zgas-swiatlo.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-back" href="../../">Wszystkie gry</a>
+    <a class="topbar-title" href="./">Zgaś światło</a>
+  </header>
+  <main id="app" class="app">
+    <section class="solo">
+      <div class="scores">
+        <div class="score-box"><span class="score-label">Poziom</span><span class="score-value" id="level">1</span></div>
+        <div class="score-box"><span class="score-label">Ruchy</span><span class="score-value" id="moves">0</span></div>
+        <div class="score-box"><span class="score-label">Świeci</span><span class="score-value" id="left">0</span></div>
+      </div>
+      <div class="stage">
+        <div class="frame lamps" id="board"></div>
+        <div class="cover" id="cover" hidden>
+          <p class="cover-title" id="cover-title"></p>
+          <p class="cover-text" id="cover-text"></p>
+          <button type="button" class="btn btn-big" id="cover-main"></button>
+        </div>
+      </div>
+      <div class="game-actions">
+        <button type="button" class="btn" id="restart">Od początku</button>
+        <button type="button" class="btn-quiet" id="skip">Inna plansza</button>
+      </div>
+
+      <section class="rules">
+        <h2>Jak grać</h2>
+        <ol>
+          <li>Dotknij lampy, a ona i lampy tuż nad, pod, obok niej zmienią stan: zapalone zgasną, zgaszone się zapalą.</li>
+          <li>Zgaś wszystkie lampy, żeby przejść na kolejny poziom.</li>
+          <li>Każda plansza da się rozwiązać. Kolejność dotknięć nie ma znaczenia, a dwa dotknięcia tej samej lampy się znoszą.</li>
+          <li>„Od początku” przywraca planszę, „Inna plansza” losuje nową na tym samym poziomie.</li>
+        </ol>
+      </section>
+    </section>
+  </main>
+  <!-- Zwykłe skrypty zamiast modułów: gra działa też otwarta prosto z dysku. -->
+  <script src="../../assets/js/pwa.js" defer></script>
+  <script src="../../assets/js/solo.js" defer></script>
+  <script src="zgas-swiatlo.js" defer></script>
+</body>
+</html>
