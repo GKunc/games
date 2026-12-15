@@ -1,0 +1,52 @@
+.gm-board {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  aspect-ratio: 1;
+  background: #F3E3BD;
+}
+
+.gm {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid rgb(18 15 61 / 0.2);
+  border-bottom: 1px solid rgb(18 15 61 / 0.2);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gm.x::before,
+.gm.x::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 18%;
+  width: 64%;
+  height: 16%;
+  border-radius: 3px;
+  background: #1E36C8;
+  translate: 0 -50%;
+  rotate: 45deg;
+}
+
+.gm.x::after {
+  rotate: -45deg;
+}
+
+.gm.o::before {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border: 3px solid #E0315B;
+  border-radius: 50%;
+}
+
+.gm.is-last {
+  background: rgb(255 201 60 / 0.5);
+}
+
+.gm.is-win {
+  background: #9BE15D;
+}

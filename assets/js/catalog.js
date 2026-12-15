@@ -443,6 +443,17 @@ export const games = [
     color: "#D7F75B",
     status: "ready",
   },
+  {
+    slug: "piatka",
+    name: "Piątka",
+    pitch: "Kółko i krzyżyk w wersji, w której trzeba myśleć: ułóż pięć krzyżyków w linii na planszy 13×13, zanim komputer zrobi to samo z kółkami.",
+    category: "board",
+    players: "1",
+    time: "3–10 min",
+    mode: "solo",
+    color: "#E0315B",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

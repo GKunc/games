@@ -49,9 +49,9 @@ tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 
 Gry jednoosobowe na telefon (każda działa bez internetu, rekordy i postęp zostają w `localStorage`):
 
-- **Łamigłówki:** Piętnastka, Pary, Zgaś światło, Wieże Hanoi, Szyfr, Kulki, Samotnik, Zalewanie, Obrazki logiczne, Labirynt, Zbijak, Rury, Magazynier.
-- **Zręcznościowe:** Wąż, Cegły, Echo, Klocki, Ptaszek, Chomiki, Wieża, Rachmistrz.
-- **Planszowe z komputerem:** Czwórki, Reversi, Pasjans.
+- **Łamigłówki:** Piętnastka, Pary, Zgaś światło, Wieże Hanoi, Szyfr, Kulki, Samotnik, Zalewanie, Obrazki logiczne, Labirynt, Zbijak, Rury, Magazynier, Skoczek.
+- **Zręcznościowe:** Wąż, Cegły, Echo, Klocki, Ptaszek, Chomiki, Wieża, Rachmistrz, Kolory, Hop.
+- **Planszowe z komputerem:** Czwórki, Reversi, Kalaha, Piątka, oraz Pasjans.
 - **Słowne:** Słówko (zgadywanie polskiego słowa z pięciu liter).
 
 Korzystają ze wspólnych `assets/css/solo.css` i `assets/js/solo.js`, każda ma własny folder w `games/`.
