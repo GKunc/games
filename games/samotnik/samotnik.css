@@ -1,0 +1,48 @@
+.samotnik {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  aspect-ratio: 1;
+  padding: 9%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8B5A2B 0 60%, #6E4420 100%);
+}
+
+.hole {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hole i {
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(18 15 61 / 0.55);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.5);
+}
+
+.hole.has-peg i {
+  width: 78%;
+  border: 2px solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 32%), var(--ivory);
+  box-shadow: 0 3px 0 rgb(18 15 61 / 0.5);
+}
+
+.hole.is-sel i {
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 32%), var(--team-d, #FFC93C);
+  translate: 0 -3px;
+}
+
+.hole.is-target i {
+  background: #D7F75B;
+  box-shadow: 0 0 0 4px rgb(215 247 91 / 0.35);
+}
+
+.hole.is-stuck i {
+  background: #FF6F91;
+}

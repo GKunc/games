@@ -245,6 +245,17 @@ export const games = [
     color: "#FF6F91",
     status: "ready",
   },
+  {
+    slug: "samotnik",
+    name: "Samotnik",
+    pitch: "Klasyczna łamigłówka z 32 pionkami na planszy w kształcie krzyża. Przeskakuj, zbijaj i zostaw tylko jeden pionek, najlepiej na środku.",
+    category: "puzzle",
+    players: "1",
+    time: "5–15 min",
+    mode: "solo",
+    color: "#D9C48F",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
