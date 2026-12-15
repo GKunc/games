@@ -344,6 +344,17 @@ export const games = [
     color: "#9BE15D",
     status: "ready",
   },
+  {
+    slug: "labirynt",
+    name: "Labirynt",
+    pitch: "Przesuń palcem, a kulka potoczy się korytarzem aż do rozwidlenia. Znajdź drogę do wyjścia. Każdy poziom to nowy, losowy i większy labirynt.",
+    category: "puzzle",
+    players: "1",
+    time: "1–10 min",
+    mode: "solo",
+    color: "#D7F75B",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
