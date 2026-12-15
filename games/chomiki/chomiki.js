@@ -84,7 +84,7 @@
     holes.forEach(hide);
     const r = record("chomiki-best", score);
     $("best").textContent = r.best;
-    cover("Czas minął!", `${score} punktów.${r.isNew && score ? " Nowy rekord!" : ""}`, "Jeszcze raz", start);
+    cover("Czas minął!", `${Solo.plural(score, "punkt", "punkty", "punktów")}.${r.isNew && score ? " Nowy rekord!" : ""}`, "Jeszcze raz", start);
   }
 
   holes.forEach((h) => h.addEventListener("pointerdown", (e) => {

@@ -193,7 +193,7 @@
     const r = record("klocki-best", score);
     $("best").textContent = r.best;
     vibrate(150);
-    cover("Koniec gry", `${score} punktów, ${lines} linii.${r.isNew && score ? " Nowy rekord!" : ""}`, "Jeszcze raz", newGame);
+    cover("Koniec gry", `${Solo.plural(score, "punkt", "punkty", "punktów")}, ${Solo.plural(lines, "linia", "linie", "linii")}.${r.isNew && score ? " Nowy rekord!" : ""}`, "Jeszcze raz", newGame);
   }
 
   // ---------- Sterowanie dotykiem ----------

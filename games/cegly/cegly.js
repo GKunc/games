@@ -128,7 +128,7 @@
     game.stop();
     const r = record("cegly-best", score);
     hud();
-    cover("Koniec gry", `Poziom ${level}, ${score} punktów.${r.isNew && score ? " Nowy rekord!" : ""}`, "Jeszcze raz", newGame);
+    cover("Koniec gry", `Poziom ${level}, ${Solo.plural(score, "punkt", "punkty", "punktów")}.${r.isNew && score ? " Nowy rekord!" : ""}`, "Jeszcze raz", newGame);
   }
 
   function draw() {

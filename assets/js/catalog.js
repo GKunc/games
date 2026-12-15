@@ -278,6 +278,17 @@ export const games = [
     color: "#D7F75B",
     status: "ready",
   },
+  {
+    slug: "wieza",
+    name: "Wieża",
+    pitch: "Bloki przesuwają się nad wieżą. Stuknij, gdy są równo nad poprzednim, bo wszystko, co wystaje, odpada. Jak wysoko zbudujesz?",
+    category: "arcade",
+    players: "1",
+    time: "1–5 min",
+    mode: "solo",
+    color: "#FFB3D9",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

@@ -143,6 +143,14 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   }
 
+  // Odmiana po liczbie: plural(5, "punkt", "punkty", "punktów") -> "5 punktów".
+  function plural(n, one, few, many) {
+    const t = n % 10;
+    const h = n % 100;
+    const word = n === 1 ? one : t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
+    return `${n} ${word}`;
+  }
+
   function vibrate(ms) {
     if (navigator.vibrate) navigator.vibrate(ms);
   }
@@ -180,5 +188,5 @@
     lime: "#D7F75B",
   };
 
-  window.Solo = { $, load, save, record, cover, hideCover, canvas, swipe, keys, loop, onHide, shuffle, time, vibrate, pick, colors };
+  window.Solo = { $, load, save, record, cover, hideCover, canvas, swipe, keys, loop, onHide, shuffle, time, vibrate, pick, plural, colors };
 })();

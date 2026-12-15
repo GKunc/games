@@ -126,7 +126,7 @@
         busy = false;
         save("kulki-game", null);
         const r = record("kulki-best", score);
-        cover("Plansza pełna", `${score} punktów.${r.isNew && score ? " Nowy rekord!" : ""}`, "Nowa gra", newGame);
+        cover("Plansza pełna", `${Solo.plural(score, "punkt", "punkty", "punktów")}.${r.isNew && score ? " Nowy rekord!" : ""}`, "Nowa gra", newGame);
         return;
       }
     }
