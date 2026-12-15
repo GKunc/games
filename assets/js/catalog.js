@@ -201,6 +201,28 @@ export const games = [
     color: "#FF9F5A",
     status: "ready",
   },
+  {
+    slug: "szyfr",
+    name: "Szyfr",
+    pitch: "Telefon ukrywa układ czterech kolorów. Masz dziesięć prób, a po każdej dowiesz się, ile kolorów trafiłeś i ile stoi na swoim miejscu.",
+    category: "puzzle",
+    players: "1",
+    time: "3–10 min",
+    mode: "solo",
+    color: "#5EE0C8",
+    status: "ready",
+  },
+  {
+    slug: "klocki",
+    name: "Klocki",
+    pitch: "Spadające figury z czterech kwadratów. Układaj je tak, żeby wypełniały całe rzędy, bo pełne znikają. Z każdym poziomem klocki lecą szybciej.",
+    category: "arcade",
+    players: "1",
+    time: "5–20 min",
+    mode: "solo",
+    color: "#7CC7FF",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
