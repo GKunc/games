@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2048 – Wieczór Gier</title>
+  <meta name="description" content="Łamigłówka 2048: przesuwaj płytki palcem albo strzałkami, łącz takie same liczby i dojdź do 2048. Z cofaniem ruchu i zapisem gry. Działa bez internetu.">
+  <meta name="theme-color" content="#1E36C8">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wieczór Gier">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="2048.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-back" href="../../">Wszystkie gry</a>
+    <a class="topbar-title" href="./">2048</a>
+  </header>
+  <main id="app" class="app">
+    <section class="g2048">
+      <div class="scores">
+        <div class="score-box"><span class="score-label">Wynik</span><span class="score-value" id="score">0</span></div>
+        <div class="score-box"><span class="score-label">Rekord</span><span class="score-value" id="best">0</span></div>
+      </div>
+
+      <div class="board-wrap">
+        <div class="board" id="board" aria-label="Plansza 2048. Przesuń palcem albo użyj strzałek." tabindex="0">
+          <div class="grid" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="tiles" id="tiles"></div>
+        </div>
+        <div class="cover" id="cover" hidden>
+          <p class="cover-title" id="cover-title"></p>
+          <p class="cover-text" id="cover-text"></p>
+          <div class="cover-actions">
+            <button type="button" class="btn btn-big" id="cover-main"></button>
+            <button type="button" class="btn-quiet" id="cover-undo">Cofnij ruch</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-actions">
+        <button type="button" class="btn" id="undo">Cofnij</button>
+        <button type="button" class="btn" id="new-game">Nowa gra</button>
+      </div>
+      <p class="live sr" id="live" aria-live="polite"></p>
+
+      <section class="rules">
+        <h2>Jak grać</h2>
+        <ol>
+          <li>Przesuń palcem po planszy (albo naciśnij strzałkę), a wszystkie płytki pojadą w tę stronę.</li>
+          <li>Dwie płytki z tą samą liczbą, które na siebie wjadą, łączą się w jedną o podwójnej wartości.</li>
+          <li>Po każdym ruchu pojawia się nowa płytka 2 albo 4. Dojdź do 2048, zanim zabraknie miejsca.</li>
+          <li>Jeden ruch możesz cofnąć. Gra zapisuje się sama, więc możesz ją zamknąć i wrócić później.</li>
+        </ol>
+      </section>
+    </section>
+  </main>
+  <!-- Zwykłe skrypty zamiast modułów: gra działa też otwarta prosto z dysku. -->
+  <script src="../../assets/js/pwa.js" defer></script>
+  <script src="2048.js" defer></script>
+</body>
+</html>

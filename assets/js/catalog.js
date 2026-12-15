@@ -112,6 +112,17 @@ export const games = [
     color: "#D7F75B",
     status: "ready",
   },
+  {
+    slug: "2048",
+    name: "2048",
+    pitch: "Przesuwaj płytki palcem i łącz takie same liczby, aż dojdziesz do 2048. Jeden ruch można cofnąć, a gra zapisuje się sama.",
+    category: "puzzle",
+    players: "1",
+    time: "5–20 min",
+    mode: "solo",
+    color: "#FFE3A3",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
