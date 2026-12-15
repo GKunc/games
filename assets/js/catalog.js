@@ -366,6 +366,17 @@ export const games = [
     color: "#FF9F5A",
     status: "ready",
   },
+  {
+    slug: "rury",
+    name: "Rury",
+    pitch: "Stukaj kafelki, żeby je obracać, i połącz wszystkie krany ze źródłem w środku. Woda płynie na niebiesko tam, gdzie rury są już połączone.",
+    category: "puzzle",
+    players: "1",
+    time: "2–10 min",
+    mode: "solo",
+    color: "#7CC7FF",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
