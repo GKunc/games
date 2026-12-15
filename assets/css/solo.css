@@ -1,0 +1,164 @@
+/* Wspólne style prostych gier dla jednej osoby: wyniki, plansza, nakładka końca gry, przyciski. */
+
+.solo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding-top: 0.25rem;
+}
+
+.scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.score-box {
+  display: grid;
+  padding: 0.4rem 0.7rem 0.45rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.score-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(18 15 61 / 0.7);
+}
+
+.score-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "opsz" 72, "wdth" 85;
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-box);
+  background: var(--table-deep);
+  box-shadow: 5px 5px 0 var(--ink);
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.frame canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-box);
+  background: rgb(20 37 154 / 0.9);
+  text-align: center;
+}
+
+.cover-title {
+  margin: 0;
+  font-size: clamp(2.2rem, 10vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: "opsz" 96, "wdth" 78;
+}
+
+.cover-text {
+  margin: 0 0 0.75rem;
+  max-width: 22rem;
+  color: rgb(242 244 255 / 0.9);
+}
+
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.pick button {
+  padding: 0.4rem 0.9rem;
+  border: 2px solid rgb(242 244 255 / 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pick button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+  text-align: center;
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 4rem);
+  grid-template-rows: repeat(2, 3.4rem);
+  gap: 0.5rem;
+}
+
+.pad button {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+
+.pad button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.solo .rules {
+  width: 100%;
+  margin-top: 1.25rem;
+}

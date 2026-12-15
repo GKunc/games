@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v5";
+const VERSION = "wieczor-gier-v9";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -15,10 +15,12 @@ const FILES = [
   "assets/css/base.css",
   "assets/css/game.css",
   "assets/css/home.css",
+  "assets/css/solo.css",
   "assets/css/team-rounds.css",
   "assets/js/catalog.js",
   "assets/js/home.js",
   "assets/js/pwa.js",
+  "assets/js/solo.js",
   "assets/js/sync.js",
   "assets/js/team-rounds.js",
 
@@ -80,6 +82,24 @@ const FILES = [
   "games/zakazane-slowa/zakazane-slowa.css",
   "games/zakazane-slowa/zakazane-slowa.js",
   "games/zakazane-slowa/karty.js",
+
+  "games/waz/",
+  "games/waz/index.html",
+  "games/waz/waz.js",
+
+  "games/pietnastka/",
+  "games/pietnastka/index.html",
+  "games/pietnastka/pietnastka.css",
+  "games/pietnastka/pietnastka.js",
+
+  "games/pary/",
+  "games/pary/index.html",
+  "games/pary/pary.css",
+  "games/pary/pary.js",
+
+  "games/cegly/",
+  "games/cegly/index.html",
+  "games/cegly/cegly.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
