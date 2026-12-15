@@ -333,6 +333,17 @@ export const games = [
     color: "#1C7A4C",
     status: "ready",
   },
+  {
+    slug: "slowko",
+    name: "Słówko",
+    pitch: "Odgadnij polskie słowo z pięciu liter w sześciu próbach. Zielone litery są na swoim miejscu, żółte gdzie indziej w słowie. Graj ile chcesz, bez czekania do jutra.",
+    category: "words",
+    players: "1",
+    time: "2–5 min",
+    mode: "solo",
+    color: "#9BE15D",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
