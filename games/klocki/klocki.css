@@ -1,0 +1,34 @@
+.kl-top {
+  display: flex;
+  align-items: stretch;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.kl-top .scores {
+  flex: 1;
+}
+
+.kl-next {
+  display: grid;
+  place-items: center;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--table-deep);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.kl-next canvas {
+  width: 56px;
+  height: 32px;
+}
+
+.kl-stage {
+  width: min(100%, 30vh);
+}
+
+.kl-pad {
+  grid-template-columns: repeat(5, 3.6rem);
+  grid-template-rows: 3.2rem;
+}

@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v5";
+const VERSION = "wieczor-gier-v35";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -15,10 +15,12 @@ const FILES = [
   "assets/css/base.css",
   "assets/css/game.css",
   "assets/css/home.css",
+  "assets/css/solo.css",
   "assets/css/team-rounds.css",
   "assets/js/catalog.js",
   "assets/js/home.js",
   "assets/js/pwa.js",
+  "assets/js/solo.js",
   "assets/js/sync.js",
   "assets/js/team-rounds.js",
 
@@ -80,6 +82,149 @@ const FILES = [
   "games/zakazane-slowa/zakazane-slowa.css",
   "games/zakazane-slowa/zakazane-slowa.js",
   "games/zakazane-slowa/karty.js",
+
+  "games/waz/",
+  "games/waz/index.html",
+  "games/waz/waz.js",
+
+  "games/pietnastka/",
+  "games/pietnastka/index.html",
+  "games/pietnastka/pietnastka.css",
+  "games/pietnastka/pietnastka.js",
+
+  "games/pary/",
+  "games/pary/index.html",
+  "games/pary/pary.css",
+  "games/pary/pary.js",
+
+  "games/cegly/",
+  "games/cegly/index.html",
+  "games/cegly/cegly.js",
+
+  "games/echo/",
+  "games/echo/index.html",
+  "games/echo/echo.css",
+  "games/echo/echo.js",
+
+  "games/zgas-swiatlo/",
+  "games/zgas-swiatlo/index.html",
+  "games/zgas-swiatlo/zgas-swiatlo.css",
+  "games/zgas-swiatlo/zgas-swiatlo.js",
+
+  "games/hanoi/",
+  "games/hanoi/index.html",
+  "games/hanoi/hanoi.css",
+  "games/hanoi/hanoi.js",
+
+  "games/szyfr/",
+  "games/szyfr/index.html",
+  "games/szyfr/szyfr.css",
+  "games/szyfr/szyfr.js",
+
+  "games/klocki/",
+  "games/klocki/index.html",
+  "games/klocki/klocki.css",
+  "games/klocki/klocki.js",
+
+  "games/ptaszek/",
+  "games/ptaszek/index.html",
+  "games/ptaszek/ptaszek.js",
+
+  "games/kulki/",
+  "games/kulki/index.html",
+  "games/kulki/kulki.css",
+  "games/kulki/kulki.js",
+
+  "games/samotnik/",
+  "games/samotnik/index.html",
+  "games/samotnik/samotnik.css",
+  "games/samotnik/samotnik.js",
+
+  "games/zalewanie/",
+  "games/zalewanie/index.html",
+  "games/zalewanie/zalewanie.css",
+  "games/zalewanie/zalewanie.js",
+
+  "games/chomiki/",
+  "games/chomiki/index.html",
+  "games/chomiki/chomiki.css",
+  "games/chomiki/chomiki.js",
+
+  "games/wieza/",
+  "games/wieza/index.html",
+  "games/wieza/wieza.js",
+
+  "games/czworki/",
+  "games/czworki/index.html",
+  "games/czworki/czworki.css",
+  "games/czworki/czworki.js",
+
+  "games/obrazki/",
+  "games/obrazki/index.html",
+  "games/obrazki/obrazki.css",
+  "games/obrazki/obrazki.js",
+
+  "games/pasjans/",
+  "games/pasjans/index.html",
+  "games/pasjans/pasjans.css",
+  "games/pasjans/pasjans.js",
+
+  "games/reversi/",
+  "games/reversi/index.html",
+  "games/reversi/reversi.css",
+  "games/reversi/reversi.js",
+
+  "games/slowko/",
+  "games/slowko/index.html",
+  "games/slowko/slowko.css",
+  "games/slowko/slowko.js",
+  "games/slowko/hasla.js",
+
+  "games/labirynt/",
+  "games/labirynt/index.html",
+  "games/labirynt/labirynt.js",
+
+  "games/zbijak/",
+  "games/zbijak/index.html",
+  "games/zbijak/zbijak.js",
+
+  "games/rury/",
+  "games/rury/index.html",
+  "games/rury/rury.js",
+
+  "games/rachmistrz/",
+  "games/rachmistrz/index.html",
+  "games/rachmistrz/rachmistrz.css",
+  "games/rachmistrz/rachmistrz.js",
+
+  "games/magazynier/",
+  "games/magazynier/index.html",
+  "games/magazynier/magazynier.css",
+  "games/magazynier/magazynier.js",
+
+  "games/kalaha/",
+  "games/kalaha/index.html",
+  "games/kalaha/kalaha.css",
+  "games/kalaha/kalaha.js",
+
+  "games/skoczek/",
+  "games/skoczek/index.html",
+  "games/skoczek/skoczek.css",
+  "games/skoczek/skoczek.js",
+
+  "games/kolory/",
+  "games/kolory/index.html",
+  "games/kolory/kolory.css",
+  "games/kolory/kolory.js",
+
+  "games/hop/",
+  "games/hop/index.html",
+  "games/hop/hop.js",
+
+  "games/piatka/",
+  "games/piatka/index.html",
+  "games/piatka/piatka.css",
+  "games/piatka/piatka.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.

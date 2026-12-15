@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rachmistrz – Wieczór Gier</title>
+  <meta name="description" content="Rachmistrz: licz w pamięci na czas. Rozwiąż jak najwięcej działań w 60 sekund, a z każdą dobrą odpowiedzią działania są trudniejsze. Działa bez internetu.">
+  <meta name="theme-color" content="#1E36C8">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wieczór Gier">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/solo.css">
+  <link rel="stylesheet" href="rachmistrz.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-back" href="../../">Wszystkie gry</a>
+    <a class="topbar-title" href="./">Rachmistrz</a>
+  </header>
+  <main id="app" class="app">
+    <section class="solo">
+      <div class="scores">
+        <div class="score-box"><span class="score-label">Dobre</span><span class="score-value" id="score">0</span></div>
+        <div class="score-box"><span class="score-label">Czas</span><span class="score-value" id="time">60</span></div>
+        <div class="score-box"><span class="score-label">Rekord</span><span class="score-value" id="best">0</span></div>
+      </div>
+      <div class="stage">
+        <div class="frame rm-card" id="card">
+          <span class="rm-bonus" id="bonus"></span>
+          <span class="rm-q" id="q"></span>
+          <span class="rm-a" id="a" aria-live="polite"></span>
+        </div>
+        <div class="cover" id="cover" hidden>
+          <p class="cover-title" id="cover-title"></p>
+          <p class="cover-text" id="cover-text"></p>
+          <button type="button" class="btn btn-big" id="cover-main"></button>
+        </div>
+      </div>
+      <div class="rm-keys" id="keys">
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <span></span><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Usuń cyfrę">⌫</button>
+      </div>
+
+      <section class="rules">
+        <h2>Jak grać</h2>
+        <ol>
+          <li>Wpisz wynik działania klawiaturą pod kartą. Nie trzeba niczego zatwierdzać: dobra odpowiedź od razu przechodzi dalej.</li>
+          <li>Zła odpowiedź mignie na czerwono i się wyczyści. Możesz próbować dalej.</li>
+          <li>Na początku jest tylko dodawanie i odejmowanie, potem dochodzi mnożenie i dzielenie, a liczby rosną.</li>
+          <li>Runda trwa 60 sekund. Co pięć dobrych odpowiedzi z rzędu dostajesz 3 sekundy więcej.</li>
+        </ol>
+      </section>
+    </section>
+  </main>
+  <!-- Zwykłe skrypty zamiast modułów: gra działa też otwarta prosto z dysku. -->
+  <script src="../../assets/js/pwa.js" defer></script>
+  <script src="../../assets/js/solo.js" defer></script>
+  <script src="rachmistrz.js" defer></script>
+</body>
+</html>

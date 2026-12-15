@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wieża – Wieczór Gier</title>
+  <meta name="description" content="Wieża: stukaj w odpowiednim momencie, żeby kłaść przesuwające się bloki równo na wieży. Co wystaje, odpada. Gra na refleks, działa bez internetu.">
+  <meta name="theme-color" content="#1E36C8">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wieczór Gier">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/solo.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-back" href="../../">Wszystkie gry</a>
+    <a class="topbar-title" href="./">Wieża</a>
+  </header>
+  <main id="app" class="app">
+    <section class="solo">
+      <div class="scores">
+        <div class="score-box"><span class="score-label">Piętra</span><span class="score-value" id="score">0</span></div>
+        <div class="score-box"><span class="score-label">Rekord</span><span class="score-value" id="best">0</span></div>
+      </div>
+      <div class="stage" style="width:min(100%, 44vh)">
+        <div class="frame" id="frame"><canvas id="board" aria-label="Wieża. Stuknij, żeby położyć blok."></canvas></div>
+        <div class="cover" id="cover" hidden>
+          <p class="cover-title" id="cover-title"></p>
+          <p class="cover-text" id="cover-text"></p>
+          <button type="button" class="btn btn-big" id="cover-main"></button>
+        </div>
+      </div>
+
+      <section class="rules">
+        <h2>Jak grać</h2>
+        <ol>
+          <li>Blok przesuwa się nad wieżą. Stuknij w planszę (albo naciśnij spację), żeby go położyć.</li>
+          <li>Część bloku, która wystaje poza piętro niżej, odpada, więc kolejne bloki są coraz węższe.</li>
+          <li>Idealnie równe położenie nie ucina niczego, a cztery idealne z rzędu lekko poszerzają blok.</li>
+          <li>Gra kończy się, gdy blok całkiem minie wieżę. Z każdym piętrem bloki jeżdżą szybciej.</li>
+        </ol>
+      </section>
+    </section>
+  </main>
+  <!-- Zwykłe skrypty zamiast modułów: gra działa też otwarta prosto z dysku. -->
+  <script src="../../assets/js/pwa.js" defer></script>
+  <script src="../../assets/js/solo.js" defer></script>
+  <script src="wieza.js" defer></script>
+</body>
+</html>

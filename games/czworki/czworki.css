@@ -1,0 +1,51 @@
+.c4-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  padding: 8px;
+  background: #2A4BE8;
+}
+
+.c4 {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--table-deep);
+  box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+.c4.p1,
+.c4.p2 {
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 -4px 0 rgb(18 15 61 / 0.25);
+}
+
+.c4.p1 { background: #FFC93C; }
+.c4.p2 { background: #FF6F91; }
+
+.c4.is-last {
+  animation: c4-drop 260ms ease-in;
+}
+
+.c4.is-win {
+  outline: 3px solid var(--ivory);
+  outline-offset: 1px;
+}
+
+@keyframes c4-drop {
+  from { translate: 0 -160%; opacity: 0.4; }
+}
+
+.c4-legend {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.25em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  vertical-align: -0.1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c4.is-last { animation: none; }
+}
