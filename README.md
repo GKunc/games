@@ -77,7 +77,7 @@ Cała strona jest aplikacją PWA: na telefonie i komputerze można ją dodać do
 
 - **Instalacja.** W Chrome, Edge i na Androidzie ekran wyboru gry pokazuje przycisk „Zainstaluj”. Na iPhonie i iPadzie zamiast niego jest wskazówka: Udostępnij, potem „Do ekranu początkowego”.
 - **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (Kryptonim, Statki we dwoje) potrzebują jednak internetu do połączenia urządzeń; bez niego działają na jednym.
-- **Aktualizacje.** Service worker najpierw pyta sieć, więc przy połączeniu zawsze jest najnowsza wersja. Po zmianie lub dodaniu plików dopisz je do `FILES` w `sw.js` i podbij `VERSION`.
+- **Aktualizacje i ruch.** Strony HTML service worker pobiera najpierw z sieci, a CSS, JS i ikony od razu z pamięci urządzenia, więc stali gracze prawie nie zużywają transferu GitHub Pages. Nowe wersje tych plików trafiają na urządzenia dopiero po zmianie `VERSION`, dlatego **po każdej zmianie CSS albo JS podbij `VERSION` w `sw.js`** (inaczej gracze zostaną przy starych plikach). Nowe pliki dopisz też do `FILES`.
 
 Każda strona, także strona gry, wskazuje ten sam manifest, więc skądkolwiek zainstalujesz, dostajesz całą aplikację ze wszystkimi grami. Dawny `games/sudoku/sw.js` tylko usuwa się z urządzeń, które go zapisały; teraz Sudoku obsługuje wspólny `sw.js`.
 

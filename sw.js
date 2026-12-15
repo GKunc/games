@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v4";
+const VERSION = "wieczor-gier-v5";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -130,7 +130,7 @@ self.addEventListener("message", (event) => {
   );
 });
 
-// Pliki strony: najpierw sieć (świeża wersja), a gdy jej nie ma albo odpowiada zbyt długo, pamięć.
+// Strony HTML: najpierw sieć (świeża wersja), a gdy jej nie ma albo odpowiada zbyt długo, pamięć.
 async function networkFirst(request) {
   const cache = await caches.open(VERSION);
   const fromNetwork = fetch(request).then((response) => {
@@ -147,6 +147,18 @@ async function networkFirst(request) {
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
   return fromNetwork;
+}
+
+// CSS, JS i ikony strony: najpierw pamięć, bez pytania GitHuba przy każdym otwarciu gry.
+// Świeże wersje przychodzą razem z nowym VERSION: instalacja nowego service workera
+// pobiera wtedy całą listę FILES od nowa.
+async function cacheFirstLocal(request) {
+  const cache = await caches.open(VERSION);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) cache.put(request, response.clone());
+  return response;
 }
 
 // Czcionki i biblioteki z CDN mają wersję w adresie, więc nie zmieniają się: najpierw pamięć.
@@ -169,6 +181,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin === self.location.origin) {
-    event.respondWith(networkFirst(request));
+    // Strony HTML z sieci (mają mały rozmiar, a dzięki temu nowy sw.js szybko się wykrywa),
+    // reszta z pamięci, żeby stali gracze prawie nie zużywali transferu GitHub Pages.
+    const isPage = request.mode === "navigate" || request.destination === "document";
+    event.respondWith(isPage ? networkFirst(request) : cacheFirstLocal(request));
   }
 });
