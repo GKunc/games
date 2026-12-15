@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v29";
+const VERSION = "wieczor-gier-v30";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -196,6 +196,11 @@ const FILES = [
   "games/rachmistrz/index.html",
   "games/rachmistrz/rachmistrz.css",
   "games/rachmistrz/rachmistrz.js",
+
+  "games/magazynier/",
+  "games/magazynier/index.html",
+  "games/magazynier/magazynier.css",
+  "games/magazynier/magazynier.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.

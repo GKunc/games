@@ -388,6 +388,17 @@ export const games = [
     color: "#FFE3A3",
     status: "ready",
   },
+  {
+    slug: "magazynier",
+    name: "Magazynier",
+    pitch: "Wepchnij skrzynie na oznaczone pola w ciasnym magazynie. Skrzynie da się tylko pchać, nie ciągnąć, więc jeden zły ruch może zablokować drogę.",
+    category: "puzzle",
+    players: "1",
+    time: "5–30 min",
+    mode: "solo",
+    color: "#C98A5A",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

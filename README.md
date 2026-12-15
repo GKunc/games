@@ -25,11 +25,13 @@ assets/css/base.css         wspólne style (kolory, czcionka, przyciski)
 assets/css/home.css         style ekranu wyboru
 assets/css/game.css         wspólne style stron gier (pasek górny, ekran startowy, formularze)
 assets/css/team-rounds.css  style gier drużynowych na czas
+assets/css/solo.css         wspólne style prostych gier jednoosobowych (wyniki, plansza, nakładka końca gry)
 assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
 assets/js/home.js           renderowanie ekranu wyboru
 assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (PeerJS)
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
+assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
 games/<slug>/               każda gra we własnym folderze
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 ```
@@ -44,6 +46,15 @@ tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
 - **Saper** – łamigłówka dla jednej osoby na trzy poziomy, flagi stawia się przytrzymaniem palca. Pierwsze odkryte pole jest zawsze bezpieczne, rekordy zostają w `localStorage`.
 - **2048** – łamigłówka dla jednej osoby, sterowanie przesunięciem palca albo strzałkami, z cofnięciem jednego ruchu. Stan gry i rekord zapisują się w `localStorage`.
+
+Gry jednoosobowe na telefon (każda działa bez internetu, rekordy i postęp zostają w `localStorage`):
+
+- **Łamigłówki:** Piętnastka, Pary, Zgaś światło, Wieże Hanoi, Szyfr, Kulki, Samotnik, Zalewanie, Obrazki logiczne, Labirynt, Zbijak, Rury, Magazynier.
+- **Zręcznościowe:** Wąż, Cegły, Echo, Klocki, Ptaszek, Chomiki, Wieża, Rachmistrz.
+- **Planszowe z komputerem:** Czwórki, Reversi, Pasjans.
+- **Słowne:** Słówko (zgadywanie polskiego słowa z pięciu liter).
+
+Korzystają ze wspólnych `assets/css/solo.css` i `assets/js/solo.js`, każda ma własny folder w `games/`.
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
