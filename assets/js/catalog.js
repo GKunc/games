@@ -300,6 +300,17 @@ export const games = [
     color: "#FFC93C",
     status: "ready",
   },
+  {
+    slug: "obrazki",
+    name: "Obrazki logiczne",
+    pitch: "Liczby przy wierszach i kolumnach mówią, ile pól z rzędu trzeba zamalować. Rozszyfruj je i odkryj ukryty wzór. Plansze od 5×5 do 10×10.",
+    category: "puzzle",
+    players: "1",
+    time: "3–20 min",
+    mode: "solo",
+    color: "#FFF4D6",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

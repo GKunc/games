@@ -1,0 +1,60 @@
+.ng {
+  --n: 8;
+  display: grid;
+  grid-template-columns: auto repeat(var(--n), 1fr);
+  padding: 6px;
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.ng-clue {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 2px;
+  font-size: clamp(0.62rem, calc(36vw / var(--n)), 0.95rem);
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ng-row {
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 5px;
+  white-space: nowrap;
+}
+
+.ng-clue.is-ok {
+  color: rgb(18 15 61 / 0.3);
+}
+
+.ng-cell {
+  aspect-ratio: 1;
+  border: 1px solid rgb(18 15 61 / 0.25);
+  background: #fff;
+  cursor: pointer;
+}
+
+.ng-cell.e-r { border-right: 2px solid var(--ink); }
+.ng-cell.e-b { border-bottom: 2px solid var(--ink); }
+
+.ng-cell.is-fill {
+  background: var(--ink);
+}
+
+.ng-cell.is-x {
+  background:
+    linear-gradient(45deg, transparent 44%, #FF6F91 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, #FF6F91 44% 56%, transparent 56%),
+    #fff;
+}
+
+.ng.is-done .ng-cell.is-x {
+  background: #fff;
+}
+
+.ng.is-done .ng-cell.is-fill {
+  background: var(--table);
+}
