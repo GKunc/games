@@ -42,6 +42,7 @@ tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 - **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika).
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
+- **Saper** – łamigłówka dla jednej osoby na trzy poziomy, flagi stawia się przytrzymaniem palca. Pierwsze odkryte pole jest zawsze bezpieczne, rekordy zostają w `localStorage`.
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
