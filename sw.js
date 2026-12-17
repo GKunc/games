@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v35";
+const VERSION = "wieczor-gier-v36";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [

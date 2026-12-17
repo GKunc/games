@@ -237,7 +237,8 @@
   background: var(--team-b);
 }
 
-.sync-status[data-role="offline"] .sync-dot {
+.sync-status[data-role="offline"] .sync-dot,
+.sync-status[data-role="failed"] .sync-dot {
   background: var(--team-a);
 }
 
