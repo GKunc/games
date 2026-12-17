@@ -14,7 +14,7 @@
 //     initial: stanPoczątkowy,
 //     reduce: (stan, akcja) => nowyStan,   // czysta funkcja, ta sama na każdym urządzeniu
 //     onChange: (stan) => { ... },        // przerysuj ekran
-//     onStatus: ({ role, devices }) => {} // role: connecting | host | client | offline
+//     onStatus: ({ role, devices }) => {} // role: connecting | host | client | failed | offline
 //   });
 //   room.dispatch({ ... });
 //   room.leave();
@@ -22,6 +22,30 @@
 const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm";
 const ROOM_PREFIX = "wieczor-gier-";
 const CONNECT_TIMEOUT = 10000;
+// Po tylu nieudanych próbach połączenia z gospodarzem pokazujemy błąd zamiast „Łączenie…”.
+// Próby trwają dalej w tle, więc gdy sieć zacznie przepuszczać połączenie, gra sama dołączy.
+const FAILURES_BEFORE_ERROR = 2;
+
+// Serwery, przez które urządzenia szukają do siebie drogi (WebRTC ICE).
+// STUN podaje urządzeniu jego publiczny adres. TURN przekazuje ruch, gdy bezpośrednie
+// połączenie się nie udaje. Zdarza się to często nawet w jednym Wi-Fi: telefony ukrywają
+// adresy lokalne pod nazwami .local, a wiele routerów nie przepuszcza ich między urządzeniami.
+// Darmowy TURN PeerJS bywa niedostępny, dlatego warto dopisać własny w TURN_SERVERS,
+// np. z darmowego konta Metered (dashboard.metered.ca) albo Cloudflare Realtime:
+//   { urls: ["turn:standard.relay.metered.ca:80", "turn:standard.relay.metered.ca:443?transport=tcp"],
+//     username: "…", credential: "…" }
+// Dane logowania będą widoczne w kodzie strony; ustaw w panelu dostawcy limit transferu.
+const TURN_SERVERS = [];
+const ICE_SERVERS = [
+  { urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
+  ...TURN_SERVERS,
+  {
+    urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"],
+    username: "peerjs",
+    credential: "peerjsp",
+  },
+];
+const PEER_OPTIONS = { debug: 0, config: { iceServers: ICE_SERVERS } };
 // WebRTC nie zawsze zgłasza, że druga strona zniknęła (zamknięta karta, uśpiony telefon).
 // Dlatego urządzenia co chwilę dają znać, że żyją, a milczące uznajemy za rozłączone.
 const HEARTBEAT_EVERY = 2000;
@@ -49,6 +73,7 @@ export function createSharedState({ roomId, initial, reduce, onChange, onStatus 
   let connectTimer = null;
   const lastSeen = new Map(); // gość -> kiedy ostatnio się odezwał (u gospodarza)
   let hostSeen = 0;           // kiedy ostatnio odezwał się gospodarz (u gościa)
+  let failures = 0;           // nieudane próby połączenia z gospodarzem z rzędu
 
   const report = () => onStatus({ role, devices });
 
@@ -124,10 +149,11 @@ export function createSharedState({ roomId, initial, reduce, onChange, onStatus 
 
   function becomeHost() {
     if (closed) return;
-    const p = (peer = new Peer(fullId, { debug: 0 }));
+    const p = (peer = new Peer(fullId, PEER_OPTIONS));
 
     p.on("open", () => {
       if (p !== peer) return;
+      failures = 0;
       setRole("host");
       broadcast();
     });
@@ -171,20 +197,30 @@ export function createSharedState({ roomId, initial, reduce, onChange, onStatus 
     });
   }
 
+  // Gospodarz istnieje, ale nie udało się z nim połączyć (najczęściej WebRTC nie znalazł
+  // drogi między urządzeniami). Próbujemy dalej, a po kilku porażkach mówimy to graczowi.
+  function connectFailed() {
+    failures += 1;
+    retry(1000, failures >= FAILURES_BEFORE_ERROR ? "failed" : "connecting");
+  }
+
   function becomeClient() {
     if (closed) return;
-    const p = (peer = new Peer({ debug: 0 }));
+    const p = (peer = new Peer(PEER_OPTIONS));
 
     p.on("open", () => {
       if (p !== peer) return;
       const conn = p.connect(fullId, { reliable: true });
+      let opened = false;
       connectTimer = setTimeout(() => {
-        if (p === peer && role !== "client") retry(1000);
+        if (p === peer && !opened) connectFailed();
       }, CONNECT_TIMEOUT);
 
       conn.on("open", () => {
         if (p !== peer) return;
+        opened = true;
         clearTimeout(connectTimer);
+        failures = 0;
         hostConn = conn;
         hostSeen = Date.now();
         setRole("client");
@@ -199,7 +235,12 @@ export function createSharedState({ roomId, initial, reduce, onChange, onStatus 
         report();
       });
       conn.on("close", () => {
-        if (p === peer) retry(300);
+        if (p !== peer) return;
+        if (opened) retry(300);
+        else connectFailed();
+      });
+      conn.on("error", () => {
+        if (p === peer && !opened) connectFailed();
       });
     });
 
@@ -245,6 +286,9 @@ export function createSharedState({ roomId, initial, reduce, onChange, onStatus 
 
 export function describeStatus({ role, devices }) {
   if (role === "connecting") return "Łączenie z innymi urządzeniami…";
+  if (role === "failed") {
+    return "Nie udało się połączyć z gospodarzem gry. Próbuję dalej. Jeśli to nie minie, włącz dane komórkowe zamiast Wi-Fi.";
+  }
   if (role === "offline") return "Brak połączenia. Ruchy widać tylko na tym urządzeniu.";
   if (devices <= 1) return "Połączono. Na razie tylko to urządzenie.";
   return `Połączone urządzenia: ${devices}`;

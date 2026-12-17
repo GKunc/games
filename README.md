@@ -64,7 +64,7 @@ Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
 - Pierwsze urządzenie zostaje gospodarzem i trzyma stan gry. Pozostałe wysyłają mu ruchy i dostają z powrotem aktualny stan.
 - Gdy gospodarz zniknie (zamknięta karta, uśpiony telefon), pozostałe urządzenia w ciągu kilku sekund wybierają nowego i grają dalej.
-- Połączenie zestawia darmowy publiczny serwer PeerJS, a ruchy idą już bezpośrednio między urządzeniami (WebRTC). W niektórych sieciach, np. firmowych, połączenie może się nie udać. Wtedy gra działa dalej na jednym urządzeniu.
+- Połączenie zestawia darmowy publiczny serwer PeerJS, a ruchy idą już bezpośrednio między urządzeniami (WebRTC). Gdy bezpośrednie połączenie się nie uda (częste nawet w jednym domowym Wi-Fi), ruch idzie przez serwer TURN. Darmowy TURN PeerJS bywa niedostępny, dlatego w `TURN_SERVERS` w `sync.js` można wpisać własny (np. darmowe konto Metered). Jeśli połączenia nie ma, gracz po ok. 20 s widzi komunikat o błędzie, a gra dalej próbuje w tle.
 
 Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany stanu, i rysuje ekran w `onChange`. Przykład użycia jest w `games/kryptonim/kryptonim.js`.
 
