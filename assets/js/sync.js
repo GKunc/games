@@ -21,7 +21,7 @@
 //   room.leave();
 
 // Adres serwera pokojów (wss://…workers.dev, bez ukośnika na końcu). Pusty: tylko PeerJS.
-const SERVER_URL = "";
+const SERVER_URL = "wss://wieczor-gier.rozbieganekobiety.workers.dev";
 // Po tylu nieudanych próbach z rzędu, zanim serwer choć raz odpowiedział, przechodzimy na PeerJS.
 const SERVER_TRIES = 3;
 
