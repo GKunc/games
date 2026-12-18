@@ -1,0 +1,18 @@
+# Serwer pokojów gry. Wdrożenie: npx wrangler deploy (instrukcja w README.md).
+name = "wieczor-gier"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# Strony, które mogą łączyć się z serwerem (oddzielone przecinkami, bez ukośnika na końcu).
+# localhost i 127.0.0.1 są zawsze dozwolone, do testów lokalnych.
+[vars]
+ALLOWED_ORIGINS = "https://gkunc.github.io"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+# Darmowy plan Cloudflare obsługuje tylko Durable Objects z bazą SQLite.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

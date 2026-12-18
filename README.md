@@ -29,11 +29,12 @@ assets/css/solo.css         wspólne style prostych gier jednoosobowych (wyniki,
 assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
 assets/js/home.js           renderowanie ekranu wyboru
 assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
-assets/js/sync.js           wspólny stan gry między urządzeniami (PeerJS)
+assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
 assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
 games/<slug>/               każda gra we własnym folderze
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
+server/                     serwer pokojów gry (Cloudflare Workers), nie jest częścią strony
 ```
 
 ## Gry
@@ -60,11 +61,34 @@ Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
 ## Gra na kilku urządzeniach
 
-`assets/js/sync.js` łączy urządzenia, które otworzyły tę samą grę z tym samym kodem. Nie ma własnego serwera:
+`assets/js/sync.js` łączy urządzenia, które otworzyły tę samą grę z tym samym kodem:
 
 - Pierwsze urządzenie zostaje gospodarzem i trzyma stan gry. Pozostałe wysyłają mu ruchy i dostają z powrotem aktualny stan.
-- Gdy gospodarz zniknie (zamknięta karta, uśpiony telefon), pozostałe urządzenia w ciągu kilku sekund wybierają nowego i grają dalej.
-- Połączenie zestawia darmowy publiczny serwer PeerJS, a ruchy idą już bezpośrednio między urządzeniami (WebRTC). Gdy bezpośrednie połączenie się nie uda (częste nawet w jednym domowym Wi-Fi), ruch idzie przez serwer TURN. Darmowy TURN PeerJS bywa niedostępny, dlatego w `TURN_SERVERS` w `sync.js` można wpisać własny (np. darmowe konto Metered). Jeśli połączenia nie ma, gracz po ok. 20 s widzi komunikat o błędzie, a gra dalej próbuje w tle.
+- Gdy gospodarz zniknie (zamknięta karta, uśpiony telefon), rolę przejmuje następne urządzenie i gra toczy się dalej.
+- Ruchy idą przez mały serwer pokojów (folder `server/`, darmowy plan Cloudflare). Działa w każdej sieci z internetem, Wi-Fi albo danych komórkowych, bez względu na to, czy telefony są w jednej sieci. Serwer nie zna zasad gier, tylko przekazuje ruchy i pamięta ostatni stan, więc nowa gra nie wymaga zmian po stronie serwera.
+- Adres serwera jest w `SERVER_URL` w `sync.js`. Gdy jest pusty albo serwer nie odpowiada (np. po wyczerpaniu dziennego limitu), urządzenia łączą się zapasowo bezpośrednio przez WebRTC z darmowym serwerem PeerJS. To połączenie bywa zawodne: gdy się nie uda, ruch idzie przez serwer TURN, a własny można wpisać w `TURN_SERVERS`. Jeśli połączenia nie ma, gracz po ok. 20 s widzi komunikat o błędzie, a gra dalej próbuje w tle.
+
+### Serwer pokojów (Cloudflare)
+
+Każdy pokój gry to osobny Durable Object, z którym urządzenia łączą się przez WebSocket. Darmowy plan Cloudflare daje 100 000 zapytań dziennie, przy czym 20 wiadomości od urządzeń liczy się jak jedno zapytanie. Sprawdzanie, czy telefon jest połączony („ping”), nie zużywa limitu. Wieczór gry na kilku telefonach to kilka procent dziennego limitu. Po jego przekroczeniu Cloudflare nie nalicza opłat, tylko odrzuca połączenia do końca dnia, a strona przechodzi na PeerJS.
+
+Wdrożenie (raz, potem po każdej zmianie w `server/`):
+
+1. Załóż darmowe konto na [dash.cloudflare.com](https://dash.cloudflare.com) i wybierz w nim subdomenę `workers.dev`.
+2. W folderze `server/` zainstaluj narzędzia, zaloguj się i wdróż:
+
+   ```bash
+   cd server
+   npm install
+   npx wrangler login
+   npx wrangler deploy
+   ```
+
+3. Wpisz adres pokazany przez `wrangler deploy` w `SERVER_URL` w `assets/js/sync.js`, zamieniając `https://` na `wss://`, np. `wss://wieczor-gier.twoja-nazwa.workers.dev`. Podbij `VERSION` w `sw.js`.
+
+Serwer przyjmuje połączenia tylko ze stron z `ALLOWED_ORIGINS` w `server/wrangler.toml` (teraz `https://gkunc.github.io`) i z `localhost`. Przy własnej domenie dopisz ją tam i wdróż ponownie.
+
+Do testów lokalnych: `npm run dev` w `server/` uruchamia serwer pod `ws://localhost:8787`.
 
 Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany stanu, i rysuje ekran w `onChange`. Przykład użycia jest w `games/kryptonim/kryptonim.js`.
 
@@ -87,7 +111,7 @@ Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadny
 Cała strona jest aplikacją PWA: na telefonie i komputerze można ją dodać do ekranu głównego jako „Wieczór Gier” z własną ikoną.
 
 - **Instalacja.** W Chrome, Edge i na Androidzie ekran wyboru gry pokazuje przycisk „Zainstaluj”. Na iPhonie i iPadzie zamiast niego jest wskazówka: Udostępnij, potem „Do ekranu początkowego”.
-- **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (Kryptonim, Statki we dwoje) potrzebują jednak internetu do połączenia urządzeń; bez niego działają na jednym.
+- **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (Kryptonim, Statki we dwoje) potrzebują jednak internetu do połączenia urządzeń przez serwer pokojów; bez niego działają na jednym.
 - **Aktualizacje i ruch.** Strony HTML service worker pobiera najpierw z sieci, a CSS, JS i ikony od razu z pamięci urządzenia, więc stali gracze prawie nie zużywają transferu GitHub Pages. Nowe wersje tych plików trafiają na urządzenia dopiero po zmianie `VERSION`, dlatego **po każdej zmianie CSS albo JS podbij `VERSION` w `sw.js`** (inaczej gracze zostaną przy starych plikach). Nowe pliki dopisz też do `FILES`.
 
 Każda strona, także strona gry, wskazuje ten sam manifest, więc skądkolwiek zainstalujesz, dostajesz całą aplikację ze wszystkimi grami. Dawny `games/sudoku/sw.js` tylko usuwa się z urządzeń, które go zapisały; teraz Sudoku obsługuje wspólny `sw.js`.
