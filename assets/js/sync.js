@@ -15,10 +15,17 @@
 //     initial: stanPoczątkowy,
 //     reduce: (stan, akcja) => nowyStan,   // czysta funkcja, ta sama na każdym urządzeniu
 //     onChange: (stan) => { ... },        // przerysuj ekran
-//     onStatus: ({ role, devices }) => {} // role: connecting | host | client | failed | offline
+//     onStatus: ({ role, devices, wrongPassword }) => {}
+//       // role: connecting | host | client | failed | offline | locked (pokój ma hasło)
 //   });
 //   room.dispatch({ ... });
+//   room.unlock(hasło);   // po role "locked": ponowna próba z hasłem
 //   room.leave();
+//
+// Lista pokoi (tylko przez serwer):
+//   await prepareRoom("nazwa-gry-KOD", { name, password })  // przed wejściem do nowego pokoju
+//   await listRooms("nazwa-gry")                            // [{ code, name, locked, devices }] albo null
+//   copyRoomAccess("nazwa-gry-STARY", "nazwa-gry-NOWY")     // nowa gra w tym samym gronie
 
 // Adres serwera pokojów (wss://…workers.dev, bez ukośnika na końcu). Pusty: tylko PeerJS.
 const SERVER_URL = "wss://wieczor-gier.rozbieganekobiety.workers.dev";
@@ -57,6 +64,11 @@ const PEER_OPTIONS = { debug: 0, config: { iceServers: ICE_SERVERS } };
 const HEARTBEAT_EVERY = 2000;
 const SILENCE_LIMIT = 7000;
 
+// Nazwa i klucz hasła pokoi, do których to urządzenie wchodziło (localStorage, żeby po
+// zamknięciu karty nie trzeba było znów wpisywać hasła). Samo hasło nie jest zapisywane.
+const ACCESS_PREFIX = "wieczor-gier-pokoj:";
+const ACCESS_KEEP = 7 * 24 * 60 * 60 * 1000;
+
 let peerLibrary = null;
 
 function loadPeer() {
@@ -65,6 +77,71 @@ function loadPeer() {
 }
 
 const roomName = (roomId) => (ROOM_PREFIX + roomId).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+// Gra to część identyfikatora przed kodem: „kryptonim-K7Q2” → „kryptonim”.
+const gameOf = (roomId) => roomId.slice(0, roomId.lastIndexOf("-")).toLowerCase();
+const httpBase = () => SERVER_URL.replace(/^ws/, "http");
+
+function readAccess(roomId) {
+  try {
+    return JSON.parse(localStorage.getItem(ACCESS_PREFIX + roomName(roomId))) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAccess(roomId, access) {
+  try {
+    const now = Date.now();
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(ACCESS_PREFIX)) continue;
+      const saved = JSON.parse(localStorage.getItem(key) || "{}");
+      if (!(now - (saved.at ?? 0) < ACCESS_KEEP)) localStorage.removeItem(key);
+    }
+    localStorage.setItem(ACCESS_PREFIX + roomName(roomId), JSON.stringify({ ...access, at: now }));
+  } catch {
+    // Pełna albo zablokowana pamięć: hasło trzeba będzie podać ponownie.
+  }
+}
+
+// Serwer porównuje tylko skrót hasła, więc samo hasło nie opuszcza urządzenia.
+async function passwordKey(password) {
+  const bytes = new TextEncoder().encode(`wieczor-gier|${password}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Zapisuje nazwę i hasło nowego pokoju. Ustali je serwer, gdy to urządzenie wejdzie pierwsze.
+export async function prepareRoom(roomId, { name = "", password = "" } = {}) {
+  writeAccess(roomId, { name: name.trim(), key: password ? await passwordKey(password) : null });
+}
+
+// Nowa gra tego samego grona trafia do nowego pokoju: przenosimy do niego nazwę i hasło.
+export function copyRoomAccess(fromId, toId) {
+  const access = readAccess(fromId);
+  if (access.key || access.name) writeAccess(toId, access);
+}
+
+// Otwarte pokoje gry, od najnowszego. null, gdy lista jest niedostępna (np. brak serwera).
+export async function listRooms(game) {
+  if (!SERVER_URL) return null;
+  try {
+    const response = await fetch(`${httpBase()}/rooms?gra=${encodeURIComponent(game)}`, { cache: "no-store" });
+    if (!response.ok) return null;
+    const { rooms } = await response.json();
+    const prefix = `${ROOM_PREFIX}${game}-`;
+    return rooms
+      .filter((room) => room.room.startsWith(prefix))
+      .map((room) => ({
+        code: room.room.slice(prefix.length).toUpperCase(),
+        name: room.name || "",
+        locked: Boolean(room.locked),
+        devices: room.devices,
+      }));
+  } catch {
+    return null;
+  }
+}
 
 export function createSharedState(options) {
   if (!SERVER_URL) return createPeerState(options);
@@ -83,6 +160,7 @@ export function createSharedState(options) {
     get role() {
       return inner.role;
     },
+    unlock: (password) => inner.unlock(password),
     leave() {
       closed = true;
       inner.leave();
@@ -93,7 +171,14 @@ export function createSharedState(options) {
 // ---------- Przez serwer (WebSocket) ----------
 
 function createServerState({ roomId, initial, reduce, onChange, onStatus = () => {} }, onUnreachable) {
-  const url = `${SERVER_URL}/room/${roomName(roomId)}`;
+  // Nazwa i klucz czytane przy każdym połączeniu, bo hasło może dojść po odmowie wejścia.
+  const url = () => {
+    const { name, key } = readAccess(roomId);
+    const params = new URLSearchParams({ gra: gameOf(roomId) });
+    if (name) params.set("nazwa", name);
+    if (key) params.set("klucz", key);
+    return `${SERVER_URL}/room/${roomName(roomId)}?${params}`;
+  };
 
   let state = initial;
   let socket = null;
@@ -105,8 +190,9 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
   let lastHeard = 0;
   let retryTimer = null;
   let connectTimer = null;
+  let wrongPassword = false; // odmowa mimo podanego hasła
 
-  const report = () => onStatus({ role, devices });
+  const report = () => onStatus({ role, devices, wrongPassword });
   const isOpen = () => socket?.readyState === WebSocket.OPEN;
   const send = (message) => isOpen() && socket.send(JSON.stringify(message));
 
@@ -133,8 +219,31 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
     else commit(reduce(state, action));
   }
 
+  // Pokój ma hasło, a to urządzenie go nie zna (albo zna złe). Czekamy na unlock().
+  function refuse() {
+    drop();
+    clearTimeout(retryTimer);
+    wrongPassword = Boolean(readAccess(roomId).key);
+    setRole("locked");
+  }
+
+  async function unlock(password) {
+    if (closed) return;
+    const access = readAccess(roomId);
+    writeAccess(roomId, { ...access, key: await passwordKey(password) });
+    failures = 0;
+    setRole("connecting");
+    retry(0);
+  }
+
   function handle(message) {
-    if (message?.type === "role") {
+    if (message?.type === "locked") {
+      refuse();
+    } else if (message?.type === "role") {
+      wrongPassword = false;
+      // Nazwa pokoju od serwera: przejdzie razem z hasłem do następnej gry tego grona.
+      const access = readAccess(roomId);
+      if (message.name && access.name !== message.name) writeAccess(roomId, { ...access, name: message.name });
       // Serwer pamięta stan nowszy niż nasz, chyba że pokój był pusty.
       if (message.state !== undefined) adopt(message.state);
       role = message.role === "host" ? "host" : "client";
@@ -180,7 +289,7 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
 
   function connect() {
     if (closed) return;
-    const ws = (socket = new WebSocket(url));
+    const ws = (socket = new WebSocket(url()));
     let opened = false;
     connectTimer = setTimeout(() => ws === socket && failed(), CONNECT_TIMEOUT);
 
@@ -199,9 +308,11 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
         // Nieczytelna wiadomość: pomijamy.
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       if (ws !== socket) return;
-      if (opened) {
+      if (event.code === 4001) {
+        refuse();
+      } else if (opened) {
         setRole("connecting");
         retry(300);
       } else {
@@ -212,7 +323,7 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
 
   // Serwer odpowiada „pong” na „ping”. Cisza oznacza zerwane połączenie, np. po uśpieniu telefonu.
   const heartbeat = setInterval(() => {
-    if (!isOpen()) return;
+    if (!isOpen() || role === "locked") return;
     if (Date.now() - lastHeard > SILENCE_LIMIT) {
       setRole("connecting");
       retry(0);
@@ -223,7 +334,7 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
 
   // Po powrocie do karty nie czekamy na wykrycie ciszy, tylko od razu łączymy się na nowo.
   const onVisible = () => {
-    if (document.visibilityState === "visible" && !closed && Date.now() - lastHeard > 2 * HEARTBEAT_EVERY) {
+    if (document.visibilityState === "visible" && !closed && role !== "locked" && Date.now() - lastHeard > 2 * HEARTBEAT_EVERY) {
       setRole("connecting");
       retry(0);
     }
@@ -249,6 +360,7 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
     get role() {
       return role;
     },
+    unlock,
     leave,
   };
 }
@@ -473,6 +585,8 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
     get role() {
       return role;
     },
+    // Połączenie bezpośrednie nie zna haseł: pokój jest otwarty.
+    unlock() {},
     leave() {
       closed = true;
       clearInterval(heartbeat);
@@ -487,6 +601,7 @@ export function describeStatus({ role, devices }) {
     return "Nie udało się połączyć z gospodarzem gry. Próbuję dalej. Jeśli to nie minie, włącz dane komórkowe zamiast Wi-Fi.";
   }
   if (role === "offline") return "Brak połączenia. Ruchy widać tylko na tym urządzeniu.";
+  if (role === "locked") return "Ten pokój ma hasło.";
   if (devices <= 1) return "Połączono. Na razie tylko to urządzenie.";
   return `Połączone urządzenia: ${devices}`;
 }

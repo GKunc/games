@@ -8,23 +8,40 @@
 //   przejmuje jego rolę i gra toczy się dalej.
 //
 // Wiadomości serwer → urządzenie (JSON):
-//   { type: "role", role: "host" | "client", state? }  rola urządzenia i ostatni znany stan
+//   { type: "role", role: "host" | "client", state?, name }  rola, ostatni znany stan i nazwa pokoju
 //   { type: "state", state }                           nowy stan (do gości)
 //   { type: "action", action }                         ruch gościa (do gospodarza)
 //   { type: "devices", devices }                       ile urządzeń jest w pokoju
 // Urządzenie → serwer: { type: "state", state } od gospodarza, { type: "action", action } od gościa.
 // Tekst „ping” dostaje odpowiedź „pong” bez budzenia pokoju (nie zużywa limitu zapytań).
+//
+// Lista pokoi: GET /rooms?gra=kryptonim zwraca otwarte pokoje tej gry (w których ktoś jest).
+// Pokój trafia na listę, gdy urządzenie połączy się z parametrem gra. Pierwsze urządzenie
+// w pustym pokoju ustala jego nazwę (nazwa) i hasło (klucz: skrót SHA-256 hasła liczony
+// w przeglądarce). Do pokoju z hasłem wchodzi tylko urządzenie z tym samym kluczem,
+// inne dostaje { type: "locked" } i zamknięcie połączenia z kodem 4001.
 
 import { DurableObject } from "cloudflare:workers";
 
 const ROOM_ID = /^[a-z0-9_-]{1,100}$/;
+const GAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const KEY = /^[0-9a-f]{64}$/;
+const ROOM_PREFIX = "wieczor-gier-";
+const MAX_NAME = 40;
 const MAX_MESSAGE = 64 * 1024;
 // Urządzenie, które tyle czasu nie wysłało „ping”, uznajemy za rozłączone (uśpiony telefon).
 const SILENCE_LIMIT = 15_000;
 // Jak często sprawdzać ciszę, gdy w pokoju są co najmniej dwa urządzenia.
 const CHECK_EVERY = 10_000;
+// Jak często sprawdzać ciszę, gdy w pokoju jest jedno urządzenie (żeby porzucony pokój zniknął z listy).
+const LONE_CHECK_EVERY = 30_000;
 // Po tylu godzinach bez nikogo pokój zapomina stan gry.
 const FORGET_AFTER = 6 * 60 * 60 * 1000;
+// Pokój potwierdza listę co tyle czasu, a lista pomija pokoje, które milczą dłużej niż STALE_AFTER
+// (np. gdy pokój nie zdążył się wypisać).
+const PUBLISH_EVERY = 50_000;
+const STALE_AFTER = 150_000;
+const LOCKED = 4001;
 
 const text = (body, status = 200) =>
   new Response(body + "\n", { status, headers: { "content-type": "text/plain; charset=utf-8" } });
@@ -38,10 +55,42 @@ function originAllowed(origin, allowed = "") {
     .includes(origin);
 }
 
+const lobbyOf = (env) => env.LOBBY.get(env.LOBBY.idFromName("lobby"));
+
+// Nazwa gry z parametru, o ile pasuje do nazwy pokoju (wieczor-gier-<gra>-<kod>).
+function gameOf(value, room) {
+  return value && value.length <= 30 && GAME.test(value) && room.startsWith(`${ROOM_PREFIX}${value}-`) ? value : null;
+}
+
+function cleanName(value) {
+  return (value || "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_NAME);
+}
+
+async function listRooms(request, env, url) {
+  const origin = request.headers.get("Origin");
+  if (!originAllowed(origin, env.ALLOWED_ORIGINS)) return text("Ta strona nie może korzystać z serwera.", 403);
+  const game = url.searchParams.get("gra") || "";
+  if (game.length > 30 || !GAME.test(game)) return text("Podaj grę w parametrze gra.", 400);
+  const rooms = await lobbyOf(env).list(game);
+  return new Response(JSON.stringify({ rooms }), {
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": origin,
+      vary: "Origin",
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/") return text("Wieczór Gier: serwer działa.");
+    if (url.pathname === "/rooms" && request.method === "GET") return listRooms(request, env, url);
 
     const match = url.pathname.match(/^\/room\/([^/]+)$/);
     if (!match || !ROOM_ID.test(match[1])) return text("Nie ma takiej strony.", 404);
@@ -61,22 +110,85 @@ export class Room extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
-  async fetch() {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const key = url.searchParams.get("klucz");
+    const given = key && KEY.test(key) ? key : null;
+
+    // Najpierw odcinamy uśpione urządzenia, żeby nowy gracz nie czekał na martwego gospodarza.
+    const dropped = this.dropSilent();
+    let meta = await this.meta();
+    if (!meta) {
+      // Pierwsze urządzenie w pokoju ustala jego nazwę i hasło.
+      const room = url.pathname.split("/").pop();
+      meta = {
+        room,
+        game: gameOf(url.searchParams.get("gra"), room),
+        name: cleanName(url.searchParams.get("nazwa")),
+        key: given,
+        created: Date.now(),
+      };
+      await this.saveMeta(meta);
+    } else if (meta.key && meta.key !== given) {
+      if (dropped.length) await this.left(dropped);
+      return locked();
+    } else if (!meta.game) {
+      // Pokój sprzed listy pokoi: dopisujemy grę, gdy urządzenie ją poda.
+      const game = gameOf(url.searchParams.get("gra"), meta.room);
+      if (game) await this.saveMeta({ ...meta, game });
+    }
+
     const pair = new WebSocketPair();
     const socket = pair[1];
     this.ctx.acceptWebSocket(socket);
     socket.serializeAttachment({ id: crypto.randomUUID(), joined: Date.now(), host: false });
 
-    // Najpierw odcinamy uśpione urządzenia, żeby nowy gracz nie czekał na martwego gospodarza.
-    const dropped = this.dropSilent();
     const host = await this.ensureHost(dropped);
     if (host !== socket) {
       const state = await this.ctx.storage.get("state");
-      send(socket, { type: "role", role: "client", state });
+      send(socket, { type: "role", role: "client", state, name: meta.name });
     }
     this.announceDevices(dropped);
+    await this.publish(dropped);
     await this.scheduleCheck();
     return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  // Nazwa, gra i klucz pokoju (null, gdy pokój jest nowy albo zapomniany).
+  async meta() {
+    if (this.metaCache === undefined) this.metaCache = (await this.ctx.storage.get("meta")) ?? null;
+    return this.metaCache;
+  }
+
+  async saveMeta(meta) {
+    this.metaCache = meta;
+    await this.ctx.storage.put("meta", meta);
+  }
+
+  // Wpisuje pokój na listę (albo z niej wypisuje, gdy nikogo nie ma). Bez zmian liczby urządzeń
+  // potwierdza wpis co PUBLISH_EVERY, żeby lista nie uznała pokoju za porzucony.
+  // Wpisy idą po kolei: dwa urządzenia wchodzące naraz nie mogą wysłać liczb w złej kolejności.
+  publish(except = []) {
+    this.publishing = (this.publishing ?? Promise.resolve()).then(() => this.publishNow(except));
+    return this.publishing;
+  }
+
+  async publishNow(except) {
+    const meta = await this.meta();
+    if (!meta?.game) return;
+    const devices = this.open(except).length;
+    const now = Date.now();
+    if (devices === this.publishedDevices && now - (this.publishedAt ?? 0) < PUBLISH_EVERY) return;
+    try {
+      await lobbyOf(this.env).update(
+        meta.room,
+        devices ? { game: meta.game, name: meta.name, locked: Boolean(meta.key), devices, since: meta.created } : null,
+      );
+      this.publishedDevices = devices;
+      this.publishedAt = now;
+    } catch {
+      // Lista pokoi jest dodatkiem: gra działa i bez niej. Spróbujemy przy następnej okazji.
+    }
   }
 
   async webSocketMessage(socket, message) {
@@ -117,13 +229,19 @@ export class Room extends DurableObject {
 
   async alarm() {
     if (this.open().length === 0) {
-      // Pokój od dawna pusty: zapominamy stan gry.
+      // Pokój od dawna pusty: zapominamy stan gry, nazwę i hasło.
+      await this.publish();
       await this.ctx.storage.deleteAll();
+      this.metaCache = undefined;
       return;
     }
     const dropped = this.dropSilent();
-    if (dropped.length) await this.left(dropped);
-    else await this.scheduleCheck();
+    if (dropped.length) {
+      await this.left(dropped);
+    } else {
+      await this.publish();
+      await this.scheduleCheck();
+    }
   }
 
   // Otwarte połączenia, z pominięciem tych o podanych identyfikatorach.
@@ -156,7 +274,7 @@ export class Room extends DurableObject {
     const oldest = sockets.reduce((a, b) => (b.deserializeAttachment().joined < a.deserializeAttachment().joined ? b : a));
     oldest.serializeAttachment({ ...oldest.deserializeAttachment(), host: true });
     const state = await this.ctx.storage.get("state");
-    send(oldest, { type: "role", role: "host", state });
+    send(oldest, { type: "role", role: "host", state, name: (await this.meta())?.name ?? "" });
     return oldest;
   }
 
@@ -169,16 +287,50 @@ export class Room extends DurableObject {
   async left(ids) {
     await this.ensureHost(ids);
     this.announceDevices(ids);
+    await this.publish(ids);
     await this.scheduleCheck(ids);
   }
 
-  // Sprawdzanie ciszy ma sens, gdy jest kogo wybrać na gospodarza. Pusty pokój czeka na sprzątanie.
+  // Przy kilku urządzeniach cisza gospodarza wstrzymuje grę, więc sprawdzamy ją często. Samotne
+  // urządzenie sprawdzamy rzadziej, żeby porzucony pokój zniknął z listy. Pusty pokój czeka na sprzątanie.
   async scheduleCheck(except = []) {
     const count = this.open(except).length;
     if (count >= 2) await this.ctx.storage.setAlarm(Date.now() + CHECK_EVERY);
-    else if (count === 0) await this.ctx.storage.setAlarm(Date.now() + FORGET_AFTER);
-    else await this.ctx.storage.deleteAlarm();
+    else if (count === 1) await this.ctx.storage.setAlarm(Date.now() + LONE_CHECK_EVERY);
+    else await this.ctx.storage.setAlarm(Date.now() + FORGET_AFTER);
   }
+}
+
+// Lista otwartych pokoi wszystkich gier: jeden obiekt na cały serwer.
+export class Lobby extends DurableObject {
+  // info: { game, name, locked, devices, since } albo null, gdy pokój jest pusty.
+  async update(room, info) {
+    if (info) await this.ctx.storage.put(room, { ...info, seen: Date.now() });
+    else await this.ctx.storage.delete(room);
+  }
+
+  async list(game) {
+    const now = Date.now();
+    const rooms = [];
+    const stale = [];
+    for (const [room, info] of await this.ctx.storage.list()) {
+      if (now - info.seen > STALE_AFTER) stale.push(room);
+      else if (info.game === game) {
+        rooms.push({ room, name: info.name, locked: info.locked, devices: info.devices, since: info.since });
+      }
+    }
+    for (let i = 0; i < stale.length; i += 128) await this.ctx.storage.delete(stale.slice(i, i + 128));
+    return rooms.sort((a, b) => b.since - a.since).slice(0, 50);
+  }
+}
+
+// Odmowa wejścia do pokoju z hasłem: przeglądarka dostaje wiadomość i kod zamknięcia, które rozumie.
+function locked() {
+  const pair = new WebSocketPair();
+  pair[1].accept();
+  pair[1].send(JSON.stringify({ type: "locked" }));
+  pair[1].close(LOCKED, "Haslo");
+  return new Response(null, { status: 101, webSocket: pair[0] });
 }
 
 function idOf(socket) {

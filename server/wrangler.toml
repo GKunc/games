@@ -8,11 +8,22 @@ compatibility_date = "2026-10-01"
 [vars]
 ALLOWED_ORIGINS = "https://gkunc.github.io"
 
+# Pokoje gry: jeden obiekt na pokój.
 [[durable_objects.bindings]]
 name = "ROOMS"
 class_name = "Room"
+
+# Lista otwartych pokoi: jeden obiekt na cały serwer.
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
 
 # Darmowy plan Cloudflare obsługuje tylko Durable Objects z bazą SQLite.
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# Lista pokoi doszła później, stąd osobna migracja.
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lobby"]

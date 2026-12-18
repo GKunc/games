@@ -1,5 +1,6 @@
 import { WORDS } from "./words.js";
-import { createSharedState, describeStatus } from "../../assets/js/sync.js";
+import { createSharedState, describeStatus, copyRoomAccess } from "../../assets/js/sync.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
 
 // ---------- Drużyny i role ----------
 
@@ -321,9 +322,7 @@ function renderStart() {
       <h1 class="start-title">Kryptonim</h1>
       <p class="start-lede">Dwie drużyny, 25 słów na stole i dwóch kapitanów, którzy jako jedyni wiedzą, gdzie ukryli się ich agenci.</p>
 
-      <div class="start-actions">
-        <button type="button" class="btn btn-big" data-action="new">Nowa gra</button>
-      </div>
+      <div class="lobby-slot"></div>
 
       <form class="join-code" novalidate>
         <label class="field-label" for="join-code">Masz już kod gry?</label>
@@ -339,7 +338,7 @@ function renderStart() {
       <section class="rules" aria-labelledby="rules-title">
         <h2 id="rules-title">Jak grać</h2>
         <ol>
-          <li>Jedna osoba zakłada grę i podaje innym kod. Każdy dołącza ze swojego telefonu: wpisuje imię, wybiera drużynę (Lisy albo Żaby) i rolę.</li>
+          <li>Jedna osoba zakłada pokój, a pozostali wybierają go z listy otwartych pokoi. Każdy dołącza ze swojego telefonu: wpisuje imię, wybiera drużynę (Lisy albo Żaby) i rolę.</li>
           <li>Każda drużyna ma jednego kapitana. Kapitan widzi, które słowa należą do której drużyny. Pozostali są agentami i widzą tylko słowa.</li>
           <li>Kapitan drużyny, która ma turę, wpisuje podpowiedź: jedno słowo i liczbę, na przykład „morze 2”. Słowo ma pasować do tylu kart jego drużyny.</li>
           <li>Agenci tej drużyny odkrywają karty. Mogą odkryć najwyżej o jedną więcej, niż mówi liczba, albo wcześniej zakończyć turę.</li>
@@ -350,7 +349,7 @@ function renderStart() {
       </section>
     </section>`;
 
-  app.querySelector('[data-action="new"]').addEventListener("click", () => go(`gra=${randomCode()}`));
+  mountLobby(app.querySelector(".lobby-slot"), { game: "kryptonim", newCode: randomCode });
 
   const form = app.querySelector(".join-code");
   const error = app.querySelector("#join-error");
@@ -385,6 +384,7 @@ function openSession(code) {
   const current = { code, board, room: null, me: loadMe(code) };
   session = current;
   selected = null;
+  syncStatus = { role: "connecting", devices: 1 };
   lastRevealed = derive(board, initial.events).revealed;
 
   current.room = createSharedState({
@@ -403,7 +403,10 @@ function openSession(code) {
     },
     onStatus: (status) => {
       if (session !== current) return;
+      const wasLocked = syncStatus.role === "locked";
       syncStatus = status;
+      // Odmowa wejścia albo jej koniec zmienia cały ekran, nie tylko napis o połączeniu.
+      if ((wasLocked || status.role === "locked") && current.room) return renderGame();
       syncMe();
       showStatus();
     },
@@ -432,8 +435,9 @@ function syncMe() {
 }
 
 function followTo(code) {
-  // Do nowej gry przechodzimy z tą samą drużyną i rolą.
+  // Do nowej gry przechodzimy z tą samą drużyną i rolą, a pokój zachowuje nazwę i hasło.
   if (session?.me) saveMe(code, session.me);
+  if (session) copyRoomAccess(`kryptonim-${session.code}`, `kryptonim-${code}`);
   go(`gra=${code}`);
 }
 
@@ -562,7 +566,14 @@ function renderJoin() {
 
 // ---------- Gra ----------
 
+function renderLocked() {
+  document.title = `Kryptonim ${session.code} – Wieczór Gier`;
+  app.innerHTML = passwordPrompt(session.code, syncStatus);
+  bindPasswordPrompt(app, session.room);
+}
+
 function renderGame() {
+  if (syncStatus.role === "locked") return renderLocked();
   if (!session.me) return renderJoin();
 
   const { code, board, room, me } = session;

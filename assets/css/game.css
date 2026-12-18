@@ -159,6 +159,114 @@
   font-weight: 800;
 }
 
+/* ---------- Lista pokoi i zakładanie pokoju (lobby.js) ---------- */
+
+.lobby {
+  margin: 0 0 2rem;
+}
+
+.lobby-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.room-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  text-decoration: none;
+}
+
+.room:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.room:focus-visible {
+  outline: 3px solid var(--chalk);
+  outline-offset: 3px;
+}
+
+.room.is-full {
+  background: var(--ivory-edge);
+}
+
+.room-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.room-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgb(18 15 61 / 0.75);
+}
+
+.room-lock {
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.15em;
+}
+
+.lobby-note {
+  margin: 0;
+  color: rgb(242 244 255 / 0.85);
+}
+
+.room-create {
+  margin: 0 0 1rem;
+  padding: 1.25rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.room-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.room-field .text-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.field-hint {
+  font-weight: 500;
+  color: rgb(242 244 255 / 0.75);
+}
+
+.room-locked .password-form {
+  margin: 1rem 0 1.5rem;
+}
+
+.sync-status[data-role="locked"] .sync-dot {
+  background: var(--team-d);
+}
+
 /* ---------- Gra na kilku urządzeniach: kod i stan połączenia ---------- */
 
 .share {
