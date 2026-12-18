@@ -30,6 +30,7 @@ assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
 assets/js/home.js           renderowanie ekranu wyboru
 assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
+assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
 assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
 games/<slug>/               każda gra we własnym folderze
@@ -63,6 +64,10 @@ Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
 `assets/js/sync.js` łączy urządzenia, które otworzyły tę samą grę z tym samym kodem:
 
+- Na ekranie startowym gry jest lista otwartych pokoi (`assets/js/lobby.js`), odświeżana co 5 s. Kod gry nie jest potrzebny: jedna osoba zakłada pokój, reszta wybiera go z listy. Link `#gra=KOD` i pole „Masz kod gry?” dalej działają, także wtedy, gdy lista jest niedostępna.
+- Przy zakładaniu pokoju można podać nazwę i hasło (oba nieobowiązkowe). Pokój z hasłem ma na liście kłódkę, a kto go wybierze, musi wpisać hasło. Hasło nie opuszcza telefonu: serwer dostaje i porównuje tylko jego skrót SHA-256, a urządzenie pamięta ten skrót przez 7 dni, żeby po zamknięciu karty nie pytać znowu. Nowa gra w tym samym gronie („Nowa gra”, rewanż w Statkach) przechodzi do nowego pokoju z tą samą nazwą i hasłem.
+- Na liście są tylko pokoje, w których ktoś jest. Pokój znika z niej, gdy wszyscy wyjdą, a porzucony (uśpiony telefon) najpóźniej po ok. 30 s.
+
 - Pierwsze urządzenie zostaje gospodarzem i trzyma stan gry. Pozostałe wysyłają mu ruchy i dostają z powrotem aktualny stan.
 - Gdy gospodarz zniknie (zamknięta karta, uśpiony telefon), rolę przejmuje następne urządzenie i gra toczy się dalej.
 - Ruchy idą przez mały serwer pokojów (folder `server/`, darmowy plan Cloudflare). Działa w każdej sieci z internetem, Wi-Fi albo danych komórkowych, bez względu na to, czy telefony są w jednej sieci. Serwer nie zna zasad gier, tylko przekazuje ruchy i pamięta ostatni stan, więc nowa gra nie wymaga zmian po stronie serwera.
@@ -85,6 +90,8 @@ Wdrożenie (raz, potem po każdej zmianie w `server/`):
    ```
 
 3. Wpisz adres pokazany przez `wrangler deploy` w `SERVER_URL` w `assets/js/sync.js`, zamieniając `https://` na `wss://`, np. `wss://wieczor-gier.twoja-nazwa.workers.dev`. Podbij `VERSION` w `sw.js`.
+
+Jeden obiekt `Lobby` trzyma listę otwartych pokoi wszystkich gier (`GET /rooms?gra=<gra>`). Pokoje same się na niej wpisują i wypisują. Nowa gra trafia na listę, gdy jej `roomId` ma postać `<gra>-<kod>` i ekran startowy wywołuje `mountLobby` z tą samą nazwą gry.
 
 Serwer przyjmuje połączenia tylko ze stron z `ALLOWED_ORIGINS` w `server/wrangler.toml` (teraz `https://gkunc.github.io`) i z `localhost`. Przy własnej domenie dopisz ją tam i wdróż ponownie.
 

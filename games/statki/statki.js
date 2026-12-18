@@ -1,4 +1,5 @@
-import { createSharedState, describeStatus } from "../../assets/js/sync.js";
+import { createSharedState, describeStatus, copyRoomAccess } from "../../assets/js/sync.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
 import * as Z from "./zasady.js";
 
 // ---------- Pomocnicze ----------
@@ -155,7 +156,9 @@ function openOnline(code) {
       if (game !== current || !current.room) return;
       writeJson(localStorage, stateKey, state);
       if (state.next && state.next !== code) {
+        // Rewanż w nowym pokoju z tą samą nazwą i hasłem.
         if (current.me) saveMe(state.next, current.me);
+        copyRoomAccess(`statki-${code}`, `statki-${state.next}`);
         location.hash = `gra=${state.next}`;
         return;
       }
@@ -165,8 +168,11 @@ function openOnline(code) {
     },
     onStatus: (status) => {
       if (game !== current) return;
+      const wasLocked = syncStatus.role === "locked";
       syncStatus = status;
       if (!current.room) return;
+      // Odmowa wejścia albo jej koniec zmienia cały ekran, nie tylko napis o połączeniu.
+      if (wasLocked || status.role === "locked") return render();
       ensureJoined();
       const el = app.querySelector(".sync-status");
       if (el) {
@@ -184,7 +190,7 @@ function saveMe(code, me) {
 }
 
 function ensureJoined() {
-  if (game?.mode !== "online" || !game.room || !game.me || syncStatus.role === "connecting") return;
+  if (game?.mode !== "online" || !game.room || !game.me || syncStatus.role === "connecting" || syncStatus.role === "locked") return;
   const listed = game.room.state.players[game.me.id];
   if (listed && listed.name === game.me.name) return;
   game.room.dispatch({ t: "join", player: game.me });
@@ -338,10 +344,8 @@ function renderStart() {
 
       <section class="mode" aria-labelledby="mode-duo">
         <h2 id="mode-duo" class="mode-title">We dwoje</h2>
-        <p class="mode-text">Każdy gra na swoim telefonie. Jedna osoba zakłada grę i podaje drugiej kod.</p>
-        <div class="mode-actions">
-          <button type="button" class="btn" data-action="new">Nowa gra we dwoje</button>
-        </div>
+        <p class="mode-text">Każdy gra na swoim telefonie. Jedna osoba zakłada pokój, druga wybiera go z listy.</p>
+        <div class="lobby-slot"></div>
         <form class="join-code" novalidate>
           <label class="field-label" for="join-code">Masz kod gry?</label>
           <div class="join-row">
@@ -364,9 +368,7 @@ function renderStart() {
       </section>
     </section>`;
 
-  app.querySelector('[data-action="new"]').addEventListener("click", () => {
-    location.hash = `gra=${randomCode()}`;
-  });
+  mountLobby(app.querySelector(".lobby-slot"), { game: "statki", newCode: randomCode, capacity: 2 });
   const form = app.querySelector(".join-code");
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -686,6 +688,11 @@ function renderBattle() {
 
 function render() {
   if (!game) return renderStart();
+  if (game.mode === "online" && syncStatus.role === "locked") {
+    document.title = `Gra ${game.code} – Statki`;
+    app.innerHTML = passwordPrompt(game.code, syncStatus);
+    return bindPasswordPrompt(app, game.room);
+  }
   const state = game.room.state;
   if (game.mode === "online" && (!game.me || !state.players[game.me.id])) {
     // Czekamy na potwierdzenie dołączenia albo pokazujemy formularz.
