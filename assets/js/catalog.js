@@ -81,6 +81,17 @@ export const games = [
     status: "ready",
   },
   {
+    slug: "quiz",
+    name: "Quiz",
+    pitch: "Pytanie, cztery odpowiedzi i tykający zegar. Punkty za trafienie i szybkość, a do bazy możecie dopisać własne pytania.",
+    category: "party",
+    players: "2–20",
+    time: "15 min",
+    mode: "phones",
+    color: "#C9A0FF",
+    status: "ready",
+  },
+  {
     slug: "statki",
     name: "Statki",
     pitch: "Ustaw flotę na kartce w kratkę i zatop statki przeciwnika. Z komputerem albo we dwoje, każdy na swoim telefonie.",

@@ -45,6 +45,7 @@ server/                     serwer pokojów gry (Cloudflare Workers), nie jest c
 - **Statki** – z komputerem na jednym urządzeniu albo we dwoje przez sync.js. Flota zostaje na telefonie gracza, który sam odpowiada na strzały, a do wspólnego stanu trafia dopiero po końcu gry.
 - **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika).
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
+- **Quiz** – każdy odpowiada na swoim telefonie (sync.js). Pytania ABCD z bazy w `games/quiz/pytania.js` (kategorie i trzy poziomy trudności), punkty za trafienie i szybkość. Gracze mogą przed grą dopisać własne pytania. Czas odpowiedzi mierzy zegar gospodarza pokoju.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
 - **Saper** – łamigłówka dla jednej osoby na trzy poziomy, flagi stawia się przytrzymaniem palca. Pierwsze odkryte pole jest zawsze bezpieczne, rekordy zostają w `localStorage`.
 - **2048** – łamigłówka dla jednej osoby, sterowanie przesunięciem palca albo strzałkami, z cofnięciem jednego ruchu. Stan gry i rekord zapisują się w `localStorage`.
