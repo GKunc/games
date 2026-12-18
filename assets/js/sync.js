@@ -1,12 +1,13 @@
-// Wspólny stan gry między urządzeniami, bez własnego serwera.
+// Wspólny stan gry między urządzeniami.
 //
-// Działa przez WebRTC (biblioteka PeerJS). Pierwsze urządzenie w pokoju zostaje
-// gospodarzem: trzyma stan i rozsyła go pozostałym. Inne urządzenia wysyłają
-// gospodarzowi akcje, a on odsyła nowy stan wszystkim. Gdy gospodarz zniknie,
-// pozostali sami wybierają nowego i grają dalej od ostatniego znanego stanu.
+// Pierwsze urządzenie w pokoju zostaje gospodarzem: trzyma stan i rozsyła go pozostałym.
+// Inne urządzenia wysyłają gospodarzowi akcje, a on odsyła nowy stan wszystkim. Gdy gospodarz
+// zniknie, rolę przejmuje następne urządzenie i gra toczy się dalej od ostatniego znanego stanu.
 //
-// Do zestawienia połączenia używany jest darmowy publiczny serwer PeerJS.
-// Same ruchy idą już bezpośrednio między urządzeniami.
+// Urządzenia łączą się przez własny serwer (SERVER_URL, kod w folderze server/), który
+// przekazuje ruchy i pamięta ostatni stan. Działa w każdej sieci, w której jest internet.
+// Gdy serwera nie ma albo nie odpowiada, używamy zapasowo połączenia bezpośredniego
+// (WebRTC przez darmowy publiczny serwer PeerJS).
 //
 // Użycie:
 //   const room = createSharedState({
@@ -18,6 +19,11 @@
 //   });
 //   room.dispatch({ ... });
 //   room.leave();
+
+// Adres serwera pokojów (wss://…workers.dev, bez ukośnika na końcu). Pusty: tylko PeerJS.
+const SERVER_URL = "";
+// Po tylu nieudanych próbach z rzędu, zanim serwer choć raz odpowiedział, przechodzimy na PeerJS.
+const SERVER_TRIES = 3;
 
 const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm";
 const ROOM_PREFIX = "wieczor-gier-";
@@ -58,8 +64,199 @@ function loadPeer() {
   return peerLibrary;
 }
 
-export function createSharedState({ roomId, initial, reduce, onChange, onStatus = () => {} }) {
-  const fullId = (ROOM_PREFIX + roomId).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+const roomName = (roomId) => (ROOM_PREFIX + roomId).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+
+export function createSharedState(options) {
+  if (!SERVER_URL) return createPeerState(options);
+
+  // Pokój zaczyna na serwerze. Jeśli serwer nie odpowie, ten sam obiekt przełącza się na PeerJS
+  // z bieżącym stanem, więc gra nie zauważa zmiany.
+  let closed = false;
+  let inner = createServerState(options, (state) => {
+    if (!closed) inner = createPeerState({ ...options, initial: state });
+  });
+  return {
+    dispatch: (action) => inner.dispatch(action),
+    get state() {
+      return inner.state;
+    },
+    get role() {
+      return inner.role;
+    },
+    leave() {
+      closed = true;
+      inner.leave();
+    },
+  };
+}
+
+// ---------- Przez serwer (WebSocket) ----------
+
+function createServerState({ roomId, initial, reduce, onChange, onStatus = () => {} }, onUnreachable) {
+  const url = `${SERVER_URL}/room/${roomName(roomId)}`;
+
+  let state = initial;
+  let socket = null;
+  let role = "connecting";
+  let devices = 1;
+  let closed = false;
+  let everOpened = false; // serwer choć raz odpowiedział w tej sesji
+  let failures = 0;       // nieudane próby połączenia z rzędu
+  let lastHeard = 0;
+  let retryTimer = null;
+  let connectTimer = null;
+
+  const report = () => onStatus({ role, devices });
+  const isOpen = () => socket?.readyState === WebSocket.OPEN;
+  const send = (message) => isOpen() && socket.send(JSON.stringify(message));
+
+  function setRole(next) {
+    role = next;
+    if (next !== "host" && next !== "client") devices = 1;
+    report();
+  }
+
+  function adopt(next) {
+    state = next;
+    onChange(state);
+  }
+
+  function commit(next) {
+    if (next === state) return;
+    adopt(next);
+    if (role === "host") send({ type: "state", state });
+  }
+
+  function dispatch(action) {
+    if (role === "client" && isOpen()) send({ type: "action", action });
+    // Gospodarz albo brak połączenia: zmieniamy stan na miejscu.
+    else commit(reduce(state, action));
+  }
+
+  function handle(message) {
+    if (message?.type === "role") {
+      // Serwer pamięta stan nowszy niż nasz, chyba że pokój był pusty.
+      if (message.state !== undefined) adopt(message.state);
+      role = message.role === "host" ? "host" : "client";
+      if (role === "host") send({ type: "state", state });
+      report();
+    } else if (message?.type === "state" && role === "client") {
+      adopt(message.state);
+    } else if (message?.type === "action" && role === "host") {
+      commit(reduce(state, message.action));
+    } else if (message?.type === "devices") {
+      devices = message.devices ?? devices;
+      report();
+    }
+  }
+
+  function drop() {
+    clearTimeout(connectTimer);
+    const old = socket;
+    socket = null;
+    if (old) {
+      old.onopen = old.onmessage = old.onclose = old.onerror = null;
+      old.close();
+    }
+  }
+
+  function retry(delay) {
+    if (closed) return;
+    drop();
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(connect, delay + Math.random() * 500);
+  }
+
+  function failed() {
+    failures += 1;
+    if (!everOpened && failures >= SERVER_TRIES) {
+      leave();
+      onUnreachable(state);
+      return;
+    }
+    if (failures >= 2) setRole("offline");
+    retry(Math.min(1000 * 2 ** failures, 15000));
+  }
+
+  function connect() {
+    if (closed) return;
+    const ws = (socket = new WebSocket(url));
+    let opened = false;
+    connectTimer = setTimeout(() => ws === socket && failed(), CONNECT_TIMEOUT);
+
+    ws.onopen = () => {
+      opened = everOpened = true;
+      clearTimeout(connectTimer);
+      failures = 0;
+      lastHeard = Date.now();
+    };
+    ws.onmessage = (event) => {
+      lastHeard = Date.now();
+      if (event.data === "pong") return;
+      try {
+        handle(JSON.parse(event.data));
+      } catch {
+        // Nieczytelna wiadomość: pomijamy.
+      }
+    };
+    ws.onclose = () => {
+      if (ws !== socket) return;
+      if (opened) {
+        setRole("connecting");
+        retry(300);
+      } else {
+        failed();
+      }
+    };
+  }
+
+  // Serwer odpowiada „pong” na „ping”. Cisza oznacza zerwane połączenie, np. po uśpieniu telefonu.
+  const heartbeat = setInterval(() => {
+    if (!isOpen()) return;
+    if (Date.now() - lastHeard > SILENCE_LIMIT) {
+      setRole("connecting");
+      retry(0);
+    } else {
+      socket.send("ping");
+    }
+  }, HEARTBEAT_EVERY);
+
+  // Po powrocie do karty nie czekamy na wykrycie ciszy, tylko od razu łączymy się na nowo.
+  const onVisible = () => {
+    if (document.visibilityState === "visible" && !closed && Date.now() - lastHeard > 2 * HEARTBEAT_EVERY) {
+      setRole("connecting");
+      retry(0);
+    }
+  };
+  document.addEventListener("visibilitychange", onVisible);
+
+  function leave() {
+    closed = true;
+    clearInterval(heartbeat);
+    clearTimeout(retryTimer);
+    document.removeEventListener("visibilitychange", onVisible);
+    drop();
+  }
+
+  connect();
+  report();
+
+  return {
+    dispatch,
+    get state() {
+      return state;
+    },
+    get role() {
+      return role;
+    },
+    leave,
+  };
+}
+
+// ---------- Bezpośrednio między urządzeniami (PeerJS, zapas) ----------
+
+function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {} }) {
+  const fullId = roomName(roomId);
 
   let Peer = null;
   let state = initial;

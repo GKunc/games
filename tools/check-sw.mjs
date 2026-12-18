@@ -8,12 +8,13 @@ const source = readFileSync("sw.js", "utf8");
 const list = source.slice(source.indexOf("const FILES = ["), source.indexOf("];", source.indexOf("const FILES = [")));
 const listed = new Set([...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]));
 
-// Pliki, które nie muszą być zapisane offline.
-const skip = (path) => path === "sw.js" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/");
+// Pliki, które nie muszą być zapisane offline (server/ to kod serwera pokojów, nie część strony).
+const skip = (path) =>
+  path === "sw.js" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/") || path.startsWith("server/");
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
-    if (name.startsWith(".")) return [];
+    if (name.startsWith(".") || name === "node_modules") return [];
     const path = dir === "." ? name : join(dir, name);
     return statSync(path).isDirectory() ? walk(path) : [path];
   });
