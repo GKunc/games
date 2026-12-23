@@ -46,6 +46,7 @@ server/                     serwer pokojów gry (Cloudflare Workers), nie jest c
 - **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika).
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
 - **Quiz** – każdy odpowiada na swoim telefonie (sync.js). Pytania ABCD z bazy w `games/quiz/pytania.js` (kategorie i trzy poziomy trudności), punkty za trafienie i szybkość. Gracze mogą przed grą dopisać własne pytania. Czas odpowiedzi mierzy zegar gospodarza pokoju.
+- **Kości kłamcy** – licytacja i blef na kości, każdy na swoim telefonie (sync.js), od dwóch osób. Zasady są w `games/kosci-klamcy/zasady.js`, bez rysowania ekranu. Kości rzuca telefon gospodarza i są we wspólnym stanie, a każdy ekran pokazuje tylko kości swojego gracza. Dzięki temu uśpiony telefon nie blokuje rundy, ale ktoś z narzędziami programisty mógłby podejrzeć cudze.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
 - **Saper** – łamigłówka dla jednej osoby na trzy poziomy, flagi stawia się przytrzymaniem palca. Pierwsze odkryte pole jest zawsze bezpieczne, rekordy zostają w `localStorage`.
 - **2048** – łamigłówka dla jednej osoby, sterowanie przesunięciem palca albo strzałkami, z cofnięciem jednego ruchu. Stan gry i rekord zapisują się w `localStorage`.
