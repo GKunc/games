@@ -103,6 +103,17 @@ export const games = [
     status: "ready",
   },
   {
+    slug: "szpieg",
+    name: "Szpieg",
+    pitch: "Wszyscy wiedzą, gdzie jesteście, tylko szpieg nie. Zadawajcie pytania i znajdźcie go, zanim zgadnie miejsce. Ktoś może poprowadzić grę, a pytania podsuwa telefon.",
+    category: "party",
+    players: "3–10",
+    time: "10 min",
+    mode: "phones",
+    color: "#F7A8FF",
+    status: "ready",
+  },
+  {
     slug: "statki",
     name: "Statki",
     pitch: "Ustaw flotę na kartce w kratkę i zatop statki przeciwnika. Z komputerem albo we dwoje, każdy na swoim telefonie.",
