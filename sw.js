@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v40";
+const VERSION = "wieczor-gier-v41";
 const EXTERNAL = "wieczor-gier-external";
 
 const FILES = [
@@ -59,6 +59,12 @@ const FILES = [
   "games/quiz/quiz.css",
   "games/quiz/quiz.js",
   "games/quiz/pytania.js",
+
+  "games/kosci-klamcy/",
+  "games/kosci-klamcy/index.html",
+  "games/kosci-klamcy/kosci-klamcy.css",
+  "games/kosci-klamcy/kosci-klamcy.js",
+  "games/kosci-klamcy/zasady.js",
 
   "games/saper/",
   "games/saper/index.html",

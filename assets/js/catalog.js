@@ -92,6 +92,17 @@ export const games = [
     status: "ready",
   },
   {
+    slug: "kosci-klamcy",
+    name: "Kości kłamcy",
+    pitch: "Każdy widzi tylko swoje kości. Licytuj, ile piątek jest na całym stole, blefuj i sprawdzaj innych. Kto się pomyli, traci kość.",
+    category: "party",
+    players: "2–8",
+    time: "15 min",
+    mode: "phones",
+    color: "#FF8A5B",
+    status: "ready",
+  },
+  {
     slug: "statki",
     name: "Statki",
     pitch: "Ustaw flotę na kartce w kratkę i zatop statki przeciwnika. Z komputerem albo we dwoje, każdy na swoim telefonie.",
