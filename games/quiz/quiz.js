@@ -12,6 +12,9 @@ const LEVELS = {
   easy: { label: "Łatwe", note: "na rozgrzewkę", levels: [1] },
   hard: { label: "Trudne", note: "dla wymiataczy", levels: [2, 3] },
 };
+// Ile ostatnio zadanych pytań pamięta pokój. Lista jest we wspólnym stanie, a serwer pokojów
+// odrzuca wiadomości powyżej 64 KB, więc najstarsze pytania z czasem wracają do puli.
+const MAX_USED = 600;
 const DEFAULT_SETTINGS = { count: 15, limit: 20, level: "mix", cats: KATEGORIE.map((k) => k.id) };
 const MAX_CUSTOM = 60;
 const MAX_POINTS = 1000;
@@ -220,7 +223,7 @@ function reduce(state, action) {
           ...state,
           players: zeroed,
           custom: state.custom.filter((c) => !usedCustom.has(c.id)),
-          used: [...(resetUsed ? [] : state.used), ...keys].slice(-2000),
+          used: [...(resetUsed ? [] : state.used), ...keys].slice(-MAX_USED),
           game: { questions, limit },
         },
         0,
@@ -385,6 +388,7 @@ function renderStart() {
           <li>Na własne pytanie autor nie odpowiada, bo zna wynik. Wygrywa ten, kto po ostatnim pytaniu ma najwięcej punktów.</li>
         </ol>
         <p class="rules-note">W bazie jest ${total} pytań w ${KATEGORIE.length} kategoriach. Laptop albo telewizor można dołączyć jako wspólny ekran z pytaniami i wynikami.</p>
+        <p class="rules-note">Część pytań powstała na podstawie baz <a href="https://huggingface.co/datasets/ipipan/polqa">PolQA</a> (P. Rybak, P. Przybyła, M. Ogrodniczuk) i <a href="https://opentdb.com">Open Trivia DB</a>. Zostały przerobione i są na licencji <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl">CC BY-SA 4.0</a>.</p>
       </section>
     </section>`;
 

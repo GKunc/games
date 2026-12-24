@@ -45,7 +45,7 @@ server/                     serwer pokojów gry (Cloudflare Workers), nie jest c
 - **Statki** – z komputerem na jednym urządzeniu albo we dwoje przez sync.js. Flota zostaje na telefonie gracza, który sam odpowiada na strzały, a do wspólnego stanu trafia dopiero po końcu gry.
 - **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika). Silnik zapamiętuje w `localStorage` pokazane hasła, także między grami, i losuje je ponownie dopiero po przejściu całej talii. Hasła do Zakazanych Słów są w `games/zakazane-slowa/karty.js`, po jednym w linii.
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
-- **Quiz** – każdy odpowiada na swoim telefonie (sync.js). Pytania ABCD z bazy w `games/quiz/pytania.js` (kategorie i trzy poziomy trudności), punkty za trafienie i szybkość. Gracze mogą przed grą dopisać własne pytania. Czas odpowiedzi mierzy zegar gospodarza pokoju.
+- **Quiz** – każdy odpowiada na swoim telefonie (sync.js). Pytania ABCD z bazy w `games/quiz/pytania.js` (ponad 1100 pytań w dziesięciu kategoriach, na trzech poziomach trudności), punkty za trafienie i szybkość. Nowe pytania dopisuj na końcu kategorii, bo gra pamięta zadane pytania po ich numerze na liście. Gracze mogą przed grą dopisać własne pytania. Czas odpowiedzi mierzy zegar gospodarza pokoju.
 - **Kości kłamcy** – licytacja i blef na kości, każdy na swoim telefonie (sync.js), od dwóch osób. Zasady są w `games/kosci-klamcy/zasady.js`, bez rysowania ekranu. Kości rzuca telefon gospodarza i są we wspólnym stanie, a każdy ekran pokazuje tylko kości swojego gracza. Dzięki temu uśpiony telefon nie blokuje rundy, ale ktoś z narzędziami programisty mógłby podejrzeć cudze.
 - **Szpieg** – każdy na swoim telefonie (sync.js), od trzech graczy. Prowadzący jest nieobowiązkową rolą z poczekalni: nie gra, zna miejsce i szpiega, wybiera miejsce, wyświetla pytania wszystkim, steruje czasem i rozstrzyga remisy. Bez niego rundą steruje każdy. Miejsca, role i pytania pomocnicze są w `games/szpieg/miejsca.js`, zasady w `games/szpieg/zasady.js`. Miejsce i szpieg są we wspólnym stanie, a ekran ukrywa je tak jak w Kościach kłamcy.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
@@ -115,6 +115,13 @@ W ustawieniach repozytorium: **Settings → Pages → Deploy from a branch**, ga
 ## Uwaga prawna
 
 Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą. Projekt używa własnych nazw, grafik, list słów i opisów zasad.
+
+Wyjątkiem jest część pytań w Quizie. Powstały na podstawie dwóch otwartych baz na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl):
+
+- [PolQA](https://huggingface.co/datasets/ipipan/polqa) (Piotr Rybak, Piotr Przybyła, Maciej Ogrodniczuk),
+- [Open Trivia Database](https://opentdb.com).
+
+Pytania są przetłumaczone, przeredagowane i uzupełnione o złe odpowiedzi. Te przeróbki też są na licencji CC BY-SA 4.0, więc kto je kopiuje, musi podać źródła i zachować tę samą licencję. W `games/quiz/pytania.js` komentarz nad każdą grupą mówi, skąd pochodzi.
 
 ## Aplikacja i gra bez internetu
 
