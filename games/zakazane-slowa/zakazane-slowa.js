@@ -14,7 +14,7 @@ startTeamRounds({
     "Zgadnięte hasło daje punkt. Zakazane słowo odbiera punkt. Trudne hasło można pominąć bez kary.",
     "Po końcu czasu sprawdzacie listę haseł z tury i w razie potrzeby poprawiacie oceny.",
   ],
-  note: `W talii jest ${CARDS.length} haseł. W jednej grze żadne się nie powtórzy, dopóki talia się nie skończy.`,
+  note: `W talii jest ${CARDS.length} haseł. Telefon pamięta hasła z poprzednich gier i nie pokaże ich znowu, dopóki nie przejdziecie całej talii.`,
   buildDeck: () => CARDS,
   renderCard: (card) => `
     <div class="taboo">
