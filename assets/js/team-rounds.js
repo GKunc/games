@@ -39,14 +39,6 @@ function writeJson(key, value) {
   }
 }
 
-function shuffle(list) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
-}
-
 function plural(n, one, few, many) {
   if (n === 1) return one;
   const tens = n % 100;
@@ -116,6 +108,7 @@ export function startTeamRounds(config) {
   const app = document.getElementById("app");
   const stateKey = `${config.gameId}:stan`;
   const settingsKey = `${config.gameId}:ustawienia`;
+  const seenKey = `${config.gameId}:widziane`;
   const actionById = Object.fromEntries(config.actions.map((a) => [a.id, a]));
   const timeoutAction = { id: "timeout", label: "Koniec czasu", points: 0, kind: "skip" };
 
@@ -127,6 +120,9 @@ export function startTeamRounds(config) {
   };
   let state = readJson(stateKey);
   let deck = state ? config.buildDeck(state.settings.categories) : [];
+  // Karty pokazane na tym urządzeniu, od najdawniejszej. Lista zostaje po końcu gry,
+  // żeby następna zaczynała od haseł, których jeszcze nie było.
+  let seen = readJson(seenKey) ?? [];
   let ticker = null;
   let tiltArmed = false; // przechylenie liczy się dopiero po powrocie telefonu do pionu
   let tiltSeen = false;
@@ -138,11 +134,19 @@ export function startTeamRounds(config) {
   const teamStyle = (i) => `style="--team-color:${TEAM_COLORS[i]}"`;
 
   function drawCard() {
-    if (state.deckPos >= state.order.length) {
-      state.order = shuffle(deck.map((c) => c.id));
-      state.deckPos = 0;
+    const seenIds = new Set(seen);
+    let fresh = deck.filter((c) => !seenIds.has(c.id));
+    if (!fresh.length) {
+      // Cała talia już była: wraca jej dawniejsza połowa, a ostatnio widziane hasła jeszcze czekają.
+      const deckIds = new Set(deck.map((c) => c.id));
+      const back = new Set(seen.filter((id) => deckIds.has(id)).slice(0, Math.ceil(deck.length / 2)));
+      seen = seen.filter((id) => !back.has(id));
+      fresh = deck.filter((c) => back.has(c.id));
     }
-    return state.order[state.deckPos++];
+    const { id } = fresh[Math.floor(Math.random() * fresh.length)];
+    seen.push(id);
+    writeJson(seenKey, seen);
+    return id;
   }
 
   function timeLeft() {
@@ -266,8 +270,6 @@ export function startTeamRounds(config) {
         settings: structuredClone(settings),
         scores: settings.teams.map(() => 0),
         turnIndex: 0,
-        order: shuffle(deck.map((c) => c.id)),
-        deckPos: 0,
         turn: null,
       };
       save();
