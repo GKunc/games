@@ -112,6 +112,11 @@
   background: var(--team-color);
 }
 
+.sound-check {
+  display: block;
+  margin: 0 0 1rem;
+}
+
 .scoreboard,
 .ranking {
   display: grid;

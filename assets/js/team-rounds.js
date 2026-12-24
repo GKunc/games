@@ -9,8 +9,12 @@
 //   renderCard(card) => html
 //   cardLabel(card) => tekst w podsumowaniu tury
 //   actions: [{ id, label, points, kind: "good" | "skip" | "bad" }]
-//   intro(teamName) => tekst przed turą
+//   intro(teamName, settings) => tekst przed turą
 //   tilt: { down: actionId, up: actionId } // opcjonalnie: ocena przechyleniem telefonu (Na czole)
+//   music: { tracks: [{ id, name }], silent, prepare(track, key), play(track, key), stop() }
+//                                         // opcjonalnie: muzyka w trakcie tury (Para Rira Raj).
+//                                         // key to numer tury: ten sam klucz to ten sam utwór,
+//                                         // silent to id ścieżki bez dźwięku
 // });
 
 const TEAM_DEFAULTS = ["Lisy", "Żaby", "Sowy", "Jeże"];
@@ -117,6 +121,7 @@ export function startTeamRounds(config) {
     seconds: 60,
     rounds: 3,
     categories: config.categories?.map((c) => c.id) ?? [],
+    music: config.music?.tracks[0].id,
   };
   let state = readJson(stateKey);
   let deck = state ? config.buildDeck(state.settings.categories) : [];
@@ -155,6 +160,9 @@ export function startTeamRounds(config) {
     if (turn.pausedLeft != null) return turn.pausedLeft;
     return Math.max(0, turn.endsAt - Date.now());
   }
+
+  const playMusic = () => config.music?.play(state.settings.music, state.turnIndex);
+  const stopMusic = () => config.music?.stop();
 
   function stopTicker() {
     clearInterval(ticker);
@@ -197,6 +205,17 @@ export function startTeamRounds(config) {
         </fieldset>`
       : "";
 
+    const musicChoice = config.music
+      ? `<fieldset class="setting">
+          <legend class="field-label">Muzyka w słuchawkach</legend>
+          <div class="segs">${config.music.tracks
+            .map(
+              (t) => `<label class="seg"><input type="radio" name="music" value="${t.id}" ${t.id === settings.music ? "checked" : ""}><span>${escape(t.name)}</span></label>`,
+            )
+            .join("")}</div>
+        </fieldset>`
+      : "";
+
     app.innerHTML = `
       <section class="start">
         <h1 class="start-title">${escape(config.title)}</h1>
@@ -219,6 +238,7 @@ export function startTeamRounds(config) {
             <div class="segs">${options(ROUNDS, settings.rounds, "rounds", (v) => v)}</div>
           </fieldset>
 
+          ${musicChoice}
           ${categoryChecks}
 
           <p class="form-error" id="setup-error" role="alert"></p>
@@ -239,6 +259,7 @@ export function startTeamRounds(config) {
         seconds: Number(form.seconds.value),
         rounds: Number(form.rounds.value),
         categories: [...form.querySelectorAll('[name="category"]:checked')].map((c) => c.value),
+        music: form.music?.value,
       };
     };
 
@@ -293,16 +314,28 @@ export function startTeamRounds(config) {
     keepScreenOn(false);
     const team = teamOf(state);
     const name = state.settings.teams[team];
+    const hasMusic = config.music && state.settings.music !== config.music.silent;
+    // Utwór powstaje chwilę wcześniej, żeby ruszył równo z zegarem.
+    if (hasMusic) config.music.prepare(state.settings.music, state.turnIndex);
     app.innerHTML = `
       <section class="intro" ${teamStyle(team)}>
         <p class="round-label">Tura ${roundOf(state)} z ${state.settings.rounds}</p>
         <h1 class="intro-title">Teraz grają ${escape(name)}</h1>
-        <p class="intro-text">${config.intro(escape(name))}</p>
+        <p class="intro-text">${config.intro(escape(name), state.settings)}</p>
+        ${hasMusic ? '<button type="button" class="btn-quiet sound-check" data-action="sound" aria-pressed="false">Sprawdź słuchawki</button>' : ""}
         <button type="button" class="btn btn-big" data-action="go">Start, ${state.settings.seconds} sekund</button>
         ${scoreboard(team)}
         <button type="button" class="btn-quiet small" data-action="quit">Przerwij grę</button>
       </section>`;
 
+    app.querySelector('[data-action="sound"]')?.addEventListener("click", (event) => {
+      const button = event.currentTarget;
+      const on = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", on);
+      button.textContent = on ? "Zatrzymaj muzykę" : "Sprawdź słuchawki";
+      if (on) playMusic();
+      else stopMusic();
+    });
     app.querySelector('[data-action="go"]').addEventListener("click", async () => {
       beep(660, 0.12, 0.15);
       if (config.tilt) {
@@ -325,6 +358,8 @@ export function startTeamRounds(config) {
     const card = cardById(state.turn.card);
     const paused = state.turn.pausedLeft != null;
     keepScreenOn(!paused);
+    if (paused) stopMusic();
+    else playMusic();
 
     const buttons = config.actions
       .map((a) => `<button type="button" class="act act-${a.kind}" data-result="${a.id}" ${paused ? "disabled" : ""}>${escape(a.label)}<span class="act-points">${a.points > 0 ? "+" : ""}${a.points}</span></button>`)
@@ -536,6 +571,7 @@ export function startTeamRounds(config) {
 
   function render() {
     window.scrollTo(0, 0);
+    if (state?.phase !== "turn") stopMusic();
     if (!state) return renderSetup();
     if (state.phase === "intro") return renderIntro();
     if (state.phase === "turn") return renderTurn();
@@ -544,7 +580,14 @@ export function startTeamRounds(config) {
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && state?.phase === "turn") keepScreenOn(state.turn.pausedLeft == null);
+    if (state?.phase !== "turn") return stopMusic();
+    const running = state.turn.pausedLeft == null;
+    if (document.visibilityState === "visible") {
+      keepScreenOn(running);
+      if (running) playMusic();
+    } else {
+      stopMusic();
+    }
   });
 
   render();
