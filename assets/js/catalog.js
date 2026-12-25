@@ -92,6 +92,17 @@ export const games = [
     status: "ready",
   },
   {
+    slug: "para-rira-raj",
+    name: "Para Rira Raj",
+    pitch: "W słuchawkach dudni muzyka, a ty czytasz hasło z ruchu warg. Im głupsze hasło, tym lepsza zabawa dla reszty.",
+    category: "party",
+    players: "4+",
+    time: "20 min",
+    mode: "pass",
+    color: "#5FC9FF",
+    status: "ready",
+  },
+  {
     slug: "rewolwer",
     name: "Rewolwer",
     pitch: "Jedno hasło, drużyny na zmianę dostają po jednym słowie skojarzenia. Kto pierwszy zgadnie, bierze punkty, a każdy strzał jest wart mniej.",
