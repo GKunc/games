@@ -46,6 +46,10 @@
   color: rgb(242 244 255 / 0.8);
 }
 
+.rules-note a {
+  color: inherit;
+}
+
 .share-me {
   margin: 0.6rem 0 0;
 }

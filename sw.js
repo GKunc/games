@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v45";
+const VERSION = "wieczor-gier-v46";
 const EXTERNAL = "wieczor-gier-external";
 
 // Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
