@@ -32,9 +32,15 @@ assets/js/pwa.js            rejestracja service workera, dołączana do każdej 
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
+assets/js/room-game.js      gry w pokoju albo na jednym urządzeniu: ekran startowy, dołączanie, udostępnianie (Literówka, Plątanina)
+assets/js/slownik.js        słownik gier słownych: czy słowo istnieje, przeszukiwanie litera po literze
+assets/slownik/             spakowany słownik (opis niżej)
+assets/css/room-game.css    style gier na room-game.js
 assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
 games/<slug>/               każda gra we własnym folderze
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
+tools/slownik.mjs           buduje słownik z listy słów SJP.PL
+tools/ule.mjs               wybiera plansze do Ula
 server/                     serwer pokojów gry (Cloudflare Workers), nie jest częścią strony
 ```
 
@@ -42,6 +48,9 @@ server/                     serwer pokojów gry (Cloudflare Workers), nie jest c
 
 - **Kryptonim** – każdy gra na swoim telefonie (sync.js).
 - **Szubienica** – jeden ekran, hasło losowe albo własne.
+- **Literówka** – układanie słów na planszy 15×15, z komputerem (trzy poziomy, bez internetu) albo do czterech osób przez sync.js. Zasady, płytki i układ premii są w `games/literowka/zasady.js`, gracz komputerowy w `komputer.js`: przegląda wszystkie dozwolone ruchy, a poziom decyduje, które słowa zna i jak mocno gra. Próbne ułożenie widzi tylko telefon gracza. Litery graczy są we wspólnym stanie, a ekran ukrywa cudze tak jak w Kościach kłamcy.
+- **Plątanina** – szukanie słów w siatce liter na czas, samemu albo w kilka osób przez sync.js. Siatkę losuje telefon, który zaczyna rundę, i sprawdza, czy jest na niej dość popularnych słów (`siatka.js`). Słowa znalezione przez kilka osób nie dają punktów, a po rundzie widać te, których nikt nie znalazł.
+- **Ul** – słowa z siedmiu liter z obowiązkową literą w środku, dla jednej osoby. Plansze są w `games/ul/ule.js` (tworzy je `tools/ule.mjs`), ranga zależy od punktów za popularne słowa.
 - **Statki** – z komputerem na jednym urządzeniu albo we dwoje przez sync.js. Flota zostaje na telefonie gracza, który sam odpowiada na strzały, a do wspólnego stanu trafia dopiero po końcu gry.
 - **Zakazane Słowa**, **Kalambury** i **Na czole** – telefon w obiegu, oparte na team-rounds.js. Na czole używa oceny przechyleniem telefonu (opcja `tilt` silnika). Silnik zapamiętuje w `localStorage` pokazane hasła, także między grami, i losuje je ponownie dopiero po przejściu całej talii. Hasła do Zakazanych Słów są w `games/zakazane-slowa/karty.js`, po jednym w linii.
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
@@ -62,6 +71,22 @@ Gry jednoosobowe na telefon (każda działa bez internetu, rekordy i postęp zos
 Korzystają ze wspólnych `assets/css/solo.css` i `assets/js/solo.js`, każda ma własny folder w `games/`.
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
+
+## Słownik
+
+Literówka, Plątanina i Ul sprawdzają słowa na urządzeniu, bez serwera. `assets/slownik/` zawiera dwa pliki:
+
+- `slowa-DATA.bin` – 3,27 mln form dopuszczalnych w grach słownych (do 15 liter), ok. 1 MB. Źródło: [słownik do gier SJP.PL](https://sjp.pl/sl/growy/), licencja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (do wyboru także GPL 2), spakowany do automatu.
+- `popularne-DATA.bin` – ok. 97 tys. słów, które większość ludzi zna, bez wulgaryzmów, ok. 160 KB. To część wspólna powyższej listy i częstości z [wordfreq](https://github.com/rspeer/wordfreq) (Robyn Speer), dlatego ten plik jest na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Z niego korzystają łatwy i średni poziom komputera, rangi w Ulu i dobór siatek w Plątaninie.
+
+Aktualizacja słownika:
+
+1. Pobierz i rozpakuj listę ze strony SJP.PL. Z paczki `wordfreq` (`pip download wordfreq --no-deps`, to zwykły zip) wyjmij `wordfreq/data/large_pl.msgpack.gz`.
+2. `node tools/slownik.mjs slowa.txt large_pl.msgpack.gz DATA`, a potem usuń stare pliki.
+3. Wpisz nową datę w `VERSION` w `assets/js/slownik.js` i na liście `DICTIONARY` w `sw.js`, podbij `VERSION` w `sw.js`.
+4. `node tools/ule.mjs`, żeby plansze Ula pasowały do nowych słów.
+
+Service worker trzyma słownik w osobnej pamięci, więc zwykłe aktualizacje strony go nie pobierają.
 
 ## Gra na kilku urządzeniach
 
@@ -121,7 +146,7 @@ Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadny
 Cała strona jest aplikacją PWA: na telefonie i komputerze można ją dodać do ekranu głównego jako „Wieczór Gier” z własną ikoną.
 
 - **Instalacja.** W Chrome, Edge i na Androidzie ekran wyboru gry pokazuje przycisk „Zainstaluj”. Na iPhonie i iPadzie zamiast niego jest wskazówka: Udostępnij, potem „Do ekranu początkowego”.
-- **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (Kryptonim, Statki we dwoje) potrzebują jednak internetu do połączenia urządzeń przez serwer pokojów; bez niego działają na jednym.
+- **Offline.** Przy pierwszej wizycie service worker (`sw.js`) zapisuje na urządzeniu wszystkie gry, czcionkę, a po pierwszym połączeniu urządzeń także bibliotekę PeerJS. Potem każda gra otwiera się bez sieci. Gry dla kilku telefonów (np. Kryptonim, Statki we dwoje, Literówka w kilka osób) potrzebują jednak internetu do połączenia urządzeń przez serwer pokojów; bez niego działają na jednym.
 - **Aktualizacje i ruch.** Strony HTML service worker pobiera najpierw z sieci, a CSS, JS i ikony od razu z pamięci urządzenia, więc stali gracze prawie nie zużywają transferu GitHub Pages. Nowe wersje tych plików trafiają na urządzenia dopiero po zmianie `VERSION`, dlatego **po każdej zmianie CSS albo JS podbij `VERSION` w `sw.js`** (inaczej gracze zostaną przy starych plikach). Nowe pliki dopisz też do `FILES`.
 
 Każda strona, także strona gry, wskazuje ten sam manifest, więc skądkolwiek zainstalujesz, dostajesz całą aplikację ze wszystkimi grami. Dawny `games/sudoku/sw.js` tylko usuwa się z urządzeń, które go zapisały; teraz Sudoku obsługuje wspólny `sw.js`.
