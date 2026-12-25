@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ul – Wieczór Gier</title>
+  <meta name="description" content="Ul: układaj polskie słowa z siedmiu liter. Każde musi mieć literę ze środka. Zbieraj punkty i wspinaj się od larwy do królowej ula, także bez internetu.">
+  <meta name="theme-color" content="#1E36C8">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Wieczór Gier">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/game.css">
+  <link rel="stylesheet" href="../../assets/css/solo.css">
+  <link rel="stylesheet" href="ul.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar-back" href="../../">Wszystkie gry</a>
+    <a class="topbar-title" href="./">Ul</a>
+  </header>
+  <main id="app" class="app">
+    <section class="solo ul">
+      <div class="ul-rank">
+        <p class="ul-rank-name"><span id="rank">Larwa</span> <span class="ul-next" id="next-rank"></span></p>
+        <div class="ul-track" id="track" role="progressbar" aria-label="Droga do królowej ula" aria-valuemin="0" aria-valuemax="100"></div>
+      </div>
+      <p class="ul-msg" id="msg" role="status">Wczytuję słownik…</p>
+      <p class="ul-word" id="word" aria-live="polite"></p>
+      <div class="ul-hive" id="hive"></div>
+      <div class="game-actions ul-actions">
+        <button type="button" class="btn-quiet" id="back">Usuń</button>
+        <button type="button" class="btn" id="enter">Sprawdź</button>
+        <button type="button" class="btn-quiet" id="mix">Mieszaj</button>
+      </div>
+      <section class="ul-found" aria-labelledby="found-title">
+        <h2 class="ul-found-title" id="found-title"></h2>
+        <ul class="ul-words" id="found"></ul>
+        <div id="rest" hidden>
+          <h2 class="ul-found-title">Z popularnych zostały</h2>
+          <ul class="ul-words is-rest" id="missed"></ul>
+        </div>
+      </section>
+      <div class="game-actions">
+        <button type="button" class="btn-quiet" id="reveal">Pokaż resztę słów</button>
+        <button type="button" class="btn-quiet" id="new">Nowy ul</button>
+      </div>
+
+      <section class="rules">
+        <h2>Jak grać</h2>
+        <ol>
+          <li>Układaj słowa z co najmniej czterech liter. W każdym musi być litera ze środka, a każdej litery możesz użyć dowolnie wiele razy.</li>
+          <li>Słowa mogą być odmienione, ale nie ma wśród nich imion, nazw i skrótów.</li>
+          <li>Słowo z czterech liter to 1 punkt, dłuższe tyle punktów, ile ma liter. Za słowo ze wszystkich siedmiu liter naraz jest 7 punktów więcej, a w każdym ulu kryje się co najmniej jedno.</li>
+          <li>Ranga zależy od tego, ile punktów są warte popularne słowa w tym ulu. Rzadkie słowa też się liczą, więc możesz nimi nadrobić.</li>
+          <li>Ul zapisuje się sam: możesz wrócić do niego kiedy chcesz.</li>
+        </ol>
+      </section>
+      <p class="hint">Słowa: <a href="https://sjp.pl/sl/growy/" rel="noopener">słownik do gier SJP.PL</a>, CC BY 4.0. Popularność słów: wordfreq, CC BY-SA 4.0.</p>
+    </section>
+  </main>
+  <script src="../../assets/js/pwa.js" defer></script>
+  <script src="../../assets/js/solo.js" defer></script>
+  <script type="module" src="ul.js"></script>
+</body>
+</html>

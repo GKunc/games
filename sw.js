@@ -2,8 +2,13 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v44";
+const VERSION = "wieczor-gier-v46";
 const EXTERNAL = "wieczor-gier-external";
+
+// Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
+// więc podbicie VERSION nie pobiera go od nowa.
+const DICTIONARY_CACHE = "wieczor-gier-slownik";
+const DICTIONARY = ["assets/slownik/slowa-20261204.bin", "assets/slownik/popularne-20261204.bin"];
 
 const FILES = [
   "./",
@@ -15,12 +20,15 @@ const FILES = [
   "assets/css/base.css",
   "assets/css/game.css",
   "assets/css/home.css",
+  "assets/css/room-game.css",
   "assets/css/solo.css",
   "assets/css/team-rounds.css",
   "assets/js/catalog.js",
   "assets/js/lobby.js",
   "assets/js/home.js",
   "assets/js/pwa.js",
+  "assets/js/room-game.js",
+  "assets/js/slownik.js",
   "assets/js/solo.js",
   "assets/js/sync.js",
   "assets/js/team-rounds.js",
@@ -47,6 +55,13 @@ const FILES = [
   "games/na-czole/na-czole.css",
   "games/na-czole/na-czole.js",
   "games/na-czole/hasla.js",
+
+  "games/para-rira-raj/",
+  "games/para-rira-raj/index.html",
+  "games/para-rira-raj/para-rira-raj.css",
+  "games/para-rira-raj/para-rira-raj.js",
+  "games/para-rira-raj/hasla.js",
+  "games/para-rira-raj/muzyka.js",
 
   "games/rewolwer/",
   "games/rewolwer/index.html",
@@ -245,17 +260,46 @@ const FILES = [
   "games/piatka/index.html",
   "games/piatka/piatka.css",
   "games/piatka/piatka.js",
+
+  "games/literowka/",
+  "games/literowka/index.html",
+  "games/literowka/literowka.css",
+  "games/literowka/literowka.js",
+  "games/literowka/zasady.js",
+  "games/literowka/komputer.js",
+
+  "games/platanina/",
+  "games/platanina/index.html",
+  "games/platanina/platanina.css",
+  "games/platanina/platanina.js",
+  "games/platanina/zasady.js",
+  "games/platanina/siatka.js",
+
+  "games/ul/",
+  "games/ul/index.html",
+  "games/ul/ul.css",
+  "games/ul/ul.js",
+  "games/ul/ule.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
 const EXTERNAL_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];
 
+// Pobiera brakujące pliki słownika i usuwa stare. Gdy się nie uda, reszta strony i tak się zapisze,
+// a słownik dojdzie przy pierwszym otwarciu gry słownej.
+async function saveDictionary() {
+  const cache = await caches.open(DICTIONARY_CACHE);
+  const wanted = DICTIONARY.map((f) => new URL(f, self.registration.scope).href);
+  for (const request of await cache.keys()) if (!wanted.includes(request.url)) await cache.delete(request);
+  await Promise.all(wanted.map(async (url) => (await cache.match(url)) || cache.add(url)));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(VERSION)
-      .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
-      .then(() => self.skipWaiting()),
+    Promise.all([
+      caches.open(VERSION).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))),
+      saveDictionary().catch(() => {}),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
@@ -326,9 +370,9 @@ async function cacheFirstLocal(request) {
   return response;
 }
 
-// Czcionki i biblioteki z CDN mają wersję w adresie, więc nie zmieniają się: najpierw pamięć.
-async function cacheFirst(request) {
-  const cache = await caches.open(EXTERNAL);
+// Czcionki, biblioteki z CDN i słownik mają wersję w adresie, więc nie zmieniają się: najpierw pamięć.
+async function cacheFirst(request, name) {
+  const cache = await caches.open(name);
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
@@ -342,7 +386,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (EXTERNAL_HOSTS.includes(url.hostname)) {
-    event.respondWith(cacheFirst(request));
+    event.respondWith(cacheFirst(request, EXTERNAL));
+    return;
+  }
+  if (DICTIONARY.some((f) => url.href === new URL(f, self.registration.scope).href)) {
+    event.respondWith(cacheFirst(request, DICTIONARY_CACHE));
     return;
   }
   if (url.origin === self.location.origin) {
