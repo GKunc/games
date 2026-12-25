@@ -1,0 +1,263 @@
+/* ---------- Runda ---------- */
+
+.pl {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.pl-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.pl-clock,
+.pl-sum {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.pl-time,
+.pl-points {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-track {
+  height: 0.8rem;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--table-deep);
+}
+
+.pl-fill {
+  height: 100%;
+  background: var(--team-b);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+
+.is-low .pl-fill {
+  background: var(--team-a);
+}
+
+.is-low .pl-time {
+  color: #FFC2A8;
+}
+
+.pl-word {
+  min-height: 2.4rem;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 2.4rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variation-settings: "opsz" 48, "wdth" 88;
+}
+
+.pl-word.is-good { color: #C9F7A8; }
+.pl-word.is-bad { color: #FFC2CF; }
+.pl-word.is-old { color: var(--team-d); }
+
+/* ---------- Siatka ---------- */
+
+.pl-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--table-deep);
+  box-shadow: 5px 5px 0 var(--ink);
+  container-type: inline-size;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+.pl-cell {
+  display: grid;
+  padding: 7%;
+}
+
+.pl-cell span {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  border-radius: 18%;
+  background: var(--ivory);
+  box-shadow: inset 0 -0.12em 0 var(--ivory-edge);
+  color: var(--ink);
+  font-size: calc(52cqi / var(--n));
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pl-cell.is-on span {
+  background: var(--team-d);
+  box-shadow: inset 0 -0.12em 0 #D79E12;
+}
+
+.pl-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pl-line polyline {
+  fill: none;
+  stroke: rgb(18 15 61 / 0.32);
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pl-buttons {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.75rem;
+}
+
+.pl-mine,
+.pl-others,
+.pl-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pl-mine {
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.pl-mine li {
+  padding: 0.1rem 0.6rem 0.15rem;
+  border-radius: 999px;
+  background: rgb(242 244 255 / 0.14);
+  font-weight: 600;
+}
+
+.pl-others {
+  gap: 0.35rem 1.1rem;
+}
+
+/* ---------- Wyniki ---------- */
+
+.pl-columns {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.pl-players {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.pl-results .panel.is-me {
+  border-color: var(--ivory);
+}
+
+.pl-player {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+.pl-total small {
+  font-size: 0.75em;
+  font-weight: 600;
+}
+
+.pl-board {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.pl-board .pl-grid {
+  width: min(100%, 20rem);
+  cursor: default;
+}
+
+.pl-hint {
+  margin: 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.pl-chip {
+  padding: 0.25rem 0.65rem 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgb(242 244 255 / 0.14);
+  color: var(--chalk);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pl-chip small {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.pl-chip.is-shared {
+  background: transparent;
+  border-color: rgb(242 244 255 / 0.25);
+  color: rgb(242 244 255 / 0.75);
+  text-decoration: line-through;
+}
+
+.pl-chip.is-on {
+  background: var(--team-d);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+@media (min-width: 52rem) {
+  .pl-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 1.5rem;
+  }
+
+  .pl.is-screen {
+    max-width: min(44rem, calc(100dvh - 15rem));
+  }
+
+  .is-screen .pl-others {
+    justify-content: center;
+    font-size: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-fill {
+    transition: none;
+  }
+}

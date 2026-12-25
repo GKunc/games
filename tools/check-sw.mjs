@@ -1,12 +1,16 @@
-// Sprawdza, czy lista FILES w sw.js zgadza się z plikami strony.
+// Sprawdza, czy listy FILES i DICTIONARY w sw.js zgadzają się z plikami strony.
 // Uruchom z katalogu głównego: node tools/check-sw.mjs
 
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const source = readFileSync("sw.js", "utf8");
-const list = source.slice(source.indexOf("const FILES = ["), source.indexOf("];", source.indexOf("const FILES = [")));
-const listed = new Set([...list.matchAll(/"([^"]+)"/g)].map((m) => m[1]));
+const listed = new Set(
+  ["const FILES = [", "const DICTIONARY = ["].flatMap((start) => {
+    const from = source.indexOf(start);
+    return [...source.slice(from, source.indexOf("];", from)).matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  }),
+);
 
 // Pliki, które nie muszą być zapisane offline (server/ to kod serwera pokojów, nie część strony).
 const skip = (path) =>

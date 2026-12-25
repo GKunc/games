@@ -1,0 +1,337 @@
+/* Wspólny wygląd gier na room-game.js: tryby na ekranie startowym, dołączanie, poczekalnia, wyniki. */
+
+/* ---------- Ekran startowy ---------- */
+
+.modes {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+
+.mode {
+  padding: 1.25rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.mode-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variation-settings: "opsz" 48;
+}
+
+.mode-text {
+  margin: 0 0 1rem;
+  color: rgb(242 244 255 / 0.88);
+}
+
+.mode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.mode .room-create {
+  margin-top: 1.5rem;
+  padding: 1.25rem 0 0;
+  border-width: 2px 0 0;
+  border-style: dashed;
+  border-radius: 0;
+}
+
+.mode .join-code {
+  margin-top: 1.5rem;
+}
+
+.mode .lobby {
+  margin-bottom: 0;
+}
+
+.source {
+  margin: 1.5rem 0 0;
+  font-size: 0.9rem;
+  color: rgb(242 244 255 / 0.75);
+}
+
+.source a {
+  color: inherit;
+}
+
+.next-bar {
+  justify-content: center;
+}
+
+/* ---------- Dołączanie ---------- */
+
+.join {
+  max-width: 42rem;
+  padding-top: clamp(0.5rem, 3vw, 2rem);
+}
+
+.join-title {
+  margin: 0.5rem 0 1.5rem;
+  font-size: clamp(2.2rem, 7vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+#player-name {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+
+.join-who {
+  margin: 0;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.join-screen {
+  margin: 2.5rem 0 1rem;
+  padding-top: 1.5rem;
+  border-top: 2px dashed rgb(242 244 255 / 0.3);
+}
+
+.join-screen p {
+  margin: 0 0 0.75rem;
+}
+
+.rules-note {
+  margin: 1rem 0 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.share-me {
+  margin: 0.6rem 0 0;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.45em 0.1em;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.muted {
+  color: rgb(242 244 255 / 0.65);
+}
+
+/* ---------- Poczekalnia ---------- */
+
+.waiting-title {
+  margin: 0.5rem 0 1.25rem;
+  font-size: clamp(2.2rem, 7vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.waiting-grid {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr);
+  gap: 1rem;
+}
+
+.panel {
+  padding: 1.1rem 1.25rem;
+  border: 2px solid rgb(242 244 255 / 0.25);
+  border-radius: 14px;
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+}
+
+.panel-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.panel-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.player-list {
+  margin: 0;
+  padding: 0 0 0 1.4rem;
+}
+
+.player-list li {
+  padding: 0.2rem 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.wins {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.setting {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill {
+  position: relative;
+  cursor: pointer;
+}
+
+.pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pill span {
+  display: inline-block;
+  padding: 0.4rem 0.95rem;
+  border: 2px solid rgb(242 244 255 / 0.4);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.pill small {
+  font-size: 0.8em;
+  font-weight: 500;
+}
+
+.pill input:checked + span {
+  border-color: var(--ink);
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.pill input:focus-visible + span {
+  outline: 3px solid var(--ivory);
+  outline-offset: 3px;
+}
+
+.toggle {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.45rem 0;
+  cursor: pointer;
+}
+
+.toggle input {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--team-d);
+}
+
+.start-bar,
+.next-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin: 1.5rem 0 0;
+}
+
+.start-note {
+  margin: 0;
+  color: rgb(242 244 255 / 0.8);
+}
+
+.btn-small {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.removal {
+  flex-basis: 100%;
+}
+
+.removal summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.removal .share-text {
+  margin: 0.5rem 0 0.75rem;
+}
+
+/* ---------- Koniec gry ---------- */
+
+.end-title {
+  margin: 1rem 0 0.5rem;
+  font-size: clamp(2.6rem, 11vw, 4.5rem);
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: anywhere;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.end-lede {
+  margin: 0 0 1rem;
+}
+
+.standings {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.standings li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  background: rgb(242 244 255 / 0.08);
+  font-weight: 600;
+}
+
+.standings li.is-me {
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+.st-place {
+  font-weight: 800;
+}
+
+.st-name {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 44rem) {
+  .waiting-grid {
+    grid-template-columns: 1fr;
+  }
+}
