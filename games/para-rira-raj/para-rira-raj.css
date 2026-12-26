@@ -26,7 +26,7 @@
   font-variation-settings: "opsz" 96, "wdth" 80;
 }
 
-/* Najdłuższe łamańce (jedno słowo na całą szerokość karty). */
+/* Łamańce ze słowem na całą szerokość karty. */
 .lips-phrase.is-long {
   font-size: clamp(0.95rem, 4.2vw, 1.7rem);
 }
