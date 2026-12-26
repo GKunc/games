@@ -5,12 +5,10 @@ import { MUSIC } from "./muzyka.js";
 const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const total = CATEGORIES.reduce((sum, c) => sum + c.words.length, 0);
 
-const LONG_WORD = 17; // dłuższe słowo nie mieści się na wąskim telefonie w pełnym rozmiarze
+const LONG_WORD = 15; // dłuższe słowo nie mieści się na wąskim telefonie w pełnym rozmiarze
 
-function wordCount(phrase) {
-  const n = phrase.split(" ").length;
-  return n === 1 ? "1 słowo" : `${n} ${n < 5 ? "słowa" : "słów"}`;
-}
+// Każde hasło ma co najmniej pięć słów, więc zawsze pasuje forma „słów”.
+const wordCount = (phrase) => `${phrase.split(" ").length} słów`;
 
 startTeamRounds({
   gameId: "para-rira-raj",
@@ -23,7 +21,7 @@ startTeamRounds({
     "Zgadujący mówi na głos, co odczytał z ust. Gdy powtórzy całe hasło, mówiący naciska „Zgadnięte” i od razu dostaje następne. Trudne hasło można pominąć.",
     "Każde zgadnięte hasło to punkt. Czy drobna pomyłka w końcówce się liczy, decyduje druga drużyna.",
   ],
-  note: `W grze jest ${total} haseł w ${CATEGORIES.length} kategoriach. Nie macie słuchawek do tego telefonu? Wybierzcie muzykę „Własna” i puśćcie zgadującemu dowolną piosenkę z innego.`,
+  note: `Haseł jest ${total}, w ${CATEGORIES.length} kategoriach. Nie macie słuchawek do tego telefonu? Wybierzcie muzykę „Własna” i puśćcie zgadującemu dowolną piosenkę z innego.`,
   music: MUSIC,
   categories: CATEGORIES.map((c) => ({ id: c.id, name: c.name })),
   buildDeck: (categoryIds) =>

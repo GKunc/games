@@ -154,6 +154,12 @@ export function startTeamRounds(config) {
     return id;
   }
 
+  // Po aktualizacji strony hasła z przerwanej tury może już nie być w talii. Wtedy tura dostaje nowe.
+  if (state?.phase === "turn" && !cardById(state.turn.card)) {
+    state.turn.card = drawCard();
+    save();
+  }
+
   function timeLeft() {
     const turn = state.turn;
     if (!turn) return 0;
