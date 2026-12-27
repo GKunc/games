@@ -3,6 +3,7 @@ import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/
 import * as S from "./silnik.js";
 import { emptyRoom, reduce } from "./pokoj.js";
 import { createTerrain, createEffects, addEffect, stepEffects, draw, TEAM_COLOR } from "./rysowanie.js";
+import { iconSvg } from "./ikony.js";
 import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
 
 // ---------- Pomocnicze ----------
@@ -355,7 +356,7 @@ function loadTurn(view, snapshot, turnNo, match) {
   const same = view.turn && view.match === match && view.turn.s.craters.length === snapshot.craters.length
     && view.turn.s.craters.every((c, i) => c.join() === snapshot.craters[i].join());
   view.turn = S.createTurn(snapshot, same ? view.turn.mask : undefined);
-  if (!same) view.terrain = createTerrain(view.turn.mask);
+  if (!same) view.terrain = createTerrain(view.turn.mask, snapshot.seed);
   view.match = match;
   view.turnNo = turnNo;
   view.events = [];
@@ -675,7 +676,7 @@ function toggleWeapons(view) {
   panel.innerHTML = `
     <div class="weapon-list">${S.WEAPONS.map((w) => {
       const left = S.ammoLeft(turn, w.id);
-      return `<button type="button" class="weapon" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${w.name}<small>${left < 0 ? "∞" : left}</small></button>`;
+      return `<button type="button" class="weapon" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${iconSvg(w.id)}${w.name}<small>${left < 0 ? "∞" : left}</small></button>`;
     }).join("")}</div>
     <div class="fuses">Lont:${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="weapon" data-fuse="${n}" aria-pressed="${n === turn.fuse}">${n} s</button>`).join("")}</div>`;
   panel.hidden = false;
@@ -710,7 +711,9 @@ function updateHud(view, now) {
 
   const weapon = S.WEAPONS.find((w) => w.id === turn.weapon);
   const left = S.ammoLeft(turn, weapon.id);
-  setText(root.querySelector('[data-tool="weapons"]'), `${weapon.name}${left < 0 ? "" : ` (${left})`}${weapon.fuse ? ` · ${turn.fuse} s` : ""} ▾`);
+  const current = root.querySelector('[data-tool="weapons"]');
+  const currentHtml = `${iconSvg(weapon.id)}<span>${weapon.name}${left < 0 ? "" : ` (${left})`}${weapon.fuse ? ` · ${turn.fuse} s` : ""} ▾</span>`;
+  if (current.dataset.html !== currentHtml) current.innerHTML = current.dataset.html = currentHtml;
   root.querySelector(".pad").classList.toggle("is-off", !playing);
   if (!playing || turn.phase !== "aim") root.querySelector(".weapons").hidden = true;
 
