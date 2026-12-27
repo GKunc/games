@@ -1,0 +1,93 @@
+// Krótkie dźwięki robione w Web Audio, bez plików.
+
+const MUTE_KEY = "bitwa:cisza";
+let context = null;
+let noiseBuffer = null;
+let muted = false;
+try {
+  muted = localStorage.getItem(MUTE_KEY) === "1";
+} catch {
+  // Bez zapisu dźwięk jest włączony.
+}
+
+export const isMuted = () => muted;
+
+export function toggleMuted() {
+  muted = !muted;
+  try {
+    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
+  } catch {
+    // Ustawienie zostanie do zamknięcia karty.
+  }
+  return muted;
+}
+
+// Przeglądarka pozwala grać dopiero po dotknięciu ekranu.
+export function unlockSound() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  context ??= new Audio();
+  if (context.state === "suspended") context.resume();
+}
+
+function tone(from, to, seconds, type = "square", volume = 0.08, delay = 0) {
+  const at = context.currentTime + delay;
+  const osc = context.createOscillator();
+  const gain = context.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, at);
+  osc.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  gain.gain.setValueAtTime(volume, at);
+  gain.gain.exponentialRampToValueAtTime(0.001, at + seconds);
+  osc.connect(gain).connect(context.destination);
+  osc.start(at);
+  osc.stop(at + seconds);
+}
+
+function noise(seconds, cutoff, volume) {
+  if (!noiseBuffer) {
+    noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const at = context.currentTime;
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  source.buffer = noiseBuffer;
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(cutoff, at);
+  filter.frequency.exponentialRampToValueAtTime(80, at + seconds);
+  gain.gain.setValueAtTime(volume, at);
+  gain.gain.exponentialRampToValueAtTime(0.001, at + seconds);
+  source.connect(filter).connect(gain).connect(context.destination);
+  source.start(at);
+  source.stop(at + seconds);
+}
+
+const SOUNDS = {
+  boom: (r = 36) => noise(0.25 + r / 120, 1400, Math.min(0.5, r / 90)),
+  shot: () => noise(0.12, 3000, 0.2),
+  punch: () => tone(180, 60, 0.15, "sawtooth", 0.15),
+  jump: () => tone(260, 520, 0.12, "sine"),
+  splash: () => noise(0.35, 5000, 0.14),
+  tick: () => tone(900, 700, 0.04, "square", 0.04),
+  pickup: () => {
+    tone(520, 520, 0.08);
+    tone(780, 780, 0.12, "square", 0.08, 0.08);
+  },
+  teleport: () => tone(200, 1400, 0.35, "sine", 0.1),
+  plane: () => tone(90, 70, 1.6, "sawtooth", 0.06),
+  torch: () => noise(1.6, 900, 0.12),
+  rope: () => tone(700, 300, 0.1, "triangle", 0.1),
+  miss: () => tone(200, 140, 0.18, "square", 0.06),
+  turn: () => {
+    tone(440, 440, 0.1, "triangle", 0.12);
+    tone(660, 660, 0.18, "triangle", 0.12, 0.12);
+  },
+};
+
+export function play(name, arg) {
+  if (muted || !context || context.state !== "running") return;
+  SOUNDS[name]?.(arg);
+}
