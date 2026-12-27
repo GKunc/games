@@ -1,0 +1,877 @@
+import { createSharedState, describeStatus } from "../../assets/js/sync.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import * as S from "./silnik.js";
+import { emptyRoom, reduce } from "./pokoj.js";
+import { createTerrain, createEffects, addEffect, stepEffects, draw, TEAM_COLOR } from "./rysowanie.js";
+import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
+
+// ---------- Pomocnicze ----------
+
+const app = document.getElementById("app");
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const NAME_KEY = "wieczor-gier:imie";
+const LOCAL_KEY = "bitwa:jeden-telefon";
+const TEAM_NAME = { a: "Pomarańczowi", b: "Zieloni" };
+const SEND_EVERY = 600;       // jak często wysyłamy nowe sterowanie
+const PING_EVERY = 1000;      // jak często dajemy znać, że tura trwa, gdy nic nie klikamy
+const SKIP_AFTER = 40000;     // po takim czasie bez wieści można pominąć turę przeciwnika
+
+const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
+const randomCode = () => [...randomBytes(4)].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+const randomId = () => [...randomBytes(8)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const randomSeed = () => crypto.getRandomValues(new Int32Array(1))[0];
+
+function normalizeCode(raw) {
+  const code = (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return code.length === 4 && [...code].every((c) => CODE_ALPHABET.includes(c)) ? code : null;
+}
+
+function readJson(storage, key) {
+  try {
+    return JSON.parse(storage.getItem(key));
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(storage, key, value) {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Bez zapisu gra działa dalej.
+  }
+}
+
+// ---------- Rozgrywka na tym urządzeniu ----------
+// game: { mode: "local" | "online", code, me, room, view }
+// view: symulacja bieżącej tury i kamera (null, póki nie ma dwóch graczy)
+
+let game = null;
+let syncStatus = { role: "connecting", devices: 1 };
+
+function closeGame() {
+  game?.room?.leave();
+  game = null;
+}
+
+// Jeden telefon: te same zasady pokoju, a ruch zawsze należy do drużyny, która ma turę.
+function openLocal(fresh) {
+  closeGame();
+  const current = { mode: "local", code: null, me: null, view: null };
+  game = current;
+  let state = fresh ? null : readJson(localStorage, LOCAL_KEY);
+  if (!state?.snapshot || state.snapshot.winner) {
+    state = reduce(emptyRoom(), { t: "join", player: { id: "a", name: TEAM_NAME.a } });
+    state = reduce(state, { t: "join", player: { id: "b", name: TEAM_NAME.b }, seed: randomSeed() });
+  }
+  current.room = {
+    get state() {
+      return state;
+    },
+    dispatch(action) {
+      const next = reduce(state, action);
+      if (next === state) return;
+      state = next;
+      writeJson(localStorage, LOCAL_KEY, state);
+      if (game === current) update();
+    },
+    leave() {},
+  };
+  writeJson(localStorage, LOCAL_KEY, state);
+}
+
+function openOnline(code) {
+  if (game?.mode === "online" && game.code === code) return;
+  closeGame();
+  const meKey = `bitwa-ja:${code}`;
+  const stateKey = `bitwa:${code}`;
+  const current = { mode: "online", code, me: readJson(sessionStorage, meKey) ?? readJson(localStorage, meKey), view: null };
+  game = current;
+  syncStatus = { role: "connecting", devices: 1 };
+  const saved = readJson(localStorage, stateKey);
+  current.room = createSharedState({
+    roomId: `bitwa-${code}`,
+    initial: saved?.players ? saved : emptyRoom(),
+    reduce,
+    onChange: (state) => {
+      if (game !== current || !current.room) return;
+      if (state.snapshot) writeJson(localStorage, stateKey, state);
+      ensureJoined();
+      update();
+    },
+    onStatus: (status) => {
+      if (game !== current) return;
+      syncStatus = status;
+      if (!current.room) return;
+      ensureJoined();
+      update();
+    },
+  });
+}
+
+function saveMe(code, me) {
+  writeJson(sessionStorage, `bitwa-ja:${code}`, me);
+  writeJson(localStorage, `bitwa-ja:${code}`, me);
+}
+
+function ensureJoined() {
+  if (game?.mode !== "online" || !game.room || !game.me || syncStatus.role === "connecting" || syncStatus.role === "locked") return;
+  const listed = game.room.state.players[game.me.id];
+  if (listed && listed.name === game.me.name) return;
+  game.room.dispatch({ t: "join", player: game.me, seed: randomSeed() });
+}
+
+const mySeat = () => (game.mode === "local" ? game.room.state.snapshot?.team : game.room.state.players[game.me?.id]?.seat) ?? null;
+const myId = () => (game.mode === "local" ? game.room.state.snapshot.team : game.me.id);
+
+function nameOf(seat) {
+  if (game.mode === "local") return TEAM_NAME[seat];
+  return Object.values(game.room.state.players).find((p) => p.seat === seat)?.name ?? TEAM_NAME[seat];
+}
+
+// ---------- Ekran startowy ----------
+
+function renderStart() {
+  document.title = "Bitwa – Wieczór Gier";
+  const local = readJson(localStorage, LOCAL_KEY);
+  const inProgress = local?.snapshot && !local.snapshot.winner && local.snapshot.turnNo > 0;
+
+  app.innerHTML = `
+    <section class="start">
+      <h1 class="start-title">Bitwa</h1>
+      <p class="start-lede">Dwie drużyny żuków, jedna wyspa i coraz więcej dziur. Na zmianę ruszacie się, celujecie i strzelacie, aż zostanie jedna drużyna.</p>
+
+      <section class="mode" aria-labelledby="mode-duo">
+        <h2 id="mode-duo" class="mode-title">Na dwóch telefonach</h2>
+        <p class="mode-text">Jedna osoba zakłada pokój, druga wybiera go z listy. Najwygodniej grać z telefonem poziomo.</p>
+        <div class="lobby-slot"></div>
+        <form class="join-code" novalidate>
+          <label class="field-label" for="join-code">Masz kod gry?</label>
+          <div class="join-row">
+            <input class="text-input code-input" id="join-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="np. K7Q2">
+            <button type="submit" class="btn-quiet">Dołącz</button>
+          </div>
+          <p class="form-error" id="join-error" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="mode" aria-labelledby="mode-one">
+        <h2 id="mode-one" class="mode-title">Na jednym urządzeniu</h2>
+        <p class="mode-text">Podajecie sobie telefon albo siedzicie przy jednym komputerze.</p>
+        <div class="mode-actions">
+          <a class="btn btn-big" href="#razem">${inProgress ? "Wróć do bitwy" : "Graj we dwoje"}</a>
+          ${inProgress ? '<a class="btn-quiet" href="#razem-nowa">Nowa gra</a>' : ""}
+        </div>
+      </section>
+
+      <section class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title">Jak grać</h2>
+        <ol>
+          <li>Każda drużyna ma cztery żuki po 100 punktów życia. W turze steruje się jednym, po kolei.</li>
+          <li>Masz ${S.TURN_SECONDS} sekund: chodź, skacz, wybierz broń, wyceluj i strzel. Po strzale zostają ${S.RETREAT_SECONDS} sekundy na ucieczkę.</li>
+          <li>Wybuchy niszczą teren i odrzucają. Upadek z wysoka boli, a woda kończy grę żuka od razu. Jeśli oberwiesz we własnej turze, tracisz resztę ruchu.</li>
+          <li>Zbieraj skrzynki: leczą albo dokładają broń. Po ${S.SUDDEN_DEATH_TURN} turach woda zaczyna się podnosić.</li>
+          <li>Sterowanie: przyciski na ekranie albo klawiatura (strzałki, Enter skok, Backspace salto, spacja ogień, Q broń, 1–5 czas lontu). Dotknij mapy, żeby wycelować, przeciągnij, żeby się rozejrzeć.</li>
+        </ol>
+      </section>
+    </section>`;
+
+  mountLobby(app.querySelector(".lobby-slot"), { game: "bitwa", newCode: randomCode, capacity: 2 });
+  const form = app.querySelector(".join-code");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const code = normalizeCode(form.code.value);
+    if (!code) {
+      app.querySelector("#join-error").textContent = "Kod ma 4 znaki, na przykład K7Q2.";
+      form.code.focus();
+      return;
+    }
+    location.hash = `gra=${code}`;
+  });
+}
+
+// ---------- Dołączanie i poczekalnia ----------
+
+const statusMarkup = () =>
+  `<p class="sync-status" data-role="${syncStatus.role}"><span class="sync-dot" aria-hidden="true"></span><span class="sync-text">${describeStatus(syncStatus)}</span></p>`;
+
+let screenKey = "";
+
+// Ekrany przed bitwą przerysowujemy tylko, gdy coś się zmieniło, żeby nie kasować wpisywanego imienia.
+function show(key, html, bind) {
+  document.body.classList.remove("is-playing");
+  if (key !== screenKey) {
+    screenKey = key;
+    app.innerHTML = html;
+    bind?.();
+  }
+  const status = app.querySelector(".sync-status");
+  if (status) {
+    status.dataset.role = syncStatus.role;
+    status.querySelector(".sync-text").textContent = describeStatus(syncStatus);
+  }
+}
+
+function renderJoin() {
+  const others = Object.values(game.room.state.players);
+  document.title = `Dołącz do gry ${game.code} – Bitwa`;
+  show(
+    `join:${game.code}:${others.map((p) => p.name).join()}`,
+    `<section class="join">
+      <p class="share-code">Gra <span class="code">${game.code}</span></p>
+      <h1 class="join-title">Dołącz do bitwy</h1>
+      <p class="intro-line">${others.length ? `Czeka na ciebie: <strong>${escape(others[0].name)}</strong>.` : "Jesteś pierwszy. Po dołączeniu podaj kod drugiej osobie."}</p>
+      <form class="join-form" novalidate>
+        <label class="field-label" for="player-name">Twoje imię</label>
+        <div class="join-row">
+          <input class="text-input" id="player-name" name="name" maxlength="20" autocomplete="nickname" value="${escape(readJson(localStorage, NAME_KEY) ?? "")}" placeholder="np. Ania">
+          <button type="submit" class="btn">Dołącz</button>
+        </div>
+        <p class="form-error" id="join-form-error" role="alert"></p>
+      </form>
+      ${statusMarkup()}
+    </section>`,
+    () => {
+      app.querySelector(".join-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = event.currentTarget.name.value.trim();
+        if (!name) {
+          app.querySelector("#join-form-error").textContent = "Wpisz imię, żeby przeciwnik wiedział, z kim gra.";
+          return;
+        }
+        unlockSound();
+        writeJson(localStorage, NAME_KEY, name);
+        game.me = { id: randomId(), name };
+        saveMe(game.code, game.me);
+        ensureJoined();
+        update();
+      });
+    },
+  );
+}
+
+function renderLobbyWait() {
+  show(
+    `wait:${game.code}`,
+    `<section class="join">
+      <h1 class="join-title">Czekamy na przeciwnika</h1>
+      <aside class="share">
+        <div>
+          <p class="share-code">Kod gry <span class="code">${game.code}</span></p>
+          <p class="share-text">Druga osoba otwiera Bitwę na swoim telefonie i wybiera pokój z listy albo wpisuje kod.</p>
+          ${statusMarkup()}
+        </div>
+        <div class="share-actions"><button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button></div>
+        <p class="share-feedback" role="status" aria-live="polite"></p>
+      </aside>
+    </section>`,
+    () => {
+      app.querySelector('[data-action="copy"]').addEventListener("click", async () => {
+        const url = `${location.origin}${location.pathname}#gra=${game.code}`;
+        const feedback = app.querySelector(".share-feedback");
+        try {
+          await navigator.clipboard.writeText(url);
+          feedback.textContent = "Skopiowano link do gry.";
+        } catch {
+          feedback.textContent = `Skopiuj ten link ręcznie: ${url}`;
+        }
+      });
+    },
+  );
+}
+
+// ---------- Ekran bitwy ----------
+
+const ARENA = `
+  <section class="arena">
+    <canvas aria-label="Pole bitwy"></canvas>
+    <div class="hud">
+      <div class="hud-team" data-team="a"></div>
+      <div class="hud-middle"><span class="hud-time"></span><span class="hud-wind"></span></div>
+      <div class="hud-team" data-team="b"></div>
+    </div>
+    <p class="hud-message" role="status"></p>
+    <div class="tools">
+      <a class="round" href="#" aria-label="Wyjdź z bitwy">✕</a>
+      <button type="button" class="round" data-tool="sound"></button>
+      <button type="button" class="round" data-tool="zoom" aria-label="Cała mapa albo z bliska">⤢</button>
+    </div>
+    <div class="pad">
+      <div class="pad-group pad-move">
+        <button type="button" class="key is-arrow" data-key="aimUp" aria-label="Celuj wyżej">▲</button>
+        <button type="button" class="key is-arrow" data-key="aimDown" aria-label="Celuj niżej">▼</button>
+        <button type="button" class="key is-arrow" data-key="left" aria-label="W lewo">◀</button>
+        <button type="button" class="key is-arrow" data-key="right" aria-label="W prawo">▶</button>
+      </div>
+      <div class="pad-group pad-act">
+        <button type="button" class="key key-weapon" data-tool="weapons"></button>
+        <button type="button" class="key" data-key="jump">Skok</button>
+        <button type="button" class="key key-fire" data-key="fire">Ognia</button>
+        <button type="button" class="key" data-key="flip">Salto</button>
+      </div>
+    </div>
+    <div class="weapons" hidden></div>
+    <div class="overlay" hidden></div>
+  </section>`;
+
+function createView() {
+  app.innerHTML = ARENA;
+  screenKey = "arena";
+  document.body.classList.add("is-playing");
+  const root = app.querySelector(".arena");
+  const view = {
+    root,
+    canvas: root.querySelector("canvas"),
+    match: -1,
+    turnNo: -1,
+    turn: null,
+    terrain: null,
+    effects: createEffects(),
+    camera: { x: S.W / 2, y: S.H / 2, scale: 1, zoom: null, free: 0, overview: false },
+    events: [],       // moje sterowanie w tej turze (gdy gram)
+    applied: 0,       // ile z nich (albo cudzych) już weszło do symulacji
+    started: false,
+    sentAt: 0,
+    sentTick: -1,
+    ended: false,
+    heardAt: performance.now(),
+    heard: "",
+    overlay: "",
+  };
+  bindArena(view);
+  return view;
+}
+
+// Czy ten telefon prowadzi bieżącą turę.
+function iPlay(view) {
+  const state = game.room.state;
+  return !state.snapshot.winner && view.turnNo === state.live.turnNo && mySeat() === state.snapshot.team;
+}
+
+// Ustawia symulację na początek tury `turnNo` ze stanu `snapshot`.
+function loadTurn(view, snapshot, turnNo, match) {
+  // Teren po poprzedniej turze jest już właściwy, więc nie budujemy go od nowa.
+  const same = view.turn && view.match === match && view.turn.s.craters.length === snapshot.craters.length
+    && view.turn.s.craters.every((c, i) => c.join() === snapshot.craters[i].join());
+  view.turn = S.createTurn(snapshot, same ? view.turn.mask : undefined);
+  if (!same) view.terrain = createTerrain(view.turn.mask);
+  view.match = match;
+  view.turnNo = turnNo;
+  view.events = [];
+  view.applied = 0;
+  view.started = false;
+  view.ended = false;
+  view.sentAt = 0;
+  view.sentTick = -1;
+  view.heardAt = performance.now();
+  view.camera.free = 0;
+  view.root.querySelector(".weapons").hidden = true;
+}
+
+// Po zmianie stanu pokoju: nowa gra, dołączenie w trakcie albo przeskok o więcej niż jedną turę.
+function syncView(view) {
+  const { snapshot, live, last, match } = game.room.state;
+  const behindOne = view.match === match && view.turnNo === live.turnNo - 1 && last?.turnNo === view.turnNo;
+  if (view.match !== match || (view.turnNo !== live.turnNo && !behindOne)) {
+    if (view.match !== match) view.turn = null;
+    loadTurn(view, snapshot, live.turnNo, match);
+  }
+  // Wróciłem w środku swojej tury (odświeżona strona): odtwarzam to, co już zrobiłem.
+  if (game.mode === "online" && view.turnNo === live.turnNo && !view.started && live.upTo > view.turn.tick && mySeat() === snapshot.team) {
+    view.events = [...live.events];
+    while (view.turn.tick < live.upTo && !view.turn.done) advanceTurn(view, view.events, false);
+    view.started = true;
+  }
+  const heard = `${live.turnNo}:${live.upTo}:${live.events.length}`;
+  if (heard !== view.heard) {
+    view.heard = heard;
+    view.heardAt = performance.now();
+  }
+}
+
+// Jeden krok symulacji: najpierw sterowanie przypisane do tego kroku.
+function advanceTurn(view, events, loud = true) {
+  const turn = view.turn;
+  while (view.applied < events.length && events[view.applied][0] <= turn.tick) {
+    const [, ...command] = events[view.applied++];
+    S.input(turn, command);
+  }
+  S.step(turn);
+  for (const fx of turn.fx) {
+    if (fx.type === "boom") view.terrain.update([fx.x, fx.y, fx.r]);
+    if (!loud) continue;
+    if (fx.type === "sound") play(fx.name, fx.r);
+    else addEffect(view.effects, fx);
+  }
+  turn.fx.length = 0;
+  if (turn.torch && turn.tick % 4 === 0) view.terrain.update([turn.s.bugs[turn.s.activeId].x, turn.s.bugs[turn.s.activeId].y, 30]);
+}
+
+// Moje kliknięcie w mojej turze: zapisuję z numerem kroku, symulacja weźmie je przy następnym.
+function command(...parts) {
+  const view = game?.view;
+  if (!view || !iPlay(view) || view.turn.done) return;
+  view.started = true;
+  view.events.push([view.turn.tick, ...parts]);
+}
+
+function flush(view, now) {
+  if (!view.started || view.ended || game.mode === "local") return;
+  const live = game.room.state.live;
+  const pending = view.events.length > live.events.length;
+  if (view.turn.tick === view.sentTick || now - view.sentAt < (pending ? SEND_EVERY : PING_EVERY)) return;
+  view.sentAt = now;
+  view.sentTick = view.turn.tick;
+  game.room.dispatch({
+    t: "input",
+    by: myId(),
+    turnNo: view.turnNo,
+    from: live.events.length,
+    events: view.events.slice(live.events.length),
+    upTo: view.turn.tick,
+  });
+}
+
+function finishTurn(view, now) {
+  // Powtarzamy, dopóki pokój nie potwierdzi (np. po zerwanym połączeniu).
+  if (view.ended && now - view.sentAt < 3000) return;
+  view.ended = true;
+  view.sentAt = now;
+  const snapshot = S.nextSnapshot(view.turn);
+  const action = { t: "end", by: myId(), turnNo: view.turnNo, snapshot, events: view.events, upTo: view.turn.tick };
+  if (game.mode === "local") {
+    game.room.dispatch(action);
+    loadTurn(view, snapshot, view.turnNo + 1, view.match);
+    if (!snapshot.winner) play("turn");
+  } else {
+    game.room.dispatch(action);
+  }
+}
+
+// Ile kroków symulacji zrobić w tej klatce.
+function simulate(view, steps, now) {
+  const state = game.room.state;
+  if (view.turnNo === state.live.turnNo) {
+    if (state.snapshot.winner) return;
+    if (mySeat() === state.snapshot.team) {
+      // Gram. Czas rusza dopiero po pierwszym dotknięciu, żeby nikt nie tracił tury z uśpionym telefonem.
+      if (!view.started) return;
+      for (let i = 0; i < steps && !view.turn.done; i++) advanceTurn(view, view.events);
+      if (view.turn.done) finishTurn(view, now);
+      else flush(view, now);
+    } else {
+      replay(view, state.live, steps);
+    }
+  } else if (state.last?.turnNo === view.turnNo) {
+    // Przeciwnik skończył turę: dooglądamy ją i przechodzimy do następnej.
+    replay(view, state.last, steps);
+    if (view.turn.done || view.turn.tick >= state.last.upTo) {
+      loadTurn(view, state.snapshot, state.live.turnNo, state.match);
+      if (!state.snapshot.winner && mySeat() === state.snapshot.team) play("turn");
+    }
+  }
+}
+
+function replay(view, log, steps) {
+  // Mała zwłoka względem nadającego wygładza obraz; gdy jesteśmy daleko w tyle, przyspieszamy.
+  const behind = log.upTo - view.turn.tick;
+  const count = behind > 120 ? steps * 3 : steps;
+  for (let i = 0; i < count && view.turn.tick < log.upTo && !view.turn.done; i++) advanceTurn(view, log.events);
+}
+
+// ---------- Kamera ----------
+
+function moveCamera(view) {
+  const { camera, canvas, turn } = view;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const fit = Math.min(width / S.W, height / S.H);
+  const close = Math.min(1.8, Math.max(fit, Math.min(width / 620, height / 340)));
+  const scale = camera.overview ? fit : (camera.zoom ?? close);
+  camera.scale += (scale - camera.scale) * 0.15;
+
+  let target;
+  const flying = turn.projectiles[turn.projectiles.length - 1];
+  if (camera.overview) target = { x: S.W / 2, y: S.H / 2 };
+  else if (flying) target = flying;
+  else if (turn.plane) target = { x: turn.plane.goal, y: 300 };
+  else if (camera.free > 0) camera.free -= 1;
+  else if (turn.phase === "settle") target = turn.s.bugs.find((b) => !b.dead && b.moving);
+  else target = turn.s.bugs[turn.s.activeId];
+  if (flying || turn.plane) camera.free = 0;
+  if (target) {
+    camera.x += (target.x - camera.x) * 0.1;
+    camera.y += (target.y - camera.y) * 0.1;
+  }
+  // Nie odjeżdżamy za mapę.
+  const halfW = width / 2 / camera.scale;
+  const halfH = height / 2 / camera.scale;
+  const limit = (v, half, size) => (half * 2 >= size + 200 ? size / 2 : Math.max(half - 100, Math.min(size - half + 100, v)));
+  camera.x = limit(camera.x, halfW, S.W);
+  camera.y = limit(camera.y, halfH, S.H);
+}
+
+function toWorld(view, clientX, clientY) {
+  const rect = view.canvas.getBoundingClientRect();
+  return [
+    (clientX - rect.left - rect.width / 2) / view.camera.scale + view.camera.x,
+    (clientY - rect.top - rect.height / 2) / view.camera.scale + view.camera.y,
+  ];
+}
+
+// Dotknięcie mapy: cel dla nalotu i teleportu, a dla pozostałych broni kierunek strzału.
+function tapMap(view, clientX, clientY) {
+  if (!iPlay(view)) return;
+  const [x, y] = toWorld(view, clientX, clientY);
+  const weapon = S.WEAPONS.find((w) => w.id === view.turn.weapon);
+  if (weapon.target) return command("target", Math.round(x), Math.round(y));
+  if (view.turn.rope) return;
+  const bug = view.turn.s.bugs[view.turn.s.activeId];
+  const dx = x - bug.x;
+  const angle = (Math.atan2(bug.y - y, Math.abs(dx)) * 180) / Math.PI;
+  command("aim", Math.round(angle), dx < 0 ? -1 : 1);
+}
+
+// ---------- Sterowanie ----------
+
+const held = new Set();
+
+function press(key) {
+  if (held.has(key)) return;
+  held.add(key);
+  unlockSound();
+  command("down", key);
+}
+
+function release(key) {
+  if (!held.delete(key)) return;
+  command("up", key);
+}
+
+const releaseAll = () => [...held].forEach(release);
+
+function bindArena(view) {
+  const root = view.root;
+
+  for (const button of root.querySelectorAll("[data-key]")) {
+    const key = button.dataset.key;
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      button.classList.add("is-held");
+      press(key);
+    });
+    const up = () => {
+      button.classList.remove("is-held");
+      release(key);
+    };
+    button.addEventListener("pointerup", up);
+    button.addEventListener("pointercancel", up);
+    button.addEventListener("lostpointercapture", up);
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+  }
+
+  const weapons = root.querySelector(".weapons");
+  root.querySelector('[data-tool="weapons"]').addEventListener("click", () => toggleWeapons(view));
+  weapons.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.weapon) {
+      command("weapon", button.dataset.weapon);
+      weapons.hidden = true;
+    } else if (button.dataset.fuse) {
+      command("fuse", Number(button.dataset.fuse));
+      weapons.querySelectorAll("[data-fuse]").forEach((b) => b.setAttribute("aria-pressed", b === button));
+    }
+  });
+
+  const sound = root.querySelector('[data-tool="sound"]');
+  const paintSound = () => {
+    sound.textContent = isMuted() ? "🔇" : "🔊";
+    sound.setAttribute("aria-label", isMuted() ? "Włącz dźwięk" : "Wycisz");
+  };
+  sound.addEventListener("click", () => {
+    toggleMuted();
+    unlockSound();
+    paintSound();
+  });
+  paintSound();
+  root.querySelector('[data-tool="zoom"]').addEventListener("click", () => {
+    view.camera.overview = !view.camera.overview;
+  });
+
+  // Mapa: dotknięcie celuje, przeciągnięcie przesuwa widok, dwa palce przybliżają.
+  const pointers = new Map();
+  let moved = 0;
+  let pinch = 0;
+  view.canvas.addEventListener("pointerdown", (event) => {
+    unlockSound();
+    view.canvas.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (pointers.size === 1) moved = 0;
+    pinch = 0;
+    weapons.hidden = true;
+  });
+  view.canvas.addEventListener("pointermove", (event) => {
+    const before = pointers.get(event.pointerId);
+    if (!before) return;
+    pointers.set(event.pointerId, [event.clientX, event.clientY]);
+    const dx = event.clientX - before[0];
+    const dy = event.clientY - before[1];
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const spread = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch) zoomBy(view, spread / pinch);
+      pinch = spread;
+      moved = 100;
+    } else if (moved > 10) {
+      view.camera.overview = false;
+      view.camera.x -= dx / view.camera.scale;
+      view.camera.y -= dy / view.camera.scale;
+      view.camera.free = 180;
+    }
+  });
+  const lift = (event) => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (event.type === "pointerup" && moved <= 10 && !pointers.size) tapMap(view, event.clientX, event.clientY);
+  };
+  view.canvas.addEventListener("pointerup", lift);
+  view.canvas.addEventListener("pointercancel", lift);
+  view.canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    zoomBy(view, event.deltaY < 0 ? 1.1 : 1 / 1.1);
+  }, { passive: false });
+
+  root.querySelector(".overlay").addEventListener("click", (event) => {
+    const action = event.target.closest("[data-action]")?.dataset.action;
+    if (!action) return;
+    unlockSound();
+    if (action === "start") {
+      view.started = true;
+    } else if (action === "skip") {
+      game.room.dispatch({ t: "skip", by: game.me.id, turnNo: view.turnNo });
+    } else if (action === "rematch") {
+      game.room.dispatch({ t: "new", by: myId(), seed: randomSeed() });
+    }
+  });
+}
+
+function zoomBy(view, factor) {
+  view.camera.overview = false;
+  view.camera.zoom = Math.max(0.25, Math.min(3, view.camera.scale * factor));
+  view.camera.scale = view.camera.zoom;
+}
+
+function toggleWeapons(view) {
+  const panel = view.root.querySelector(".weapons");
+  if (!panel.hidden || !iPlay(view) || view.turn.phase !== "aim") {
+    panel.hidden = true;
+    return;
+  }
+  const { turn } = view;
+  panel.innerHTML = `
+    <div class="weapon-list">${S.WEAPONS.map((w) => {
+      const left = S.ammoLeft(turn, w.id);
+      return `<button type="button" class="weapon" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${w.name}<small>${left < 0 ? "∞" : left}</small></button>`;
+    }).join("")}</div>
+    <div class="fuses">Lont:${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="weapon" data-fuse="${n}" aria-pressed="${n === turn.fuse}">${n} s</button>`).join("")}</div>`;
+  panel.hidden = false;
+}
+
+// ---------- Napisy na ekranie ----------
+
+const setText = (el, text) => {
+  if (el.textContent !== text) el.textContent = text;
+};
+
+function updateHud(view, now) {
+  const { root, turn } = view;
+  const state = game.room.state;
+  const s = turn.s;
+  const playing = iPlay(view);
+
+  for (const el of root.querySelectorAll(".hud-team")) {
+    const team = el.dataset.team;
+    const hp = s.bugs.reduce((sum, b) => sum + (b.team === team && !b.dead ? b.hp : 0), 0);
+    const html = `<span style="color:${TEAM_COLOR[team]}">${escape(nameOf(team))}</span><div class="hud-bar"><i style="width:${Math.min(100, (100 * hp) / (S.PER_TEAM * S.START_HP))}%;background:${TEAM_COLOR[team]}"></i></div>`;
+    if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
+    el.classList.toggle("is-turn", team === s.team);
+  }
+
+  const time = root.querySelector(".hud-time");
+  const seconds = turn.phase === "settle" || turn.phase === "done" ? "–" : String(Math.ceil(turn.timer / S.TPS));
+  setText(time, seconds);
+  time.classList.toggle("is-low", turn.phase === "retreat" || (turn.phase === "aim" && turn.timer <= 10 * S.TPS));
+  const arrows = s.wind === 0 ? "cisza" : (s.wind > 0 ? "▶" : "◀").repeat(Math.ceil(Math.abs(s.wind) / 3.5));
+  setText(root.querySelector(".hud-wind"), `Wiatr ${arrows}`);
+
+  const weapon = S.WEAPONS.find((w) => w.id === turn.weapon);
+  const left = S.ammoLeft(turn, weapon.id);
+  setText(root.querySelector('[data-tool="weapons"]'), `${weapon.name}${left < 0 ? "" : ` (${left})`}${weapon.fuse ? ` · ${turn.fuse} s` : ""} ▾`);
+  root.querySelector(".pad").classList.toggle("is-off", !playing);
+  if (!playing || turn.phase !== "aim") root.querySelector(".weapons").hidden = true;
+
+  let message = "";
+  const bug = s.bugs[s.activeId];
+  if (game.mode === "online" && !["host", "client"].includes(syncStatus.role)) message = describeStatus(syncStatus);
+  else if (s.winner) message = "";
+  else if (!playing) message = view.turnNo === state.live.turnNo ? `Ruch: ${nameOf(s.team)} (${bug.name})` : "";
+  else if (view.started && turn.phase === "aim") message = turn.shots === 1 ? "Jeszcze jeden strzał." : weapon.hint;
+  else if (view.started && turn.phase === "retreat") message = "Uciekaj!";
+  setText(root.querySelector(".hud-message"), message);
+
+  updateOverlay(view, now, playing);
+}
+
+function updateOverlay(view, now, playing) {
+  const state = game.room.state;
+  const s = view.turn.s;
+  const overlay = view.root.querySelector(".overlay");
+  let html = "";
+  if (s.winner && view.turnNo === state.live.turnNo) {
+    const title = s.winner === "remis" ? "Remis!" : `Wygrywa ${escape(nameOf(s.winner))}!`;
+    html = `<h2>${title}</h2><p>${s.winner === "remis" ? "Nie został ani jeden żuk." : `${TEAM_NAME[s.winner]} zostają na wyspie.`}</p>
+      <div class="mode-actions">${mySeat() || game.mode === "local" ? '<button type="button" class="btn" data-action="rematch">Rewanż</button>' : ""}<a class="btn-quiet" href="#">Menu</a></div>`;
+  } else if (playing && !view.started) {
+    const bug = s.bugs[s.activeId];
+    html = `<h2 style="color:${TEAM_COLOR[s.team]}">${game.mode === "local" ? `${TEAM_NAME[s.team]}, wasza tura` : "Twoja tura"}</h2>
+      <p>Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
+      <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Do boju</button></div>`;
+  } else if (!playing && mySeat() && view.turnNo === state.live.turnNo && now - view.heardAt > SKIP_AFTER) {
+    html = `<p>${escape(nameOf(s.team))} nie daje znaku życia.</p>
+      <div class="mode-actions"><button type="button" class="btn" data-action="skip">Pomiń tę turę</button></div>`;
+  }
+  if (html !== view.overlay) {
+    view.overlay = html;
+    overlay.innerHTML = html;
+    overlay.hidden = !html;
+  }
+}
+
+// ---------- Pętla ----------
+
+let previous = 0;
+let debt = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  // Po uśpieniu karty nie nadrabiamy zaległości skokiem.
+  debt = Math.min(debt + (now - (previous || now)), 250);
+  previous = now;
+  const steps = Math.floor(debt / (1000 / S.TPS));
+  debt -= steps * (1000 / S.TPS);
+
+  const view = game?.view;
+  if (!view?.turn || !view.root.isConnected) return;
+  simulate(view, steps, now);
+  if (game?.view !== view) return;
+  for (let i = 0; i < steps; i++) {
+    stepEffects(view.effects);
+    moveCamera(view);
+  }
+  const canvas = view.canvas;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+  }
+  const turn = view.turn;
+  const aimable = S.WEAPONS.find((w) => w.id === turn.weapon).aim && turn.phase === "aim" && !turn.rope && !turn.s.winner;
+  draw(canvas.getContext("2d"), { turn, terrain: view.terrain, effects: view.effects, camera: view.camera, width, height, time: now, aiming: aimable });
+  updateHud(view, now);
+}
+
+// ---------- Który ekran ----------
+
+function update() {
+  if (!game?.room) return;
+  if (game.mode === "online" && syncStatus.role === "locked") {
+    document.title = `Gra ${game.code} – Bitwa`;
+    game.view = null;
+    return show(`locked:${game.code}:${syncStatus.wrongPassword}`, passwordPrompt(game.code, syncStatus), () => bindPasswordPrompt(app, game.room));
+  }
+  const state = game.room.state;
+  if (game.mode === "online") {
+    const joined = game.me && state.players[game.me.id];
+    const full = Object.keys(state.players).length >= 2;
+    if (!joined && !(full && state.snapshot)) {
+      game.view = null;
+      if (game.me) return show(`joining:${game.code}`, `<section class="join"><p class="intro-line">Łączenie z grą ${game.code}…</p>${statusMarkup()}</section>`);
+      return renderJoin();
+    }
+    if (!state.snapshot) return renderLobbyWait();
+  }
+  document.title = "Bitwa – Wieczór Gier";
+  if (!game.view?.root.isConnected) game.view = createView();
+  syncView(game.view);
+}
+
+function route() {
+  const hash = location.hash.slice(1);
+  window.scrollTo(0, 0);
+  releaseAll();
+  screenKey = "";
+  if (hash === "razem" || hash === "razem-nowa") {
+    openLocal(hash === "razem-nowa");
+    if (hash === "razem-nowa") history.replaceState(null, "", "#razem");
+  } else {
+    const code = normalizeCode(new URLSearchParams(hash).get("gra"));
+    if (code) openOnline(code);
+    else closeGame();
+  }
+  if (!game) {
+    document.body.classList.remove("is-playing");
+    return renderStart();
+  }
+  game.view = null;
+  ensureJoined();
+  update();
+}
+
+const KEYS = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "aimUp",
+  ArrowDown: "aimDown",
+  Enter: "jump",
+  Backspace: "flip",
+  " ": "fire",
+};
+
+window.addEventListener("keydown", (event) => {
+  const view = game?.view;
+  if (!view?.root.isConnected || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest("a, input") && (event.key === "Enter" || event.key === " ")) return;
+  const key = KEYS[event.key];
+  if (key) {
+    event.preventDefault();
+    if (iPlay(view) && !view.turn.s.winner) view.started = true;
+    if (!event.repeat) press(key);
+  } else if (event.key === "q" || event.key === "Q") {
+    toggleWeapons(view);
+  } else if (event.key >= "1" && event.key <= "5") {
+    command("fuse", Number(event.key));
+  }
+});
+window.addEventListener("keyup", (event) => {
+  const key = KEYS[event.key];
+  if (key) release(key);
+});
+window.addEventListener("blur", releaseAll);
+window.addEventListener("hashchange", route);
+window.addEventListener("pagehide", () => {
+  if (game?.mode === "online") game.room.leave();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    game = null;
+    route();
+  }
+});
+route();
+requestAnimationFrame(frame);

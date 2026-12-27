@@ -531,6 +531,17 @@ export const games = [
     color: "#E0315B",
     status: "ready",
   },
+  {
+    slug: "bitwa",
+    name: "Bitwa",
+    pitch: "Dwie drużyny żuków na wyspie, która rozpada się od wybuchów. Na zmianę chodzicie, celujecie z uwzględnieniem wiatru i strzelacie, aż zostanie jedna drużyna.",
+    category: "arcade",
+    players: "2",
+    time: "15–25 min",
+    mode: "phones",
+    color: "#FF8A5B",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
