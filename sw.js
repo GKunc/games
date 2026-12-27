@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v48";
+const VERSION = "wieczor-gier-v49";
 const EXTERNAL = "wieczor-gier-external";
 
 // Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
@@ -289,6 +289,7 @@ const FILES = [
   "games/bitwa/pokoj.js",
   "games/bitwa/rysowanie.js",
   "games/bitwa/dzwieki.js",
+  "games/bitwa/ikony.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
