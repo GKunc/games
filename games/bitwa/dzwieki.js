@@ -79,6 +79,31 @@ const SOUNDS = {
   teleport: () => tone(200, 1400, 0.35, "sine", 0.1),
   plane: () => tone(90, 70, 1.6, "sawtooth", 0.06),
   torch: () => noise(1.6, 900, 0.12),
+  swat: () => {
+    noise(0.1, 4000, 0.3);
+    tone(500, 90, 0.2, "sawtooth", 0.12);
+  },
+  glass: () => {
+    noise(0.18, 9000, 0.22);
+    tone(2100, 1300, 0.1, "triangle", 0.08);
+  },
+  burn: () => noise(0.14, 1800, 0.1),
+  drill: () => tone(130, 210, 0.45, "sawtooth", 0.09),
+  beep: () => tone(1500, 1500, 0.06, "square", 0.05),
+  ant: () => {
+    tone(620, 760, 0.07, "square", 0.05);
+    tone(620, 760, 0.07, "square", 0.05, 0.1);
+  },
+  buzz: () => tone(190, 250, 1.1, "sawtooth", 0.06),
+  meteor: () => tone(900, 70, 1.3, "sine", 0.14),
+  build: () => {
+    tone(220, 160, 0.07, "square", 0.1);
+    tone(260, 180, 0.08, "square", 0.1, 0.12);
+  },
+  message: () => {
+    tone(880, 880, 0.07, "sine", 0.09);
+    tone(1170, 1170, 0.12, "sine", 0.09, 0.08);
+  },
   rope: () => tone(700, 300, 0.1, "triangle", 0.1),
   miss: () => tone(200, 140, 0.18, "square", 0.06),
   turn: () => {

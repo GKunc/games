@@ -1,8 +1,10 @@
 import { createSharedState, describeStatus } from "../../assets/js/sync.js";
 import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
 import * as S from "./silnik.js";
-import { emptyRoom, reduce } from "./pokoj.js";
-import { createTerrain, createEffects, addEffect, stepEffects, draw, TEAM_COLOR } from "./rysowanie.js";
+import { MAPS, MAP, isMap } from "./mapy.js";
+import { emptyRoom, reduce, isOutdated, RULES } from "./pokoj.js";
+import { createTerrain, createEffects, addEffect, stepEffects, draw, mapPreview, TEAM_COLOR } from "./rysowanie.js";
+import { mountChat } from "./czat.js";
 import { iconSvg } from "./ikony.js";
 import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
 
@@ -12,10 +14,12 @@ const app = document.getElementById("app");
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_KEY = "wieczor-gier:imie";
 const LOCAL_KEY = "bitwa:jeden-telefon";
+const MAP_KEY = "bitwa:mapa";  // mapa wybrana do gry na jednym urządzeniu
 const TEAM_NAME = { a: "Pomarańczowi", b: "Zieloni" };
 const SEND_EVERY = 600;       // jak często wysyłamy nowe sterowanie
 const PING_EVERY = 1000;      // jak często dajemy znać, że tura trwa, gdy nic nie klikamy
 const SKIP_AFTER = 40000;     // po takim czasie bez wieści można pominąć turę przeciwnika
+const RESEND_AFTER = 3000;    // po tylu ms bez potwierdzenia wiadomość czatu idzie jeszcze raz
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -45,7 +49,8 @@ function writeJson(storage, key, value) {
 }
 
 // ---------- Rozgrywka na tym urządzeniu ----------
-// game: { mode: "local" | "online", code, me, room, view }
+// game: { mode: "local" | "online", code, me, room, view, outbox }
+// outbox: wiadomości czatu, których nie ma jeszcze w stanie pokoju
 // view: symulacja bieżącej tury i kamera (null, póki nie ma dwóch graczy)
 
 let game = null;
@@ -63,9 +68,11 @@ function openLocal(fresh) {
   game = current;
   let state = fresh ? null : readJson(localStorage, LOCAL_KEY);
   if (!state?.snapshot || state.snapshot.winner) {
-    state = reduce(emptyRoom(), { t: "join", player: { id: "a", name: TEAM_NAME.a } });
-    state = reduce(state, { t: "join", player: { id: "b", name: TEAM_NAME.b }, seed: randomSeed() });
+    state = reduce(emptyRoom(), { t: "join", player: { id: "a", name: TEAM_NAME.a, v: RULES } });
+    state = reduce(state, { t: "map", by: "a", map: localMap() });
   }
+  // W zapisie z poprzedniej wersji gry gracze nie mają jeszcze numeru zasad.
+  for (const id of S.TEAMS) state = reduce(state, { t: "join", player: { id, name: TEAM_NAME[id], v: RULES }, seed: randomSeed() });
   current.room = {
     get state() {
       return state;
@@ -82,12 +89,17 @@ function openLocal(fresh) {
   writeJson(localStorage, LOCAL_KEY, state);
 }
 
+function localMap() {
+  const saved = readJson(localStorage, MAP_KEY);
+  return isMap(saved) ? saved : "losowa";
+}
+
 function openOnline(code) {
   if (game?.mode === "online" && game.code === code) return;
   closeGame();
   const meKey = `bitwa-ja:${code}`;
   const stateKey = `bitwa:${code}`;
-  const current = { mode: "online", code, me: readJson(sessionStorage, meKey) ?? readJson(localStorage, meKey), view: null };
+  const current = { mode: "online", code, me: readJson(sessionStorage, meKey) ?? readJson(localStorage, meKey), view: null, outbox: [], announced: false };
   game = current;
   syncStatus = { role: "connecting", devices: 1 };
   const saved = readJson(localStorage, stateKey);
@@ -104,6 +116,7 @@ function openOnline(code) {
     onStatus: (status) => {
       if (game !== current) return;
       syncStatus = status;
+      current.announced = false;
       if (!current.room) return;
       ensureJoined();
       update();
@@ -119,8 +132,64 @@ function saveMe(code, me) {
 function ensureJoined() {
   if (game?.mode !== "online" || !game.room || !game.me || syncStatus.role === "connecting" || syncStatus.role === "locked") return;
   const listed = game.room.state.players[game.me.id];
-  if (listed && listed.name === game.me.name) return;
-  game.room.dispatch({ t: "join", player: game.me, seed: randomSeed() });
+  if (listed?.name === game.me.name) {
+    // Gospodarz ze starszą wersją gry nie zapisze mojego numeru zasad, więc nie powtarzamy tego w kółko.
+    if (!isOutdated(listed) || game.announced) return;
+    game.announced = true;
+  }
+  game.room.dispatch({ t: "join", player: { ...game.me, v: RULES }, seed: randomSeed() });
+}
+
+// ---------- Czat ----------
+
+function say(text) {
+  const message = { id: randomId().slice(0, 10), text, sentAt: performance.now() };
+  game.outbox.push(message);
+  game.room.dispatch({ t: "chat", by: game.me.id, id: message.id, text });
+}
+
+// Wiadomość wysłana tuż przed zerwaniem połączenia mogłaby przepaść, więc powtarzamy ją do skutku.
+function resendChat(now) {
+  if (!["host", "client"].includes(syncStatus.role)) return;
+  const chat = game.room.state.chat ?? [];
+  game.outbox = game.outbox.filter((m) => !chat.some((c) => c.id === m.id));
+  for (const message of game.outbox) {
+    if (now - message.sentAt < RESEND_AFTER) continue;
+    message.sentAt = now;
+    game.room.dispatch({ t: "chat", by: game.me.id, id: message.id, text: message.text });
+  }
+}
+
+// ---------- Wybór mapy ----------
+
+const mapName = (id) => MAP[id]?.name ?? "Losowa";
+
+function mapPicker(selected) {
+  const tile = (id) => `
+    <button type="button" class="map" data-map="${id}" aria-pressed="${id === selected}">
+      ${id === "losowa" ? '<span class="map-any" aria-hidden="true">?</span>' : `<img data-preview="${id}" alt="" width="240" height="120">`}
+      <span>${mapName(id)}</span>
+    </button>`;
+  return `
+    <div class="maps" role="group" aria-label="Mapa">
+      <div class="map-list">${["losowa", ...MAPS.map((m) => m.id)].map(tile).join("")}</div>
+      <p class="map-text">${mapText(selected)}</p>
+    </div>`;
+}
+
+const mapText = (id) => MAP[id]?.text ?? "Za każdym razem inna.";
+
+// Miniatury liczymy po jednej, żeby nie blokować ekranu.
+async function paintPreviews(root) {
+  for (const image of root.querySelectorAll("img[data-preview]")) {
+    await new Promise((resolve) => setTimeout(resolve));
+    image.src = mapPreview(image.dataset.preview);
+  }
+}
+
+function pressedMap(root, id) {
+  for (const button of root.querySelectorAll("[data-map]")) button.setAttribute("aria-pressed", String(button.dataset.map === id));
+  root.querySelector(".map-text").textContent = mapText(id);
 }
 
 const mySeat = () => (game.mode === "local" ? game.room.state.snapshot?.team : game.room.state.players[game.me?.id]?.seat) ?? null;
@@ -141,7 +210,7 @@ function renderStart() {
   app.innerHTML = `
     <section class="start">
       <h1 class="start-title">Bitwa</h1>
-      <p class="start-lede">Dwie drużyny żuków, jedna wyspa i coraz więcej dziur. Na zmianę ruszacie się, celujecie i strzelacie, aż zostanie jedna drużyna.</p>
+      <p class="start-lede">Dwie drużyny żuków, siedem map i coraz więcej dziur. Na zmianę ruszacie się, celujecie i strzelacie, aż zostanie jedna drużyna.</p>
 
       <section class="mode" aria-labelledby="mode-duo">
         <h2 id="mode-duo" class="mode-title">Na dwóch telefonach</h2>
@@ -159,7 +228,8 @@ function renderStart() {
 
       <section class="mode" aria-labelledby="mode-one">
         <h2 id="mode-one" class="mode-title">Na jednym urządzeniu</h2>
-        <p class="mode-text">Podajecie sobie telefon albo siedzicie przy jednym komputerze.</p>
+        <p class="mode-text">Podajecie sobie telefon albo siedzicie przy jednym komputerze.${inProgress ? " Mapa dotyczy nowej gry." : ""}</p>
+        ${mapPicker(localMap())}
         <div class="mode-actions">
           <a class="btn btn-big" href="#razem">${inProgress ? "Wróć do bitwy" : "Graj we dwoje"}</a>
           ${inProgress ? '<a class="btn-quiet" href="#razem-nowa">Nowa gra</a>' : ""}
@@ -172,13 +242,22 @@ function renderStart() {
           <li>Każda drużyna ma cztery żuki po 100 punktów życia. W turze steruje się jednym, po kolei.</li>
           <li>Masz ${S.TURN_SECONDS} sekund: chodź, skacz, wybierz broń, wyceluj i strzel. Po strzale zostają ${S.RETREAT_SECONDS} sekundy na ucieczkę.</li>
           <li>Wybuchy niszczą teren i odrzucają. Upadek z wysoka boli, a woda kończy grę żuka od razu. Jeśli oberwiesz we własnej turze, tracisz resztę ruchu.</li>
-          <li>Zbieraj skrzynki: leczą albo dokładają broń. Po ${S.SUDDEN_DEATH_TURN} turach woda zaczyna się podnosić.</li>
-          <li>Sterowanie: przyciski na ekranie albo klawiatura (strzałki, Enter skok, Backspace salto, spacja ogień, Q broń, 1–5 czas lontu). Dotknij mapy, żeby wycelować, przeciągnij, żeby się rozejrzeć.</li>
+          <li>Zbieraj skrzynki: leczą albo dokładają broń, także taką, której nie ma na początku. Po ${S.SUDDEN_DEATH_TURN} turach woda zaczyna się podnosić.</li>
+          <li>Sterowanie: przyciski na ekranie albo klawiatura (strzałki, Enter skok, Backspace salto, spacja ogień, Q broń, 1–5 czas lontu, T czat). Dotknij mapy, żeby wycelować, przeciągnij, żeby się rozejrzeć.</li>
+          <li>Na dwóch telefonach możecie do siebie pisać. Czat otwiera dymek z prawej strony, a nowa wiadomość na chwilę pojawia się na mapie.</li>
         </ol>
       </section>
     </section>`;
 
   mountLobby(app.querySelector(".lobby-slot"), { game: "bitwa", newCode: randomCode, capacity: 2 });
+  const maps = app.querySelector(".maps");
+  maps.addEventListener("click", (event) => {
+    const id = event.target.closest("[data-map]")?.dataset.map;
+    if (!id) return;
+    writeJson(localStorage, MAP_KEY, id);
+    pressedMap(maps, id);
+  });
+  paintPreviews(maps);
   const form = app.querySelector(".join-code");
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -266,8 +345,16 @@ function renderLobbyWait() {
         <div class="share-actions"><button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button></div>
         <p class="share-feedback" role="status" aria-live="polite"></p>
       </aside>
+      <h2 class="mode-title">Mapa</h2>
+      ${mapPicker(game.room.state.map ?? "losowa")}
     </section>`,
     () => {
+      const maps = app.querySelector(".maps");
+      paintPreviews(maps);
+      maps.addEventListener("click", (event) => {
+        const id = event.target.closest("[data-map]")?.dataset.map;
+        if (id) game.room.dispatch({ t: "map", by: game.me.id, map: id });
+      });
       app.querySelector('[data-action="copy"]').addEventListener("click", async () => {
         const url = `${location.origin}${location.pathname}#gra=${game.code}`;
         const feedback = app.querySelector(".share-feedback");
@@ -280,6 +367,7 @@ function renderLobbyWait() {
       });
     },
   );
+  pressedMap(app, game.room.state.map ?? "losowa");
 }
 
 // ---------- Ekran bitwy ----------
@@ -339,6 +427,7 @@ function createView() {
     heardAt: performance.now(),
     heard: "",
     overlay: "",
+    chat: game.mode === "online" ? mountChat(root, { send: say }) : null,
   };
   bindArena(view);
   return view;
@@ -356,7 +445,7 @@ function loadTurn(view, snapshot, turnNo, match) {
   const same = view.turn && view.match === match && view.turn.s.craters.length === snapshot.craters.length
     && view.turn.s.craters.every((c, i) => c.join() === snapshot.craters[i].join());
   view.turn = S.createTurn(snapshot, same ? view.turn.mask : undefined);
-  if (!same) view.terrain = createTerrain(view.turn.mask, snapshot.seed);
+  if (!same) view.terrain = createTerrain(view.turn.mask, snapshot.seed, snapshot.map);
   view.match = match;
   view.turnNo = turnNo;
   view.events = [];
@@ -372,7 +461,7 @@ function loadTurn(view, snapshot, turnNo, match) {
 
 // Po zmianie stanu pokoju: nowa gra, dołączenie w trakcie albo przeskok o więcej niż jedną turę.
 function syncView(view) {
-  const { snapshot, live, last, match } = game.room.state;
+  const { snapshot, live, last, match, chat = [] } = game.room.state;
   const behindOne = view.match === match && view.turnNo === live.turnNo - 1 && last?.turnNo === view.turnNo;
   if (view.match !== match || (view.turnNo !== live.turnNo && !behindOne)) {
     if (view.match !== match) view.turn = null;
@@ -384,7 +473,8 @@ function syncView(view) {
     while (view.turn.tick < live.upTo && !view.turn.done) advanceTurn(view, view.events, false);
     view.started = true;
   }
-  const heard = `${live.turnNo}:${live.upTo}:${live.events.length}`;
+  // Kto pisze na czacie, ten jest, nawet jeśli jeszcze się nie ruszył.
+  const heard = `${live.turnNo}:${live.upTo}:${live.events.length}:${chat.findLast((m) => m.seat === snapshot.team)?.id}`;
   if (heard !== view.heard) {
     view.heard = heard;
     view.heardAt = performance.now();
@@ -400,10 +490,10 @@ function advanceTurn(view, events, loud = true) {
   }
   S.step(turn);
   for (const fx of turn.fx) {
-    if (fx.type === "boom") view.terrain.update([fx.x, fx.y, fx.r]);
+    if (fx.type === "boom" || fx.type === "dig" || fx.type === "build") view.terrain.update([fx.x, fx.y, fx.r]);
     if (!loud) continue;
     if (fx.type === "sound") play(fx.name, fx.r);
-    else addEffect(view.effects, fx);
+    else addEffect(view.effects, fx, turn.s.map);
   }
   turn.fx.length = 0;
   if (turn.torch && turn.tick % 4 === 0) view.terrain.update([turn.s.bugs[turn.s.activeId].x, turn.s.bugs[turn.s.activeId].y, 30]);
@@ -494,7 +584,7 @@ function moveCamera(view) {
   camera.scale += (scale - camera.scale) * 0.15;
 
   let target;
-  const flying = turn.projectiles[turn.projectiles.length - 1];
+  const flying = turn.projectiles[turn.projectiles.length - 1] ?? turn.s.mines.find((m) => m.fuse);
   if (camera.overview) target = { x: S.W / 2, y: S.H / 2 };
   else if (flying) target = flying;
   else if (turn.plane) target = { x: turn.plane.goal, y: 300 };
@@ -614,6 +704,7 @@ function bindArena(view) {
     if (pointers.size === 1) moved = 0;
     pinch = 0;
     weapons.hidden = true;
+    view.chat?.toggle(false);
   });
   view.canvas.addEventListener("pointermove", (event) => {
     const before = pointers.get(event.pointerId);
@@ -647,6 +738,8 @@ function bindArena(view) {
   }, { passive: false });
 
   root.querySelector(".overlay").addEventListener("click", (event) => {
+    const map = event.target.closest("[data-map]")?.dataset.map;
+    if (map) return game.room.dispatch({ t: "map", by: myId(), map });
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (!action) return;
     unlockSound();
@@ -723,8 +816,14 @@ function updateHud(view, now) {
   else if (s.winner) message = "";
   else if (!playing) message = view.turnNo === state.live.turnNo ? `Ruch: ${nameOf(s.team)} (${bug.name})` : "";
   else if (view.started && turn.phase === "aim") message = turn.shots === 1 ? "Jeszcze jeden strzał." : weapon.hint;
+  else if (view.started && turn.projectiles.some((p) => p.kind === "ant")) message = "„Ognia” wysadza mrówkę.";
   else if (view.started && turn.phase === "retreat") message = "Uciekaj!";
   setText(root.querySelector(".hud-message"), message);
+
+  if (view.chat) {
+    resendChat(now);
+    view.chat.update({ messages: state.chat ?? [], pending: game.outbox, mine: mySeat(), author: nameOf });
+  }
 
   updateOverlay(view, now, playing);
 }
@@ -735,13 +834,15 @@ function updateOverlay(view, now, playing) {
   const overlay = view.root.querySelector(".overlay");
   let html = "";
   if (s.winner && view.turnNo === state.live.turnNo) {
-    const title = s.winner === "remis" ? "Remis!" : `Wygrywa ${escape(nameOf(s.winner))}!`;
-    html = `<h2>${title}</h2><p>${s.winner === "remis" ? "Nie został ani jeden żuk." : `${TEAM_NAME[s.winner]} zostają na wyspie.`}</p>
-      <div class="mode-actions">${mySeat() || game.mode === "local" ? '<button type="button" class="btn" data-action="rematch">Rewanż</button>' : ""}<a class="btn-quiet" href="#">Menu</a></div>`;
+    const title = s.winner === "remis" ? "Remis!" : `${game.mode === "local" ? "Wygrywają" : "Wygrywa"} ${escape(nameOf(s.winner))}!`;
+    html = `<h2>${title}</h2><p>${s.winner === "remis" ? "Nie został ani jeden żuk." : `${TEAM_NAME[s.winner]} zostają na placu boju.`}</p>
+      ${mySeat() ? mapPicker(state.map ?? "losowa") : ""}${outdatedNote()}
+      <div class="mode-actions">${mySeat() ? '<button type="button" class="btn" data-action="rematch">Rewanż</button>' : ""}<a class="btn-quiet" href="#">Menu</a></div>`;
   } else if (playing && !view.started) {
     const bug = s.bugs[s.activeId];
     html = `<h2 style="color:${TEAM_COLOR[s.team]}">${game.mode === "local" ? `${TEAM_NAME[s.team]}, wasza tura` : "Twoja tura"}</h2>
-      <p>Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
+      <p>${s.turnNo < 2 && s.map ? `Mapa: ${mapName(s.map)}. ` : ""}Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
+      ${s.turnNo < 2 ? outdatedNote() : ""}
       <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Do boju</button></div>`;
   } else if (!playing && mySeat() && view.turnNo === state.live.turnNo && now - view.heardAt > SKIP_AFTER) {
     html = `<p>${escape(nameOf(s.team))} nie daje znaku życia.</p>
@@ -751,7 +852,16 @@ function updateOverlay(view, now, playing) {
     view.overlay = html;
     overlay.innerHTML = html;
     overlay.hidden = !html;
+    paintPreviews(overlay);
   }
+}
+
+// Drugi telefon ma jeszcze poprzednią wersję strony z pamięci (patrz RULES w pokoj.js).
+function outdatedNote() {
+  const { players } = game.room.state;
+  if (game.mode === "local" || !mySeat() || !Object.values(players).some(isOutdated)) return "";
+  const other = nameOf(mySeat() === "a" ? "b" : "a");
+  return `<p class="overlay-note">${escape(other)} ma starszą wersję gry, dlatego nie działa czat, nowe mapy ani nowe bronie. Niech odświeży stronę, a w następnej partii już będą.</p>`;
 }
 
 // ---------- Pętla ----------
@@ -849,7 +959,8 @@ const KEYS = {
 window.addEventListener("keydown", (event) => {
   const view = game?.view;
   if (!view?.root.isConnected || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.target.closest("a, input") && (event.key === "Enter" || event.key === " ")) return;
+  if (event.target.closest("input")) return; // pisanie na czacie
+  if (event.target.closest("a, .overlay button, .chat button") && (event.key === "Enter" || event.key === " ")) return;
   const key = KEYS[event.key];
   if (key) {
     event.preventDefault();
@@ -857,6 +968,9 @@ window.addEventListener("keydown", (event) => {
     if (!event.repeat) press(key);
   } else if (event.key === "q" || event.key === "Q") {
     toggleWeapons(view);
+  } else if ((event.key === "t" || event.key === "T") && view.chat) {
+    event.preventDefault(); // żeby litera nie wpadła do pola
+    view.chat.toggle(true);
   } else if (event.key >= "1" && event.key <= "5") {
     command("fuse", Number(event.key));
   }
@@ -866,6 +980,8 @@ window.addEventListener("keyup", (event) => {
   if (key) release(key);
 });
 window.addEventListener("blur", releaseAll);
+// Klawisz trzymany w chwili otwarcia czatu nie może zostać wciśnięty na stałe.
+window.addEventListener("focusin", (event) => event.target.closest("input") && releaseAll());
 window.addEventListener("hashchange", route);
 window.addEventListener("pagehide", () => {
   if (game?.mode === "online") game.room.leave();

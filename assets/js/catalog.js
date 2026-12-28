@@ -534,7 +534,7 @@ export const games = [
   {
     slug: "bitwa",
     name: "Bitwa",
-    pitch: "Dwie drużyny żuków na wyspie, która rozpada się od wybuchów. Na zmianę chodzicie, celujecie z uwzględnieniem wiatru i strzelacie, aż zostanie jedna drużyna.",
+    pitch: "Dwie drużyny żuków na mapie, która rozpada się od wybuchów. Siedem map, dwadzieścia rodzajów broni i sprzętu, a na dwóch telefonach także czat.",
     category: "arcade",
     players: "2",
     time: "15–25 min",
