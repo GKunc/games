@@ -27,7 +27,7 @@ assets/css/game.css         wspólne style stron gier (pasek górny, ekran start
 assets/css/team-rounds.css  style gier drużynowych na czas
 assets/css/solo.css         wspólne style prostych gier jednoosobowych (wyniki, plansza, nakładka końca gry)
 assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
-assets/js/home.js           renderowanie ekranu wyboru
+assets/js/home.js           renderowanie ekranu wyboru, wyszukiwarka i filtry
 assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła

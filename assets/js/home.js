@@ -25,9 +25,15 @@ const icons = {
 const filtersEl = document.getElementById("filters");
 const shelfEl = document.getElementById("shelf");
 const emptyEl = document.getElementById("empty");
+const searchEl = document.getElementById("search");
+const searchInput = document.getElementById("search-input");
+const searchClear = document.getElementById("search-clear");
+const searchStatus = document.getElementById("search-status");
+const searchAll = document.getElementById("search-all");
 
 const params = new URLSearchParams(location.search);
 let active = categories.some((c) => c.id === params.get("rodzaj")) ? params.get("rodzaj") : "all";
+searchInput.value = params.get("szukaj") ?? "";
 
 function escape(text) {
   const div = document.createElement("div");
@@ -35,14 +41,62 @@ function escape(text) {
   return div.innerHTML;
 }
 
-function renderFilters() {
+// ---------- Wyszukiwarka ----------
+
+// Słowa bez wielkich liter i polskich znaków, żeby „zgas swiatlo” znalazło „Zgaś światło”.
+// Litera ł nie rozkłada się w Unicode na l i znak, więc zamieniamy ją osobno.
+function toWords(text) {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("ł", "l")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+const searchIndex = new Map(
+  games.map((game) => [
+    game,
+    {
+      name: toWords(game.name),
+      labels: toWords(`${categories.find((c) => c.id === game.category).label} ${modeLabels[game.mode]}`),
+      pitch: toWords(game.pitch),
+    },
+  ]),
+);
+
+// Im mniej, tym lepsze trafienie: początek nazwy, dalsze słowo nazwy, środek słowa w nazwie, rodzaj gry, opis.
+// Poza nazwą liczą się tylko początki słów, inaczej krótkie zapytania łapałyby pół katalogu.
+function rank(game, word) {
+  const { name, labels, pitch } = searchIndex.get(game);
+  const starts = (w) => w.startsWith(word);
+  if (starts(name[0])) return 0;
+  if (name.some(starts)) return 1;
+  if (name.some((w) => w.includes(word))) return 2;
+  if (labels.some(starts)) return 3;
+  if (pitch.some(starts)) return 4;
+  return Infinity;
+}
+
+// Gry, w których jest każde wpisane słowo, od najlepiej pasujących. Bez zapytania cały katalog.
+function findGames() {
+  const words = toWords(searchInput.value);
+  return games
+    .map((game) => ({ game, score: words.reduce((sum, word) => sum + rank(game, word), 0) }))
+    .filter(({ score }) => score < Infinity)
+    .sort((a, b) => a.score - b.score)
+    .map(({ game }) => game);
+}
+
+function renderFilters(found) {
   if (games.length < SHOW_FILTERS_FROM) {
     filtersEl.hidden = true;
     return;
   }
   filtersEl.innerHTML = categories
     .map((c) => {
-      const count = c.id === "all" ? games.length : games.filter((g) => g.category === c.id).length;
+      const count = c.id === "all" ? found.length : found.filter((g) => g.category === c.id).length;
       return `<button type="button" class="chip" data-id="${c.id}" aria-pressed="${c.id === active}">
         ${escape(c.label)} <span class="chip-count">${count}</span>
       </button>`;
@@ -70,24 +124,72 @@ function card(game) {
     : `<li><article class="box is-soon" style="${style}" aria-label="${escape(game.name)}, wkrótce">${body}</article></li>`;
 }
 
-function renderShelf() {
-  const list = active === "all" ? games : games.filter((g) => g.category === active);
-  // Gotowe gry na początek, reszta w kolejności z katalogu.
+function renderShelf(found) {
+  const list = active === "all" ? found : found.filter((g) => g.category === active);
+  // Gotowe gry na początek, reszta w kolejności z katalogu albo trafności wyszukiwania.
   const sorted = [...list].sort((a, b) => (a.status === "ready" ? 0 : 1) - (b.status === "ready" ? 0 : 1));
   shelfEl.innerHTML = sorted.map(card).join("");
+
+  const query = searchInput.value.trim();
+  const elsewhere = found.length > 0; // pasujące gry są, tylko w innej kategorii
   emptyEl.hidden = sorted.length > 0;
+  if (!query) emptyEl.textContent = "Nie ma jeszcze gier w tej kategorii.";
+  else if (elsewhere) emptyEl.textContent = `W tej kategorii nic nie pasuje do „${query}”.`;
+  else emptyEl.textContent = `Nic nie pasuje do „${query}”.`;
+  searchAll.hidden = !(query && elsewhere && sorted.length === 0);
+  searchClear.hidden = !searchInput.value;
+  searchStatus.textContent = query ? (sorted.length ? `Znalezione gry: ${sorted.length}` : emptyEl.textContent) : "";
+}
+
+function render() {
+  const found = findGames();
+  renderFilters(found);
+  renderShelf(found);
+}
+
+// Wybór zostaje w adresie, więc powrót z gry pokazuje tę samą listę.
+function saveToUrl() {
+  const url = new URL(location.href);
+  const query = searchInput.value.trim();
+  if (active === "all") url.searchParams.delete("rodzaj");
+  else url.searchParams.set("rodzaj", active);
+  if (query) url.searchParams.set("szukaj", query);
+  else url.searchParams.delete("szukaj");
+  history.replaceState(null, "", url);
 }
 
 filtersEl.addEventListener("click", (event) => {
   const button = event.target.closest(".chip");
   if (!button) return;
   active = button.dataset.id;
-  const url = new URL(location.href);
-  if (active === "all") url.searchParams.delete("rodzaj");
-  else url.searchParams.set("rodzaj", active);
-  history.replaceState(null, "", url);
-  renderFilters();
-  renderShelf();
+  render();
+  saveToUrl();
+});
+
+searchInput.addEventListener("input", () => {
+  render();
+  saveToUrl();
+});
+
+searchClear.addEventListener("click", () => {
+  searchInput.value = "";
+  render();
+  saveToUrl();
+  searchInput.focus();
+});
+
+searchAll.addEventListener("click", () => {
+  active = "all";
+  render();
+  saveToUrl();
+  // Przycisk właśnie zniknął, więc fokus przechodzi na wybrany filtr.
+  filtersEl.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+});
+
+// Lista zmienia się już przy pisaniu, więc Enter tylko chowa klawiaturę telefonu.
+searchEl.addEventListener("submit", (event) => {
+  event.preventDefault();
+  searchInput.blur();
 });
 
 // ---------- Instalacja jako aplikacja ----------
@@ -119,6 +221,6 @@ installButton.addEventListener("click", async () => {
 
 window.addEventListener("pwa-installable", renderInstall);
 
-renderFilters();
-renderShelf();
+searchEl.hidden = false;
+render();
 renderInstall();

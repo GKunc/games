@@ -32,9 +32,19 @@
   </header>
 
   <main>
+    <!-- Pole odsłania home.js: strona przychodzi z sieci, a skrypt może być jeszcze stary, z pamięci. -->
+    <form class="search" id="search" role="search" hidden>
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input class="search-input" id="search-input" type="search" aria-label="Szukaj gry" placeholder="Szukaj gry" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+      <button type="button" class="search-clear" id="search-clear" aria-label="Wyczyść wyszukiwanie" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+    </form>
     <nav class="filters" aria-label="Rodzaj gry" id="filters"></nav>
+    <p class="sr" id="search-status" role="status"></p>
     <ul class="shelf" id="shelf"></ul>
     <p class="empty" id="empty" hidden>Nie ma jeszcze gier w tej kategorii.</p>
+    <button type="button" class="btn-quiet" id="search-all" hidden>Szukaj we wszystkich</button>
   </main>
 
   <footer class="footer">
