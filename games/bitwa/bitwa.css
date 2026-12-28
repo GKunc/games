@@ -18,6 +18,68 @@
   gap: 0.75rem;
 }
 
+/* ---------- Wybór mapy ---------- */
+
+.maps {
+  max-width: 34rem;
+  margin: 0 0 1rem;
+}
+
+.share + .mode-title {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.map-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.map {
+  min-width: 0;
+  padding: 0 0 0.2rem;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.map[aria-pressed="true"] {
+  background: #3dd6a3;
+  box-shadow: 0 0 0 3px var(--ivory);
+}
+
+.map img,
+.map-any {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2;
+  margin-bottom: 0.15rem;
+  border-bottom: 2px solid var(--ink);
+  background: #3a4fc4;
+}
+
+.map-any {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ivory);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.map-text {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+}
+
 /* ---------- Pole bitwy na cały ekran ---------- */
 
 body.is-playing {
@@ -317,12 +379,16 @@ body.is-playing .topbar {
 }
 
 .overlay {
+  z-index: 1;
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   width: max-content;
   max-width: min(92vw, 28rem);
+  max-height: calc(100% - 1rem);
+  overflow-y: auto;
+  touch-action: pan-y;
   padding: 1.1rem 1.4rem;
   border: 2px solid var(--ink);
   border-radius: 14px;
@@ -343,9 +409,144 @@ body.is-playing .topbar {
   justify-content: center;
 }
 
+.overlay .map-text {
+  margin-bottom: 0;
+}
+
+.overlay-note {
+  font-size: 0.9rem;
+}
+
+/* ---------- Czat ---------- */
+
+.chat-button {
+  position: relative;
+}
+
+.chat-button svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.chat-unread {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  min-width: 1.3rem;
+  padding: 0 0.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  background: #ff4d6d;
+  color: var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+}
+
+.chat-feed {
+  z-index: 2;
+  position: absolute;
+  top: 8rem;
+  left: max(0.5rem, env(safe-area-inset-left));
+  max-width: min(20rem, 70vw);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.chat-feed p {
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  border-radius: 10px;
+  background: rgb(18 15 61 / 0.85);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.chat {
+  z-index: 3;
+  position: absolute;
+  top: max(0.5rem, env(safe-area-inset-top));
+  left: max(0.5rem, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  width: min(23rem, 100vw - 1rem);
+  max-height: min(26rem, var(--seen, 100vh) - 1rem);
+  padding: 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: rgb(18 15 61 / 0.96);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.chat-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chat-head h2 {
+  margin: 0 0 0 0.2rem;
+  font-size: 1.15rem;
+}
+
+.chat-close {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.chat-log {
+  flex: 1 1 auto;
+  min-height: 2rem;
+  margin: 0.4rem 0;
+  padding: 0 0.2rem;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.chat-log li {
+  padding: 0.12rem 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.chat-log .is-waiting {
+  opacity: 0.55;
+}
+
+.chat-empty {
+  color: rgb(242 244 255 / 0.7);
+}
+
+.chat-form {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+}
+
+.chat-form .text-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  font-size: 1rem; /* mniejsza czcionka włącza na iPhonie powiększanie strony */
+}
+
+.chat-form .btn {
+  padding: 0.45rem 0.8rem;
+  box-shadow: none;
+}
+
 @media (max-height: 30rem) {
+  /* Obok czterech przycisków z prawej strony, a nie pod nimi. */
   .hud-message {
-    top: 4.4rem;
+    top: 4rem;
+    max-width: max(13rem, 100vw - 25rem);
   }
 
   .tools {
@@ -353,8 +554,34 @@ body.is-playing .topbar {
     top: 3.6rem;
   }
 
+  .chat-feed {
+    top: 3.6rem;
+    max-width: 11.5rem;
+  }
+
+  .overlay {
+    padding: 0.7rem 1rem;
+  }
+
   .weapons {
     inset: 3.5rem 10rem 0.5rem 9rem;
+    max-width: 34rem;
     max-height: none;
+  }
+
+  .weapon-list {
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+    gap: 0.3rem;
+  }
+
+  .weapon {
+    padding: 0.35rem 0 0.25rem;
+    font-size: 0.72rem;
+  }
+
+  .weapon .icon {
+    width: 1.7rem;
+    height: 1.7rem;
+    margin-bottom: 0;
   }
 }

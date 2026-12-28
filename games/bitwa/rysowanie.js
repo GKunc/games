@@ -1,6 +1,8 @@
 // Obraz Bitwy na płótnie: niebo, teren, żuki, pociski i efekty. Niczego w grze nie zmienia.
 
-import { W, H, R, TPS, activeBug, solid, generateTerrain } from "./silnik.js";
+import { W, H, R, TPS, PLANK, START_WATER, activeBug, solid } from "./silnik.js";
+import { generateTerrain } from "./mapy.js";
+import { themeOf } from "./motywy.js";
 import { iconImage } from "./ikony.js";
 
 export const TEAM_COLOR = { a: "#FF8A5B", b: "#3DD6A3" };
@@ -31,39 +33,58 @@ function pebble(x, y) {
   return dy + dx < -r * 0.4 ? 2 : d > (r - 1.6) * (r - 1.6) ? -1 : 1;
 }
 
-export function createTerrain(mask, seed) {
-  const original = generateTerrain(seed);
+export function createTerrain(mask, seed, map) {
+  const { ground } = themeOf(map);
+  const { top, rock, depth, edge, scorch, stone, look } = ground;
+  const rooms = ground.inside ? new Uint8Array(W * H) : null; // wnętrza domów z tylną ścianą
+  const original = generateTerrain(seed, map, rooms);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   const air = (m, x, y) => x >= 0 && x < W && y >= 0 && y < H && !m[y * W + x];
+  const shade = ([r, g, b], k) => [r + k, g + k, b + k];
 
   function color(x, y) {
     const grain = noise(x, y) * 14 - 7;
-    // Trawa rośnie tylko na pierwotnej powierzchni.
-    const blade = 6 + Math.floor(noise(x >> 1, 1) * 5);
-    if (air(original, x, y - blade)) {
-      if (air(mask, x, y - 2)) return [186, 238, 104];
-      if (air(mask, x, y - 5)) return [128, 205, 72];
-      return [74, 150, 62];
+    // Postawiona kładka: deski.
+    if (!original[y * W + x]) {
+      if (air(mask, x, y - 2) || air(mask, x, y + 2) || air(mask, x - 2, y) || air(mask, x + 2, y)) return [70, 40, 34];
+      return shade([206, 148, 84], (x % 15 < 2 ? -46 : 0) + grain);
     }
-    const edge = air(mask, x, y - 2) || air(mask, x - 2, y) || air(mask, x + 2, y) || air(mask, x, y + 2);
-    if (edge) return [66, 36, 44];
+    // Trawa (śnieg, piasek) jest tylko na pierwotnej powierzchni.
+    const blade = look === "brick" ? 5 : 6 + Math.floor(noise(x >> 1, 1) * 5);
+    if (air(original, x, y - blade)) {
+      if (air(mask, x, y - 2)) return top[0];
+      if (air(mask, x, y - 5)) return top[1];
+      return top[2];
+    }
+    if (air(mask, x, y - 2) || air(mask, x - 2, y) || air(mask, x + 2, y) || air(mask, x, y + 2)) return edge;
     // Osmalony brzeg krateru.
-    if (air(mask, x, y - 6) || air(mask, x - 6, y) || air(mask, x + 6, y) || air(mask, x, y + 6)) return [118 + grain, 72 + grain, 62 + grain];
+    if (look !== "brick" && (air(mask, x, y - 6) || air(mask, x - 6, y) || air(mask, x + 6, y) || air(mask, x, y + 6))) return shade(scorch, grain);
     const deep = Math.min(1, Math.max(0, (y - 240) / 520));
+    const shadow = air(original, x, y - REACH) ? -22 : 0;
+    const body = [rock[0] - deep * depth[0], rock[1] - deep * depth[1], rock[2] - deep * depth[2]];
+    if (look === "brick") {
+      // Mur w kamienicach, a pod ulicą bruk na ziemi.
+      if (y > 640) return shade([112, 92, 104], (noise(x >> 3, y >> 3) * 26 - 13) + grain - deep * 20);
+      const row = Math.floor(y / 7);
+      const joint = y % 7 === 0 || (x + (row % 2) * 7) % 14 === 0;
+      return shade(body, joint ? 34 : noise(Math.floor((x + (row % 2) * 7) / 14), row) * 30 - 15 + grain / 2);
+    }
+    if (look === "ice") {
+      const crack = Math.abs(((x + y * 0.6 + Math.sin(y / 31) * 16) % 92) - 46) < 1.2 || Math.abs(((x * 0.7 - y + Math.sin(x / 27) * 12 + 9000) % 118) - 59) < 1;
+      return shade(body, (crack ? 44 : 0) + shadow / 2 + grain / 2);
+    }
     const wave = Math.sin(x / 57) * 9 + Math.sin(x / 23 + 2) * 4;
     const band = (((y + wave) % 58) + 58) % 58;
     const stripe = band < 9 ? -18 : band < 13 ? 10 : 0;
-    const shadow = air(original, x, y - REACH) ? -22 : 0;
-    const stone = pebble(x, y);
-    if (stone) {
-      const tone = stone === 2 ? 40 : stone === -1 ? -34 : 8;
-      return [150 + tone - deep * 40, 128 + tone - deep * 40, 122 + tone - deep * 30];
+    const spot = pebble(x, y);
+    if (spot) {
+      const tone = spot === 2 ? 40 : spot === -1 ? -34 : 8;
+      return [stone[0] + tone - deep * 40, stone[1] + tone - deep * 40, stone[2] + tone - deep * 30];
     }
-    const k = stripe + shadow + grain;
-    return [186 - deep * 70 + k, 122 - deep * 56 + k, 74 - deep * 18 + k];
+    return shade(body, stripe + shadow + grain);
   }
 
   function paint(x0, y0, x1, y1) {
@@ -76,8 +97,11 @@ export function createTerrain(mask, seed) {
     const data = image.data;
     for (let y = y0; y < y1; y++) {
       for (let x = x0; x < x1; x++) {
-        if (!mask[y * W + x]) continue;
         const i = ((y - y0) * (x1 - x0) + (x - x0)) * 4;
+        if (!mask[y * W + x]) {
+          if (rooms?.[y * W + x]) data.set([...shade(ground.inside, x % 12 < 6 ? 5 : -3), 255], i);
+          continue;
+        }
         const [r, g, b] = color(x, y);
         data[i] = r;
         data[i + 1] = g;
@@ -98,13 +122,51 @@ export function createTerrain(mask, seed) {
   };
 }
 
+// Miniatura mapy do wyboru (adres obrazka).
+const previews = {};
+export function mapPreview(map) {
+  if (previews[map]) return previews[map];
+  const theme = themeOf(map);
+  const rooms = new Uint8Array(W * H);
+  const mask = generateTerrain(7, map, rooms);
+  const [width, height] = [240, 120];
+  const zoom = W / width;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  drawSky(ctx, width, height, theme);
+  if (theme.disc) oval(ctx, theme.disc.x / zoom, theme.disc.y / zoom, theme.disc.r / zoom + 1, theme.disc.r / zoom + 1, theme.disc.color, false);
+  const cover = (x, y) => y >= 0 && mask[Math.min(H - 1, y) * W + x];
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
+      const x = Math.floor((px + 0.5) * zoom);
+      const y = Math.floor((py + 0.6) * zoom);
+      const { top, rock, depth, inside } = theme.ground;
+      if (!cover(x, y)) {
+        if (!rooms[y * W + x]) continue;
+        ctx.fillStyle = `rgb(${inside.join(" ")})`;
+        ctx.fillRect(px, py, 1, 1);
+        continue;
+      }
+      const deep = Math.min(1, Math.max(0, (y - 240) / 520));
+      const [r, g, b] = !cover(x, y - 7) && y > 7 ? top[0] : !cover(x, y - 14) && y > 14 ? top[1] : rock.map((v, i) => v - deep * depth[i]);
+      ctx.fillStyle = `rgb(${r} ${g} ${b})`;
+      ctx.fillRect(px, py, 1, 1);
+    }
+  }
+  ctx.fillStyle = theme.water.back[0];
+  ctx.fillRect(0, START_WATER / zoom - 2, width, height);
+  return (previews[map] = canvas.toDataURL());
+}
+
 // ---------- Efekty ----------
 
 export function createEffects() {
   return { particles: [], smoke: [], texts: [], rings: [], beams: [], shake: 0 };
 }
 
-export function addEffect(effects, fx) {
+export function addEffect(effects, fx, map) {
   const spray = (x, y, n, color, speed) => {
     for (let i = 0; i < n; i++) {
       effects.particles.push({
@@ -133,9 +195,13 @@ export function addEffect(effects, fx) {
     spray(fx.x, fx.y, Math.round(fx.r), ["#96624a", "#FFC93C", "#FF8A5B", "#8BD65A"], 7);
     effects.shake = Math.max(effects.shake, fx.r / 5);
   } else if (fx.type === "splash") {
-    spray(fx.x, fx.y, 18, ["#9fd8ff", "#e8f6ff"], 5);
+    spray(fx.x, fx.y, 18, themeOf(map).water.splash, 5);
   } else if (fx.type === "poof") {
-    spray(fx.x, fx.y, 22, ["#B79CFF", "#F2F4FF"], 4);
+    spray(fx.x, fx.y, 22, fx.color ?? ["#B79CFF", "#F2F4FF"], 4);
+  } else if (fx.type === "dig") {
+    spray(fx.x, fx.y, 4, ["#96624a", "#C79A78"], 4);
+  } else if (fx.type === "build") {
+    spray(fx.x, fx.y, 12, ["#E0A452", "#FFF4D6"], 4);
   } else if (fx.type === "punch") {
     spray(fx.x, fx.y, 10, "#FFF4D6", 4);
   } else if (fx.type === "text") {
@@ -285,7 +351,7 @@ function drawHeld(ctx, turn) {
   if (turn.phase !== "aim" || turn.rope || turn.jetOn || bug.moving || id === "pas" || id === "plecak") return;
   const image = iconImage(id);
   if (!image.complete) return;
-  const aimed = id === "rakieta" || id === "srutowka" || id === "palnik";
+  const aimed = ["rakieta", "srutowka", "palnik", "karabin", "packa", "wiertlo", "szerszen"].includes(id);
   const size = aimed ? 19 : 14;
   ctx.save();
   ctx.translate(bug.x + bug.facing * (aimed ? 8 : 11), bug.y + 3);
@@ -297,57 +363,109 @@ function drawHeld(ctx, turn) {
 
 // ---------- Scena ----------
 
-function drawSky(ctx, width, height) {
+function drawSky(ctx, width, height, theme) {
   const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, "#14195e");
-  sky.addColorStop(0.45, "#3a4fc4");
-  sky.addColorStop(0.75, "#8b7fe0");
-  sky.addColorStop(1, "#ffb199");
+  for (const [i, stop] of [0, 0.45, 0.75, 1].entries()) sky.addColorStop(stop, theme.sky[i]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, width, height);
 }
 
-// Słońce, gwiazdy i dwa pasma wzgórz. Dalsze plany przesuwają się wolniej niż teren.
-function drawBackdrop(ctx, camera, time) {
+// Sylwetka horyzontu: wysokość w punkcie x (ujemna w górę), osobna dla każdego rodzaju krajobrazu.
+const RIDGES = {
+  hills: (x, k) => Math.sin(x / 190 + k * 9) + Math.sin(x / 67 + k * 4) * 0.3,
+  moon: (x, k) => Math.sin(x / 240 + k * 9) * 0.6 + Math.abs(Math.sin(x / 90 + k * 5)) * 0.35,
+  peaks: (x, k) => Math.abs((((x + k * 700) / 170) % 2 + 2) % 2 - 1) * 1.7 - 1 + Math.abs((((x + k * 300) / 53) % 2 + 2) % 2 - 1) * 0.35,
+  mesas: (x, k) => Math.max(-0.75, Math.min(0.8, Math.sin(x / 130 + k * 9) * 3 + Math.sin(x / 47) * 0.6)),
+  city: (x, k) => noise(Math.floor(x / 60), Math.round(k * 100)) * 1.9 - 1.2,
+  cave: (x, k) => Math.sin(x / 150 + k * 9) * 0.5 - Math.max(0, Math.sin(x / 37 + k * 20)) ** 6 * 1.2,
+};
+
+// Słońce, gwiazdy i dwa pasma na horyzoncie. Dalsze plany przesuwają się wolniej niż teren.
+function drawBackdrop(ctx, camera, time, theme) {
   const far = (depth) => [(camera.x - W / 2) * depth, (camera.y - H / 2) * depth];
   ctx.save();
   ctx.translate(...far(0.85));
-  for (let i = 0; i < 60; i++) {
-    ctx.fillStyle = `rgb(255 244 214 / ${0.25 + 0.25 * Math.sin(time / 700 + i)})`;
-    ctx.fillRect((i * 271) % (W + 200) - 100, (i * 131) % 260 - 60, 2, 2);
+  if (theme.stars) {
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = `rgb(255 244 214 / ${0.25 + 0.25 * Math.sin(time / 700 + i)})`;
+      ctx.fillRect((i * 271) % (W + 200) - 100, (i * 131) % 260 - 60, 2, 2);
+    }
   }
-  const glow = ctx.createRadialGradient(1220, 190, 30, 1220, 190, 190);
-  glow.addColorStop(0, "rgb(255 236 170 / 0.55)");
-  glow.addColorStop(1, "rgb(255 236 170 / 0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(1030, 0, 380, 380);
-  oval(ctx, 1220, 190, 44, 44, "#FFE9A8", false);
+  if (theme.disc) {
+    const { x, y, r, color, glow, land } = theme.disc;
+    const light = ctx.createRadialGradient(x, y, r * 0.7, x, y, r * 4.3);
+    light.addColorStop(0, `rgb(${glow} / 0.55)`);
+    light.addColorStop(1, `rgb(${glow} / 0)`);
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r * 4.3, y - r * 4.3, r * 8.6, r * 8.6);
+    oval(ctx, x, y, r, r, color, false);
+    if (land) {
+      // Ziemia widziana z Księżyca.
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.clip();
+      oval(ctx, x - r * 0.35, y - r * 0.3, r * 0.45, r * 0.32, land, false);
+      oval(ctx, x + r * 0.4, y + r * 0.35, r * 0.38, r * 0.5, land, false);
+      oval(ctx, x - r * 0.15, y - r * 0.95, r * 0.6, r * 0.2, "#F2F4FF", false);
+      ctx.restore();
+    }
+  }
   ctx.restore();
 
-  for (const [depth, base, amp, color] of [
-    [0.6, 520, 90, "rgb(72 66 168 / 0.75)"],
-    [0.35, 610, 60, "rgb(46 44 128 / 0.85)"],
-  ]) {
+  const ridge = RIDGES[theme.ridge];
+  const block = theme.ridge === "city";
+  for (const [i, [depth, base, amp]] of [[0.6, 520, 90], [0.35, 610, 60]].entries()) {
+    const step = block ? 60 : theme.ridge === "peaks" || theme.ridge === "cave" ? 10 : 30;
     ctx.save();
     ctx.translate(...far(depth));
-    ctx.fillStyle = color;
+    ctx.fillStyle = theme.hills[i];
     ctx.beginPath();
     ctx.moveTo(-900, H + 900);
-    for (let x = -900; x <= W + 900; x += 30) {
-      ctx.lineTo(x, base + Math.sin(x / 190 + depth * 9) * amp + Math.sin(x / 67 + depth * 4) * amp * 0.3);
+    for (let x = -900; x <= W + 900; x += step) {
+      const y = base + ridge(x, depth) * amp * (block ? 1.7 : 1);
+      ctx.lineTo(x, y);
+      if (block) ctx.lineTo(x + step, y);
     }
     ctx.lineTo(W + 900, H + 900);
     ctx.fill();
+    if (theme.ridge === "cave") {
+      ctx.beginPath();
+      ctx.moveTo(-900, -900);
+      for (let x = -900; x <= W + 900; x += step) ctx.lineTo(x, 250 - i * 90 - ridge(x + 500, depth) * amp);
+      ctx.lineTo(W + 900, -900);
+      ctx.fill();
+    }
+    if (theme.lights) {
+      ctx.fillStyle = theme.lights;
+      ctx.beginPath();
+      for (let x = -900; x <= W + 900; x += step) {
+        const y = base + ridge(x, depth) * amp * 1.7;
+        for (let n = 0; n < 24; n++) {
+          if (noise(x + n * 13, i * 7 + 3) < 0.3) ctx.rect(x + 10 + (n % 3) * 16, y + 14 + Math.floor(n / 3) * 20, 7, 9);
+        }
+      }
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
 
-function drawClouds(ctx, time, wind) {
+// Iskry unoszące się nad lawą.
+function drawEmbers(ctx, level, time) {
+  for (let i = 0; i < 46; i++) {
+    const age = (time / (26 + (i % 7) * 5) + i * 137) % 420;
+    ctx.fillStyle = `rgb(255 ${150 + (i % 4) * 26} 70 / ${0.75 * (1 - age / 420)})`;
+    ctx.fillRect(((i * 379) % W) + Math.sin(time / 600 + i) * 14, level - age, 3, 3);
+  }
+}
+
+function drawClouds(ctx, time, wind, tint) {
   for (let i = 0; i < 9; i++) {
     const x = ((((i * 337 + time * wind * 0.004) % (W + 400)) + W + 400) % (W + 400)) - 200;
     const y = 30 + ((i * 97) % 190);
     const k = 0.7 + (i % 3) * 0.25;
-    ctx.fillStyle = `rgb(255 236 240 / ${0.12 + (i % 3) * 0.06})`;
+    ctx.fillStyle = `rgb(${tint} / ${0.12 + (i % 3) * 0.06})`;
     ctx.beginPath();
     for (const [dx, dy, r] of [[-34, 4, 17], [-10, -8, 25], [20, -3, 21], [42, 6, 14]]) {
       ctx.moveTo(x + dx * k + r * k, y + dy * k);
@@ -370,7 +488,7 @@ function drawWater(ctx, level, time, offset, color, foam) {
   ctx.lineTo(W + 900, H + 900);
   ctx.fill();
   if (!foam) return;
-  ctx.strokeStyle = "rgb(226 246 255 / 0.8)";
+  ctx.strokeStyle = foam;
   ctx.lineWidth = 2;
   ctx.beginPath();
   for (let x = -900; x <= W + 900; x += 12) ctx.lineTo(x, wave(x));
@@ -429,6 +547,80 @@ function drawProjectile(ctx, p, time) {
       ctx.lineTo(-6, 2.5);
       ctx.fill();
     }
+  } else if (p.kind === "drill") {
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    ctx.fillStyle = "#FFC93C";
+    ctx.fillRect(-9, -4, 8, 8);
+    ctx.strokeRect(-9, -4, 8, 8);
+    ctx.fillStyle = "#B9BDD1";
+    ctx.beginPath();
+    ctx.moveTo(-1, -5);
+    ctx.lineTo(10, 0);
+    ctx.lineTo(-1, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const twist = (time / 30) % 4;
+    ctx.beginPath();
+    ctx.moveTo(1 + twist, -3.5);
+    ctx.lineTo(-1 + twist, 3.5);
+    ctx.stroke();
+  } else if (p.kind === "hornet") {
+    ctx.scale(p.vx < 0 ? -1 : 1, 1);
+    ctx.rotate(Math.atan2(p.vy, Math.abs(p.vx)));
+    const flap = Math.sin(time / 12) * 4;
+    ctx.lineWidth = 1;
+    oval(ctx, -1, -7 - flap / 2, 4, 5, "rgb(242 244 255 / 0.75)");
+    ctx.lineWidth = 1.5;
+    oval(ctx, -2, 0, 9, 5, "#FFC93C");
+    ctx.fillStyle = INK;
+    ctx.fillRect(-6, -4, 2.5, 8);
+    ctx.fillRect(-1, -5, 2.5, 10);
+    oval(ctx, 7, -1, 4, 4, "#FF8A5B");
+    oval(ctx, 8.4, -1.8, 1.2, 1.4, INK, false);
+    ctx.beginPath();
+    ctx.moveTo(-11, 0);
+    ctx.lineTo(-15, 0);
+    ctx.stroke();
+  } else if (p.kind === "ant") {
+    ctx.scale(p.dir, 1);
+    const run = Math.sin(time / 28) * 2.5;
+    ctx.beginPath();
+    for (const x of [-4, 0, 4]) {
+      ctx.moveTo(x, 1);
+      ctx.lineTo(x + (x ? run : -run), 5);
+    }
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    oval(ctx, -5, -1, 4, 3.2, "#C23B3B");
+    oval(ctx, 0, -0.5, 2.6, 2.4, "#C23B3B");
+    oval(ctx, 5, -2, 3, 2.8, "#C23B3B");
+    oval(ctx, 6, -2.6, 0.9, 1, "#fff", false);
+    ctx.fillStyle = "#FF4D6D";
+    ctx.fillRect(-7, -9, 8, 5);
+    ctx.strokeRect(-7, -9, 8, 5);
+    oval(ctx, 2.5, -9 - Math.random(), 1.6, 1.6, "#FFC93C", false);
+  } else if (p.kind === "meteor") {
+    ctx.rotate(Math.atan2(p.vy, p.vx));
+    for (let i = 5; i > 0; i--) oval(ctx, -i * 13, Math.sin(time / 40 + i) * 4, 19 - i * 2.4, 15 - i * 2, `rgb(255 ${220 - i * 32} 60 / ${0.7 - i * 0.1})`, false);
+    oval(ctx, 0, 0, 20, 19, "#7A5566");
+    oval(ctx, 6, -6, 5, 4, "#5A3C4E", false);
+    oval(ctx, -5, 5, 4, 3.4, "#5A3C4E", false);
+    oval(ctx, 8, 7, 3, 2.6, "#5A3C4E", false);
+  } else if (p.kind === "flame") {
+    const flicker = 0.75 + Math.sin(time / 55 + p.x) * 0.25;
+    const size = Math.min(1, (p.life - p.age) / 40) * flicker;
+    oval(ctx, 0, -4 * size, 4.5 * size, 8 * size, "rgb(255 106 60 / 0.85)", false);
+    oval(ctx, 0, -2.5 * size, 2.6 * size, 5 * size, "#FFD95C", false);
+  } else if (p.kind === "bottle") {
+    ctx.rotate(time / 110);
+    ctx.fillStyle = "#5FBF8A";
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -2, 7, 10, 2);
+    ctx.rect(-1.5, -7, 3, 5);
+    ctx.fill();
+    ctx.stroke();
+    oval(ctx, 0, -9, 2.5 + Math.random(), 3.5, "#FFC93C", false);
   } else if (p.kind === "dynamite") {
     ctx.fillStyle = "#FF4D6D";
     ctx.fillRect(-3, -8, 6, 16);
@@ -449,6 +641,16 @@ function drawProjectile(ctx, p, time) {
   }
   ctx.restore();
   if (p.fuse > 0) label(ctx, p.x, p.y - 14, String(Math.ceil(p.fuse / TPS)), "#FFF4D6", 12);
+}
+
+function drawMine(ctx, mine, time) {
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = INK;
+  oval(ctx, mine.x, mine.y + 2, 7, 4, "#5B6183");
+  oval(ctx, mine.x, mine.y - 0.5, 4, 2.6, "#8E93B5");
+  // Lampka: rzadko mruga, gdy mina czeka, i szybko, gdy zaraz wybuchnie.
+  const lit = mine.fuse ? time % 160 < 80 : !mine.fresh && time % 1500 < 180;
+  oval(ctx, mine.x, mine.y - 3, 1.8, 1.8, lit ? "#FF4D6D" : "#4A2335");
 }
 
 function label(ctx, x, y, text, color, size) {
@@ -507,19 +709,21 @@ function drawAim(ctx, turn) {
 export function draw(ctx, view) {
   const { turn, terrain, effects, camera, width, height, time, aiming } = view;
   const s = turn.s;
+  const theme = themeOf(s.map);
   const ratio = ctx.canvas.width / width;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  drawSky(ctx, width, height);
+  drawSky(ctx, width, height, theme);
   const shake = effects.shake;
   ctx.translate(width / 2, height / 2);
   ctx.scale(camera.scale, camera.scale);
   ctx.translate(-camera.x + (Math.random() - 0.5) * shake, -camera.y + (Math.random() - 0.5) * shake);
 
-  drawBackdrop(ctx, camera, time);
-  drawClouds(ctx, time, s.wind);
-  drawWater(ctx, s.water, time, -8, ["#4a7be0", "#1d2f8f"]);
+  drawBackdrop(ctx, camera, time, theme);
+  if (theme.clouds) drawClouds(ctx, time, s.wind, theme.clouds);
+  drawWater(ctx, s.water, time, -8, theme.water.back);
   ctx.drawImage(terrain.canvas, 0, 0);
 
+  for (const mine of s.mines) drawMine(ctx, mine, time);
   for (const crate of s.crates) drawCrate(ctx, crate, !solid(turn.mask, crate.x, crate.y + 8));
 
   if (turn.rope) {
@@ -572,7 +776,25 @@ export function draw(ctx, view) {
 
   if (aiming) drawAim(ctx, turn);
 
-  if (turn.target) {
+  if (turn.target && turn.weapon === "kladka") {
+    // Podgląd kładki: tak stanie po „Ognia”.
+    const [x, y] = turn.target;
+    const a = (turn.aim * Math.PI) / 180;
+    const dx = Math.cos(a) * activeBug(turn).facing * PLANK;
+    const dy = -Math.sin(a) * PLANK;
+    ctx.lineCap = "round";
+    for (const [color, thick] of [[INK, 14], ["#E0A452", 10]]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = thick;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(x - dx, y - dy);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+    }
+    ctx.lineCap = "butt";
+    ctx.globalAlpha = 1;
+  } else if (turn.target) {
     const [x, y] = turn.target;
     ctx.strokeStyle = "#FF4D6D";
     ctx.lineWidth = 3;
@@ -628,6 +850,7 @@ export function draw(ctx, view) {
     fire.addColorStop(1, "rgb(255 90 70 / 0)");
     oval(ctx, ring.x, ring.y, radius, radius, fire, false);
   }
-  drawWater(ctx, s.water, time, 2, ["rgb(86 170 236 / 0.82)", "rgb(30 52 140 / 0.95)"], true);
+  drawWater(ctx, s.water, time, 2, theme.water.front, theme.water.foam);
+  if (theme.embers) drawEmbers(ctx, s.water, time);
   for (const t of effects.texts) label(ctx, t.x, t.y, t.text, t.color, 15);
 }
