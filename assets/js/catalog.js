@@ -543,6 +543,17 @@ export const games = [
     status: "ready",
   },
   {
+    slug: "rebajly",
+    name: "Rębajły",
+    pitch: "Dwaj rycerze na pomoście nad krokodylami. Planujecie po trzy ruchy w tajemnicy, a potem patrzycie, komu odpadła ręka, noga albo głowa. Bez rąk i nóg da się jeszcze gryźć.",
+    category: "arcade",
+    players: "2",
+    time: "10 min",
+    mode: "phones",
+    color: "#FF6F91",
+    status: "ready",
+  },
+  {
     slug: "nokaut",
     name: "Nokaut",
     pitch: "Bijatyka 3D z sześcioma postaciami: od górala po robota z kotła i rynien. Turniej, walka z komputerem, trening albo pojedynek we dwoje na jednym urządzeniu.",
