@@ -44,13 +44,13 @@ function tone(from, to, seconds, type = "square", volume = 0.08, delay = 0) {
   osc.stop(at + seconds);
 }
 
-function noise(seconds, cutoff, volume) {
+function noise(seconds, cutoff, volume, delay = 0) {
   if (!noiseBuffer) {
     noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  const at = context.currentTime;
+  const at = context.currentTime + delay;
   const source = context.createBufferSource();
   const filter = context.createBiquadFilter();
   const gain = context.createGain();
@@ -103,6 +103,30 @@ const SOUNDS = {
   message: () => {
     tone(880, 880, 0.07, "sine", 0.09);
     tone(1170, 1170, 0.12, "sine", 0.09, 0.08);
+  },
+  grab: () => tone(240, 120, 0.12, "square", 0.08),
+  stab: () => {
+    noise(0.09, 5000, 0.35);
+    tone(260, 60, 0.14, "sawtooth", 0.14);
+  },
+  scream: () => {
+    tone(700, 1300, 0.12, "sawtooth", 0.07);
+    for (let i = 0; i < 6; i++) tone(1300 - i * 90, 1080 - i * 90, 0.1, "sawtooth", 0.07, 0.12 + i * 0.09);
+  },
+  saw: () => {
+    noise(0.09, 3200, 0.22);
+    noise(0.1, 1800, 0.26, 0.09);
+    tone(95, 70, 0.17, "sawtooth", 0.07);
+  },
+  behead: () => {
+    noise(0.12, 9000, 0.4);
+    noise(0.5, 1300, 0.4, 0.06);
+    tone(150, 38, 0.35, "sine", 0.32, 0.04);
+  },
+  gush: () => noise(0.32, 1100, 0.14),
+  thud: () => {
+    tone(120, 45, 0.13, "sine", 0.28);
+    noise(0.08, 700, 0.2);
   },
   rope: () => tone(700, 300, 0.1, "triangle", 0.1),
   miss: () => tone(200, 140, 0.18, "square", 0.06),
