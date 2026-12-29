@@ -65,6 +65,18 @@ const FILES = [
   "games/para-rira-raj/hasla.js",
   "games/para-rira-raj/muzyka.js",
 
+  "games/rebajly/",
+  "games/rebajly/index.html",
+  "games/rebajly/rebajly.css",
+  "games/rebajly/rebajly.js",
+  "games/rebajly/zasady.js",
+  "games/rebajly/scena.js",
+  "games/rebajly/rycerz.js",
+  "games/rebajly/ruchy.js",
+  "games/rebajly/teksty.js",
+  "games/rebajly/ikony.js",
+  "games/rebajly/dzwieki.js",
+
   "games/rewolwer/",
   "games/rewolwer/index.html",
   "games/rewolwer/rewolwer.css",

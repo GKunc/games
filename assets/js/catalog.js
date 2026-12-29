@@ -591,6 +591,17 @@ export const games = [
     added: "2026-12-27",
     status: "ready",
   },
+  {
+    slug: "rebajly",
+    name: "Rębajły",
+    pitch: "Dwaj rycerze na pomoście nad krokodylami. Planujecie po trzy ruchy w tajemnicy, a potem patrzycie, komu odpadła ręka, noga albo głowa. Bez rąk i nóg da się jeszcze gryźć.",
+    category: "arcade",
+    players: "2",
+    time: "10 min",
+    mode: "phones",
+    color: "#FF6F91",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.
