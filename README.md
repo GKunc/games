@@ -27,8 +27,8 @@ assets/css/game.css         wspólne style stron gier (pasek górny, ekran start
 assets/css/team-rounds.css  style gier drużynowych na czas
 assets/css/solo.css         wspólne style prostych gier jednoosobowych (wyniki, plansza, nakładka końca gry)
 assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
-assets/js/home.js           renderowanie ekranu wyboru, wyszukiwarka i filtry
-assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
+assets/js/home.js           renderowanie ekranu wyboru, najczęściej grane, wyszukiwarka i filtry
+assets/js/pwa.js            rejestracja service workera i liczenie, w co się gra, dołączane do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła
 assets/js/chat.js           czat w pokoju gry na dwóch telefonach (Bitwa, Statki)
@@ -75,6 +75,10 @@ Gry jednoosobowe na telefon (każda działa bez internetu, rekordy i postęp zos
 Korzystają ze wspólnych `assets/css/solo.css` i `assets/js/solo.js`, każda ma własny folder w `games/`.
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
+
+## Najczęściej grane
+
+Na górze ekranu wyboru jest do sześciu gier, w które najczęściej gra się na danym urządzeniu. Liczy je `assets/js/pwa.js`, więc nowa gra nie wymaga niczego poza dołączeniem tego pliku i paskiem z klasą `topbar`. Punkt daje pierwsze dotknięcie gry (najwyżej jeden na pół godziny), a punkty tracą połowę wagi co 30 dni. Dane są tylko w `localStorage`, pod kluczem `wieczor-gier:grane`.
 
 ## Słownik
 

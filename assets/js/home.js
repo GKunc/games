@@ -31,6 +31,8 @@ const searchClear = document.getElementById("search-clear");
 const searchStatus = document.getElementById("search-status");
 const searchAll = document.getElementById("search-all");
 
+const MOST_PLAYED = 6;
+
 const params = new URLSearchParams(location.search);
 let active = categories.some((c) => c.id === params.get("rodzaj")) ? params.get("rodzaj") : "all";
 searchInput.value = params.get("szukaj") ?? "";
@@ -141,6 +143,22 @@ function renderShelf(found) {
   searchStatus.textContent = query ? (sorted.length ? `Znalezione gry: ${sorted.length}` : emptyEl.textContent) : "";
 }
 
+// Skróty do gier, w które najczęściej gra się na tym urządzeniu (liczy je pwa.js).
+// Nie zależą od filtra ani wyszukiwania, więc zawsze są w tym samym miejscu.
+function renderMostPlayed() {
+  const section = document.getElementById("frequent");
+  if (!section) return; // stary index.html z pamięci przeglądarki
+  const list = window
+    .mostPlayed()
+    .map((slug) => games.find((g) => g.slug === slug && g.status === "ready"))
+    .filter(Boolean)
+    .slice(0, MOST_PLAYED);
+  document.getElementById("frequent-list").innerHTML = list
+    .map((g) => `<li><a class="quick" href="games/${g.slug}/" style="--box:${g.color}">${escape(g.name)}</a></li>`)
+    .join("");
+  section.hidden = list.length === 0;
+}
+
 function render() {
   const found = findGames();
   renderFilters(found);
@@ -221,6 +239,12 @@ installButton.addEventListener("click", async () => {
 
 window.addEventListener("pwa-installable", renderInstall);
 
+// Gest „wstecz” przywraca stronę z pamięci bez uruchamiania skryptu, a w międzyczasie ktoś w coś zagrał.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) renderMostPlayed();
+});
+
 searchEl.hidden = false;
+renderMostPlayed();
 render();
 renderInstall();

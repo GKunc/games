@@ -57,3 +57,56 @@
     });
   window.pwaReady.catch(() => {});
 })();
+
+// Liczy, w co gra się na tym urządzeniu, żeby ekran wyboru pokazał najczęstsze gry na górze.
+// Jest w tym pliku, bo dołącza go każda gra. Dane zostają w localStorage.
+// Punkt daje dotknięcie gry (samo wejście i powrót nie), najwyżej jeden na pół godziny,
+// więc odświeżenie strony niczego nie nabija. Z czasem punkty tracą wagę (połowę co 30 dni),
+// żeby dawne ulubione gry ustępowały tym, w które gra się teraz.
+
+(() => {
+  const KEY = "wieczor-gier:grane"; // { slug: { points, last } }, last to czas ostatniego punktu
+  const SESSION = 30 * 60 * 1000;
+  const HALF_LIFE = 30 * 24 * 60 * 60 * 1000;
+
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(KEY)) || {};
+    } catch {
+      return {};
+    }
+  }
+
+  const pointsNow = (entry, now) => (entry ? entry.points * 0.5 ** (Math.max(0, now - entry.last) / HALF_LIFE) : 0);
+
+  // Foldery gier, od najczęściej granej.
+  window.mostPlayed = () => {
+    const now = Date.now();
+    const played = load();
+    return Object.keys(played).sort((a, b) => pointsNow(played[b], now) - pointsNow(played[a], now));
+  };
+
+  const gamesRoot = new URL("../../games/", document.currentScript.src).href;
+  const here = location.href.split(/[?#]/)[0];
+  if (!here.startsWith(gamesRoot)) return;
+  const slug = here.slice(gamesRoot.length).split("/")[0];
+  let counted = load()[slug]?.last ?? 0;
+
+  function count(event) {
+    const now = Date.now();
+    if (Math.abs(now - counted) < SESSION) return;
+    if (event.target.closest?.(".topbar")) return; // pasek z powrotem do listy to jeszcze nie gra
+    counted = now;
+    const played = load();
+    played[slug] = { points: pointsNow(played[slug], now) + 1, last: now };
+    try {
+      localStorage.setItem(KEY, JSON.stringify(played));
+    } catch {
+      // Tryb prywatny albo brak miejsca: gra działa dalej, tylko bez liczenia.
+    }
+  }
+
+  // Na window i w fazie przechwytywania, żeby gra nie mogła zatrzymać zdarzenia wcześniej.
+  window.addEventListener("pointerdown", count, { capture: true, passive: true });
+  window.addEventListener("keydown", count, { capture: true });
+})();
