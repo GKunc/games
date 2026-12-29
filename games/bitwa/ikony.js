@@ -26,6 +26,13 @@ const ART = {
     <path d="M7 26 H29 V29 H7 Z" fill="#4A4F6E" ${line}/>
     <path d="M7 9 H17" fill="none" ${line}/>
     <path d="M22 9 L29 6 M23 14 H30" fill="none" stroke="#FFC93C" stroke-width="2.4" stroke-linecap="round"/>`,
+  noz: `
+    <path d="M12 17 L25 4 Q30 1 30 6 Q28 15 18 23 Z" fill="#F2F4FF" ${line}/>
+    <path d="M22 7 L25 4 Q30 1 30 6 Q28 15 18 23 L15.5 20.5 Q21 17 20 13 Q24 12 22 7 Z" fill="#C1121F"/>
+    <path d="M12 17 L25 4 Q30 1 30 6 Q28 15 18 23 Z" fill="none" ${line}/>
+    <path d="M11 16 L19 24 L16.5 26 L9 18.5 Z" fill="#B9BDD1" ${line}/>
+    <path d="M10 19.5 L15.5 25 L8 30 Q4 31 2.5 28.5 Q1.5 26 4 24 Z" fill="#7A3B22" ${line}/>
+    <path d="M25 19 Q28 23.5 25 25 Q22 23.5 25 19 Z" fill="#C1121F" ${line}/>`,
   szyszka: `
     <path d="M16 6 Q26 12 25 21 Q22 29 16 30 Q10 29 7 21 Q6 12 16 6 Z" fill="#B5763F" ${line}/>
     <path d="M9 14 Q13 18 16 14 Q19 18 23 14 M8 20 Q12 24 16 20 Q20 24 24 20 M11 26 Q14 28 16 25 Q18 28 21 26" fill="none" stroke="${INK}" stroke-width="1.6"/>
