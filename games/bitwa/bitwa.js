@@ -518,6 +518,10 @@ function showFx(view, loud = true) {
     if (!loud) continue;
     if (fx.type === "sound") play(fx.name, fx.r);
     else if (fx.type === "code") spells.push(codeText(fx.id, fx.on));
+    else if (fx.type === "skull") {
+      const now = performance.now();
+      if (!(view.notice?.until > now)) view.notice = { text: "Spada skrzynka z czaszką!", until: now + NOTICE_FOR };
+    }
     else addEffect(view.effects, fx, turn.s.map);
   }
   turn.fx.length = 0;
@@ -838,8 +842,9 @@ function toggleWeapons(view) {
   panel.innerHTML = `
     <div class="weapon-list">${S.WEAPONS.map((w) => {
       const left = S.ammoLeft(turn, w.id);
-      return `<button type="button" class="weapon" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${iconSvg(w.id)}${w.name}<small>${left < 0 ? "∞" : left}</small></button>`;
+      return `<button type="button" class="weapon" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${iconSvg(w.id)}${w.name}<small>${left < 0 ? "∞" : w.extra && !left && turn.s.gore ? iconSvg("czaszka") : left}</small></button>`;
     }).join("")}</div>
+    ${turn.s.gore ? `<p class="weapon-note">${iconSvg("czaszka")} Tylko ze skrzynki z czaszką. Czasem spada z nieba.</p>` : ""}
     <div class="fuses">Lont:${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="weapon" data-fuse="${n}" aria-pressed="${n === turn.fuse}">${n} s</button>`).join("")}</div>`;
   panel.hidden = false;
 }

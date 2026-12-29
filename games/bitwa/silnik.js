@@ -31,24 +31,25 @@ const MAX_SPEED = 11;
 const SAFE_FALL = 5.4;
 
 // ammo: -1 bez limitu, 0 tylko ze skrzynek. sky: spada z nieba, więc nie działa pod sufitem.
+// extra: tylko ze skrzynki z czaszką, w zwykłych jej nie ma.
 export const WEAPONS = [
   { id: "rakieta", name: "Rakieta", ammo: -1, aim: true, charge: true, hint: "Przytrzymaj „Ognia”, żeby nabrać mocy. Znosi ją wiatr." },
   { id: "granat", name: "Granat", ammo: -1, aim: true, charge: true, fuse: true, hint: "Odbija się i wybucha po ustawionym czasie." },
   { id: "srutowka", name: "Śrutówka", ammo: -1, aim: true, hint: "Dwa strzały w turze, prosto do celu." },
   { id: "kopniak", name: "Kopniak", ammo: -1, hint: "Posyła stojącego obok w powietrze, najlepiej do wody." },
   { id: "noz", name: "Nóż", ammo: 1, hint: "Podejdź tuż do żuka. Odcina głowę, ile by nie miał życia." },
-  { id: "pila", name: "Piła", ammo: 1, hint: "Biegniesz z nią przed siebie i przecinasz na pół pierwszego, kogo spotkasz. Uważaj na krawędzie." },
-  { id: "harpun", name: "Harpun", ammo: 2, aim: true, hint: "Nadziewa każdego po drodze i ciągnie, aż wbije się w ziemię." },
+  { id: "pila", name: "Piła", ammo: 0, extra: true, hint: "Biegniesz z nią przed siebie i przecinasz na pół pierwszego, kogo spotkasz. Uważaj na krawędzie." },
+  { id: "harpun", name: "Harpun", ammo: 0, extra: true, aim: true, hint: "Nadziewa każdego po drodze i ciągnie, aż wbije się w ziemię." },
   { id: "karabin", name: "Karabin", ammo: 2, aim: true, hint: "Seria dziesięciu strzałów. W trakcie możesz ruszać celownikiem." },
   { id: "packa", name: "Packa", ammo: 1, aim: true, hint: "Wybija stojącego obok bardzo daleko, tam gdzie celujesz." },
   { id: "koktajl", name: "Koktajl", ammo: 2, aim: true, charge: true, hint: "Rozlewa ogień, który parzy każdego, kto w nim stoi. Znosi go wiatr." },
-  { id: "kwas", name: "Kwas", ammo: 2, aim: true, charge: true, hint: "Rozpuszcza ziemię i każdego, kto w nim stoi. Znosi go wiatr." },
+  { id: "kwas", name: "Kwas", ammo: 0, extra: true, aim: true, charge: true, hint: "Rozpuszcza ziemię i każdego, kto w nim stoi. Znosi go wiatr." },
   { id: "szyszka", name: "Szyszka", ammo: 2, aim: true, charge: true, fuse: true, hint: "Po wybuchu rozsypuje pięć łusek." },
   { id: "wiertlo", name: "Wiertło", ammo: 2, aim: true, charge: true, hint: "Wwierca się w ziemię i wybucha dopiero w środku." },
   { id: "mina", name: "Mina", ammo: 2, hint: "Zostaje na mapie. Wybucha, gdy ktoś podejdzie, ty też." },
   { id: "dynamit", name: "Dynamit", ammo: 1, hint: "Kładziesz pod nogami i uciekasz." },
   { id: "mrowka", name: "Mrówka", ammo: 1, hint: "Biegnie przed siebie z ładunkiem. Drugie „Ognia” ją wysadza." },
-  { id: "walec", name: "Walec", ammo: 1, hint: "Jedzie przed siebie, rozjeżdża wszystkich i na końcu wybucha." },
+  { id: "walec", name: "Walec", ammo: 0, extra: true, hint: "Jedzie przed siebie, rozjeżdża wszystkich i na końcu wybucha." },
   { id: "szerszen", name: "Szerszeń", ammo: 1, aim: true, target: true, hint: "Dotknij celu na mapie, potem „Ognia”. Sam do niego doleci." },
   { id: "nalot", name: "Nalot", ammo: 1, target: true, sky: true, hint: "Dotknij miejsca na mapie, potem „Ognia”." },
   { id: "meteor", name: "Meteor", ammo: 0, target: true, sky: true, hint: "Dotknij miejsca na mapie, potem „Ognia”. I uciekaj." },
@@ -111,6 +112,7 @@ export const DYING = { strzepy: 70, polowy: 100, glowa: 46, szkielet: 130, spalo
 const blast = (t, kind, x, y) => explode(t, x, y, ...BLAST[kind]);
 const FUSED = ["grenade", "cone", "dynamite"]; // wybuchają po czasie
 const HAT = ["rocket", "grenade", "cone", "bottle", "drill", "dynamite", "bomb", "ant", "acid"]; // co może wylecieć po kodzie KAPELUSZ
+const SKULL_CHANCE = 0.25;        // na turę, najwyżej jedna skrzynka z czaszką naraz
 const MAX_CRATES = 12;            // więcej skrzynek kod MIKOŁAJ nie zrzuci
 
 const NAMES = {
@@ -319,7 +321,7 @@ function castCode(t, id) {
   const on = !s.codes.includes(id);
   t.fx.push({ type: "code", id, on }, { type: "sound", name: "magic" });
   if (id === "hokuspokus") swapBugs(t);
-  if (id === "mikolaj") for (let i = 0; i < 6 && s.crates.length < MAX_CRATES; i++) dropCrate(s, t.mask, true);
+  if (id === "mikolaj") for (let i = 0; i < 6 && s.crates.length < MAX_CRATES; i++) dropCrate(s, t.mask, true, s.gore && i === 5);
   if (CODE[id].once) t.cast.push(id);
   else s.codes = on ? [...s.codes, id] : s.codes.filter((c) => c !== id);
   t.gravity = gravityOf(s);
@@ -1516,12 +1518,16 @@ function collectCrates(t) {
       t.s.ammo[bug.team][crate.gift] += 1;
       t.fx.push({ type: "text", x: bug.x, y: bug.y - R - 12, text: `+1 ${WEAPON[crate.gift].name}`, team: bug.team });
     }
-    t.fx.push({ type: "sound", name: "pickup" });
+    t.fx.push({ type: "sound", name: isSkull(crate) ? "skull" : "pickup" });
     return false;
   });
 }
 
+// Skrzynka z czaszką: w środku losowa broń z extra, ale jaka, wiadomo dopiero po otwarciu.
+export const isSkull = (crate) => Boolean(WEAPON[crate.gift]?.extra);
+
 function stepCrates(t) {
+  if (t.tick === 1 && t.s.crates.some((c) => c.fresh)) t.fx.push({ type: "skull" }, { type: "sound", name: "skull" });
   for (const crate of t.s.crates) {
     if (!solid(t.mask, crate.x, crate.y + 8)) crate.y += 1;
   }
@@ -1634,13 +1640,15 @@ function passTurn(s, mask) {
   s.wind = rollWind(s);
   if (s.turnNo >= SUDDEN_DEATH_TURN) s.water -= 14;
   if (s.turnNo >= 2 && s.crates.length < 3 && random(s) < 0.35) dropCrate(s, mask);
+  if (s.gore && s.turnNo >= 2 && !s.crates.some(isSkull) && random(s) < SKULL_CHANCE) dropCrate(s, mask, true, true);
   return s;
 }
 
 // falling: skrzynka zaczyna na górze i opada na spadochronie, zamiast od razu stać na ziemi.
-function dropCrate(s, mask, falling = false) {
+function dropCrate(s, mask, falling = false, skull = false) {
   // Tylko to, czego da się użyć na tej mapie i w tej partii.
-  const gifts = ["hp", "hp", "hp", "hp", "hp", ...Object.keys(s.ammo.a)];
+  const weapons = Object.keys(s.ammo.a).filter((id) => Boolean(WEAPON[id].extra) === skull);
+  const gifts = skull ? weapons : ["hp", "hp", "hp", "hp", "hp", ...weapons];
   for (let attempt = 0; attempt < 20; attempt++) {
     const x = randomInt(s, 120, W - 120);
     let y = 20;
@@ -1649,7 +1657,7 @@ function dropCrate(s, mask, falling = false) {
     while (y < s.water && !solid(mask, x, y + 8)) y++;
     if (y >= s.water - 10 || solid(mask, x, y)) continue;
     if (s.bugs.some((b) => !b.dead && length(b.x - x, b.y - y) < 40)) continue;
-    s.crates.push({ x, y: falling ? top : y, gift: gifts[randomInt(s, 0, gifts.length - 1)] });
+    s.crates.push({ x, y: falling ? top : y, gift: gifts[randomInt(s, 0, gifts.length - 1)], ...(skull ? { fresh: true } : {}) }); // fresh: tylko w pierwszej turze
     return;
   }
 }

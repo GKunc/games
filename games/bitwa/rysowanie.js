@@ -1,6 +1,6 @@
 // Obraz Bitwy na płótnie: niebo, teren, żuki, pociski i efekty. Niczego w grze nie zmienia.
 
-import { W, H, R, TPS, PLANK, START_WATER, activeBug, knifeTarget, solid } from "./silnik.js";
+import { W, H, R, TPS, PLANK, START_WATER, activeBug, isSkull, knifeTarget, solid } from "./silnik.js";
 import { generateTerrain } from "./mapy.js";
 import { themeOf } from "./motywy.js";
 import { iconImage } from "./ikony.js";
@@ -547,8 +547,10 @@ function drawWater(ctx, level, time, offset, color, foam) {
   ctx.stroke();
 }
 
-function drawCrate(ctx, crate, falling) {
+function drawCrate(ctx, crate, falling, time) {
   const { x, y } = crate;
+  const skull = isSkull(crate);
+  if (skull) oval(ctx, x, y, 17 + Math.sin(time / 260) * 2, 17 + Math.sin(time / 260) * 2, "rgb(224 32 46 / 0.28)", false);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   if (falling) {
@@ -561,7 +563,7 @@ function drawCrate(ctx, crate, falling) {
     ctx.lineTo(x, y - 9);
     ctx.stroke();
     for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = i === 1 ? "#FFF4D6" : "#FF4D6D";
+      ctx.fillStyle = skull ? (i === 1 ? "#3A2140" : BLOOD[0]) : i === 1 ? "#FFF4D6" : "#FF4D6D";
       ctx.beginPath();
       ctx.moveTo(x, y - 24);
       ctx.arc(x, y - 24, 19, Math.PI * (1 + i / 3), Math.PI * (1 + (i + 1) / 3));
@@ -570,12 +572,12 @@ function drawCrate(ctx, crate, falling) {
       ctx.stroke();
     }
   }
-  ctx.fillStyle = crate.gift === "hp" ? "#FFF4D6" : "#E0A452";
+  ctx.fillStyle = skull ? "#3A2140" : crate.gift === "hp" ? "#FFF4D6" : "#E0A452";
   ctx.beginPath();
   ctx.roundRect(x - 9, y - 9, 18, 18, 3);
   ctx.fill();
   ctx.stroke();
-  const image = iconImage(crate.gift);
+  const image = iconImage(skull ? "czaszka" : crate.gift);
   if (image.complete) ctx.drawImage(image, x - 7.5, y - 7.5, 15, 15);
 }
 
@@ -831,7 +833,7 @@ export function draw(ctx, view) {
   ctx.drawImage(terrain.canvas, 0, 0);
 
   for (const mine of s.mines) drawMine(ctx, mine, time);
-  for (const crate of s.crates) drawCrate(ctx, crate, !solid(turn.mask, crate.x, crate.y + 8));
+  for (const crate of s.crates) drawCrate(ctx, crate, !solid(turn.mask, crate.x, crate.y + 8), time);
 
   if (turn.rope) {
     const bug = activeBug(turn);

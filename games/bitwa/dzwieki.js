@@ -177,6 +177,10 @@ const SOUNDS = {
     noise(0.06, 3000, 0.28, 0.08);
     noise(0.2, 4200, 0.09, 0.1);
   },
+  skull: () => {
+    [220, 208, 147].forEach((note, i) => tone(note, note * 0.97, 0.3, "sawtooth", 0.08, i * 0.16));
+    tone(73, 55, 0.8, "sine", 0.22, 0.32);
+  },
   rope: () => tone(700, 300, 0.1, "triangle", 0.1),
   miss: () => tone(200, 140, 0.18, "square", 0.06),
   turn: () => {

@@ -12,7 +12,7 @@ export const CODES = [
   { id: "kapelusz", name: "KAPELUSZ", text: "Rakieta, granat, koktajl, kwas, szyszka i wiertło strzelają czymś zupełnie innym." },
   { id: "disco", name: "DISCO", text: "Zaczyna się dyskoteka i żuki tańczą." },
   { id: "hokuspokus", name: "HOKUS POKUS", text: "Wszystkie żuki zamieniają się miejscami.", once: true },
-  { id: "mikolaj", name: "MIKOŁAJ", text: "Z nieba spada sześć skrzynek.", once: true },
+  { id: "mikolaj", name: "MIKOŁAJ", text: "Z nieba spada sześć skrzynek, jedna z czaszką.", once: true },
 ];
 
 export const CODE = Object.fromEntries(CODES.map((c) => [c.id, c]));

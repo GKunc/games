@@ -62,6 +62,13 @@ const ART = {
     <path d="M10.5 5 H21.5" fill="none" ${line}/>
     <circle cx="12" cy="24" r="2" fill="#F2FFD0" ${line}/>
     <circle cx="19" cy="22" r="1.5" fill="#F2FFD0" ${line}/>`,
+  czaszka: `
+    <path d="M10 22 H22 V28 Q22 30 20 30 H12 Q10 30 10 28 Z" fill="#FFF4D6" ${line}/>
+    <path d="M16 3 Q28 3 28 14 Q28 23 20 24 H12 Q4 23 4 14 Q4 3 16 3 Z" fill="#FFF4D6" ${line}/>
+    <ellipse cx="10.5" cy="14.5" rx="3.6" ry="4" fill="${INK}"/>
+    <ellipse cx="21.5" cy="14.5" rx="3.6" ry="4" fill="${INK}"/>
+    <path d="M16 18 L14.4 21 H17.6 Z" fill="${INK}"/>
+    <path d="M14 25.5 V29 M18 25.5 V29" fill="none" stroke="${INK}" stroke-width="1.6"/>`,
   szyszka: `
     <path d="M16 6 Q26 12 25 21 Q22 29 16 30 Q10 29 7 21 Q6 12 16 6 Z" fill="#B5763F" ${line}/>
     <path d="M9 14 Q13 18 16 14 Q19 18 23 14 M8 20 Q12 24 16 20 Q20 24 24 20 M11 26 Q14 28 16 25 Q18 28 21 26" fill="none" stroke="${INK}" stroke-width="1.6"/>
