@@ -33,6 +33,42 @@ const ART = {
     <path d="M11 16 L19 24 L16.5 26 L9 18.5 Z" fill="#B9BDD1" ${line}/>
     <path d="M10 19.5 L15.5 25 L8 30 Q4 31 2.5 28.5 Q1.5 26 4 24 Z" fill="#7A3B22" ${line}/>
     <path d="M25 19 Q28 23.5 25 25 Q22 23.5 25 19 Z" fill="#C1121F" ${line}/>`,
+  pila: `
+    <rect x="13" y="13" width="18" height="7" rx="3.5" fill="#C9CEE0" ${line}/>
+    <path d="M20 13 H27.5 Q31 13 31 16.5 Q31 20 27.5 20 H18 Q22 17 20 13 Z" fill="#C1121F"/>
+    <path d="M16 11.5 V9.5 M20 11.5 V9.5 M24 11.5 V9.5 M28 12 V10 M17 21.5 V23.5 M21 21.5 V23.5 M25 21.5 V23.5" fill="none" ${line}/>
+    <rect x="13" y="13" width="18" height="7" rx="3.5" fill="none" ${line}/>
+    <path d="M4 12 Q9 3 15 11" fill="none" ${line}/>
+    <rect x="2" y="11" width="14" height="13" rx="3.5" fill="#FF6B2C" ${line}/>
+    <circle cx="8.5" cy="17.5" r="3" fill="#4A4F6E" ${line}/>`,
+  harpun: `
+    <path d="M2 16 H23" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M2 16 H23" fill="none" stroke="#B9BDD1" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M31 16 L18 8.5 L22 16 L18 23.5 Z" fill="#F2F4FF" ${line}/>
+    <path d="M31 16 L18 8.5 L22 16 Z" fill="#C1121F" ${line}/>
+    <path d="M4 16 Q2 25 9 26 Q15 26 13 21" fill="none" stroke="#E5B567" stroke-width="2" stroke-linecap="round"/>`,
+  walec: `
+    <path d="M5 13 V4 H18 V13" fill="none" ${line}/>
+    <path d="M3 4 H20" fill="none" ${line}/>
+    <rect x="2" y="12" width="18" height="10" rx="2.5" fill="#FFC93C" ${line}/>
+    <circle cx="7" cy="24" r="5" fill="#6B7095" ${line}/>
+    <circle cx="22" cy="20" r="9" fill="#B9BDD1" ${line}/>
+    <path d="M22 11 A9 9 0 0 1 31 20 L22 20 Z" fill="#C1121F" ${line}/>
+    <circle cx="22" cy="20" r="2.6" fill="#4A4F6E" ${line}/>`,
+  kwas: `
+    <path d="M12 12 V6 H20 V12 L27 25 Q29 30 24 30 H8 Q3 30 5 25 Z" fill="#E9F6FF" ${line}/>
+    <path d="M9.5 18 H22.5 L26 25 Q27.6 28.9 24 28.9 H8 Q4.4 28.9 6 25 Z" fill="#B6F23C"/>
+    <path d="M12 12 V6 H20 V12 L27 25 Q29 30 24 30 H8 Q3 30 5 25 Z" fill="none" ${line}/>
+    <path d="M10.5 5 H21.5" fill="none" ${line}/>
+    <circle cx="12" cy="24" r="2" fill="#F2FFD0" ${line}/>
+    <circle cx="19" cy="22" r="1.5" fill="#F2FFD0" ${line}/>`,
+  czaszka: `
+    <path d="M10 22 H22 V28 Q22 30 20 30 H12 Q10 30 10 28 Z" fill="#FFF4D6" ${line}/>
+    <path d="M16 3 Q28 3 28 14 Q28 23 20 24 H12 Q4 23 4 14 Q4 3 16 3 Z" fill="#FFF4D6" ${line}/>
+    <ellipse cx="10.5" cy="14.5" rx="3.6" ry="4" fill="${INK}"/>
+    <ellipse cx="21.5" cy="14.5" rx="3.6" ry="4" fill="${INK}"/>
+    <path d="M16 18 L14.4 21 H17.6 Z" fill="${INK}"/>
+    <path d="M14 25.5 V29 M18 25.5 V29" fill="none" stroke="${INK}" stroke-width="1.6"/>`,
   szyszka: `
     <path d="M16 6 Q26 12 25 21 Q22 29 16 30 Q10 29 7 21 Q6 12 16 6 Z" fill="#B5763F" ${line}/>
     <path d="M9 14 Q13 18 16 14 Q19 18 23 14 M8 20 Q12 24 16 20 Q20 24 24 20 M11 26 Q14 28 16 25 Q18 28 21 26" fill="none" stroke="${INK}" stroke-width="1.6"/>

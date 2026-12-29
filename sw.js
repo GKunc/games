@@ -291,6 +291,8 @@ const FILES = [
   "games/bitwa/silnik.js",
   "games/bitwa/pokoj.js",
   "games/bitwa/rysowanie.js",
+  "games/bitwa/zuk.js",
+  "games/bitwa/smierc.js",
   "games/bitwa/dzwieki.js",
   "games/bitwa/ikony.js",
   "games/bitwa/kody.js",

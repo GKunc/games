@@ -129,6 +129,58 @@ const SOUNDS = {
     tone(120, 45, 0.13, "sine", 0.28);
     noise(0.08, 700, 0.2);
   },
+  saw_start: () => {
+    for (let i = 0; i < 3; i++) tone(60, 95, 0.12, "sawtooth", 0.12, i * 0.13);
+    tone(90, 240, 0.4, "sawtooth", 0.12, 0.4);
+  },
+  saw_run: () => {
+    tone(150, 140, 0.18, "sawtooth", 0.09);
+    tone(227, 215, 0.18, "square", 0.03);
+  },
+  saw_cut: () => {
+    tone(210, 120, 0.15, "sawtooth", 0.12);
+    noise(0.14, 4200, 0.26);
+  },
+  harpoon: () => {
+    noise(0.16, 6000, 0.26);
+    tone(420, 110, 0.18, "triangle", 0.16);
+  },
+  impale: () => {
+    noise(0.1, 6500, 0.4);
+    noise(0.35, 900, 0.32, 0.05);
+    tone(170, 48, 0.22, "sine", 0.3);
+  },
+  engine: () => {
+    for (let i = 0; i < 4; i++) tone(74, 52, 0.08, "sawtooth", 0.11, i * 0.085);
+  },
+  crunch: () => {
+    for (let i = 0; i < 6; i++) noise(0.05, 2600 + (i % 3) * 1400, 0.3, i * 0.045);
+    noise(0.45, 800, 0.4, 0.12);
+    tone(110, 36, 0.3, "sine", 0.3);
+  },
+  sizzle: () => noise(0.7, 9000, 0.1),
+  inflate: () => tone(140, 620, 0.6, "triangle", 0.12),
+  splat: () => {
+    noise(0.1, 5200, 0.42);
+    noise(0.45, 1000, 0.42, 0.04);
+    tone(240, 40, 0.25, "sine", 0.28);
+  },
+  melt: () => {
+    noise(0.55, 2600, 0.14);
+    for (let i = 0; i < 4; i++) tone(170 + (i % 2) * 90, 90, 0.09, "sine", 0.13, i * 0.11);
+  },
+  bones: () => {
+    for (let i = 0; i < 5; i++) tone(980 - i * 110, 760 - i * 90, 0.05, "triangle", 0.15, i * 0.06);
+  },
+  bite: () => {
+    noise(0.05, 5000, 0.32);
+    noise(0.06, 3000, 0.28, 0.08);
+    noise(0.2, 4200, 0.09, 0.1);
+  },
+  skull: () => {
+    [220, 208, 147].forEach((note, i) => tone(note, note * 0.97, 0.3, "sawtooth", 0.08, i * 0.16));
+    tone(73, 55, 0.8, "sine", 0.22, 0.32);
+  },
   rope: () => tone(700, 300, 0.1, "triangle", 0.1),
   miss: () => tone(200, 140, 0.18, "square", 0.06),
   turn: () => {
