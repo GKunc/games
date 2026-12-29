@@ -1,4 +1,4 @@
-// Czat w pokoju gry na kilku urządzeniach: krótkie wiadomości tekstowe (Bitwa, Statki).
+// Czat w pokoju gry na kilku urządzeniach: krótkie wiadomości tekstowe (Bitwa, Statki, Rębajły).
 //
 // Wiadomości są we wspólnym stanie pokoju, a dopisuje je tam reduktor gry:
 //   case "chat": return { ...state, chat: addMessage(state.chat, { id: action.id, seat, text: action.text }) };

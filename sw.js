@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v54";
+const VERSION = "wieczor-gier-v55";
 const EXTERNAL = "wieczor-gier-external";
 
 // Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
@@ -64,6 +64,18 @@ const FILES = [
   "games/para-rira-raj/para-rira-raj.js",
   "games/para-rira-raj/hasla.js",
   "games/para-rira-raj/muzyka.js",
+
+  "games/rebajly/",
+  "games/rebajly/index.html",
+  "games/rebajly/rebajly.css",
+  "games/rebajly/rebajly.js",
+  "games/rebajly/zasady.js",
+  "games/rebajly/scena.js",
+  "games/rebajly/rycerz.js",
+  "games/rebajly/ruchy.js",
+  "games/rebajly/teksty.js",
+  "games/rebajly/ikony.js",
+  "games/rebajly/dzwieki.js",
 
   "games/rewolwer/",
   "games/rewolwer/index.html",
