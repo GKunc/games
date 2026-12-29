@@ -607,6 +607,7 @@ function piranha(ctx, x, y, angle, flip) {
 
 export function drawSinking(ctx, bug, water, time, lava) {
   const age = SINK - bug.sinking;
+  if (age < 0) return; // jeszcze spada
   const go = part((age - 88) / 42); // na końcu idzie na dno
   ctx.save();
   ctx.translate(bug.x, water - 3 + go * 24 + Math.sin(age * 0.7) * 1.6 * (1 - go));

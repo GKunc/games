@@ -636,7 +636,7 @@ function moveCamera(view) {
     // Patrzymy między ciało a głowę, ale nie gonimy głowy, która spada z dachu.
     const head = prey.head ?? prey;
     const between = (from, to) => from + Math.max(-28, Math.min(28, (to - from) / 2));
-    target = { x: between(prey.x, head.x), y: between(prey.y, head.y) - 8 };
+    target = { x: between(prey.x, head.x), y: prey.sinking ? turn.s.water - 8 : between(prey.y, head.y) - 8 };
     camera.free = 0;
   } else if (camera.overview && !gory) target = { x: S.W / 2, y: S.H / 2 };
   else if (flying) target = flying;

@@ -716,7 +716,10 @@ function drown(t, bug) {
   bug.drowned = true;
   bug.dying = 0; // inaczej tura czekałaby na koniec sceny, której już nie będzie
   bug.slump = 0;
-  if (t.s.gore && !corpse && bug.x > 0 && bug.x < W) bug.sinking = SINK;
+  if (t.s.gore && !corpse && bug.x > -80 && bug.x < W + 80) {
+    // Za krawędzią mapy przepada jeszcze w powietrzu, więc scena czeka, aż spadnie. Dalej kamera nie sięga.
+    bug.sinking = SINK + (bug.y > t.s.water ? 0 : 40);
+  }
   t.fx.push({ type: "splash", x: bug.x, y: t.s.water }, { type: "sound", name: "splash" });
   if (bug.id === t.s.activeId) endMove(t);
 }
@@ -1405,6 +1408,8 @@ function fallCorpse(t, bug) {
 function stepSinking(t, bug) {
   bug.sinking -= 1;
   const age = SINK - bug.sinking;
+  if (age === 0) t.fx.push({ type: "splash", x: bug.x, y: t.s.water }, { type: "sound", name: "splash" });
+  if (age <= 0) return;
   const lava = MAP[t.s.map]?.lava;
   if (age % 13 === 6 && age < 85) t.fx.push({ type: "sound", name: lava ? "burn" : "bite" });
   if (lava) return;
