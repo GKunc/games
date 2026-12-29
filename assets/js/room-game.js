@@ -1,6 +1,6 @@
 // Wspólna obsługa gier, w które gra się w pokoju (każdy na swoim telefonie) albo samemu na jednym
 // urządzeniu: ekran startowy z listą pokoi, dołączanie, stan połączenia, udostępnianie, zapis.
-// Korzystają z niej Literówka i Plątanina. Styl: assets/css/room-game.css.
+// Korzystają z niej Literówka, Plątanina i Rębajły. Styl: assets/css/room-game.css.
 //
 //   const table = createRoomGame({
 //     slug: "literowka", title: "Literówka",
