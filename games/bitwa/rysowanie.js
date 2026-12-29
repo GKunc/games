@@ -1039,11 +1039,58 @@ function drawAim(ctx, turn) {
   }
 }
 
+// Kod DISCO: kolorowe snopy światła i lustrzana kula, w układzie ekranu.
+const DISCO = ["#FF4D6D", "#FFC93C", "#3DD6A3", "#5B9BFF", "#B79CFF"];
+
+function drawDisco(ctx, width, height, time) {
+  const [x, y] = [width / 2, 78];
+  // Przygaszona sala, żeby światła było widać także na jasnym niebie.
+  ctx.fillStyle = "rgb(18 15 61 / 0.38)";
+  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  DISCO.forEach((color, i) => {
+    const a = Math.PI / 2 + Math.sin(time / 900 + i * 1.3) * 1.15;
+    const far = height * 1.6;
+    ctx.globalAlpha = 0.38 + 0.16 * Math.sin(time / 180 + i * 2);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a - 0.11) * far, y + Math.sin(a - 0.11) * far);
+    ctx.lineTo(x + Math.cos(a + 0.11) * far, y + Math.sin(a + 0.11) * far);
+    ctx.fill();
+  });
+  ctx.restore();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, y - 16);
+  ctx.stroke();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 16, 0, Math.PI * 2);
+  ctx.fillStyle = "#B9BDD1";
+  ctx.fill();
+  ctx.stroke();
+  ctx.clip();
+  for (let row = -2; row < 2; row++) {
+    for (let col = -3; col < 4; col++) {
+      const glint = Math.sin(time / 130 + row * 2.1 + col * 3.7);
+      ctx.fillStyle = glint > 0.75 ? "#FFFFFF" : DISCO[(row + col * 2 + 20 + Math.floor(time / 400)) % DISCO.length];
+      ctx.globalAlpha = glint > 0.75 ? 1 : 0.45;
+      ctx.fillRect(x + col * 8 - ((time / 45) % 8) + 0.5, y + row * 8 + 0.5, 7, 7);
+    }
+  }
+  ctx.restore();
+}
+
 // view: { turn, terrain, effects, camera: { x, y, scale }, width, height, time, aiming }
 export function draw(ctx, view) {
   const { turn, terrain, effects, camera, width, height, time, aiming } = view;
   const s = turn.s;
   const theme = themeOf(s.map);
+  const disco = s.codes.includes("disco");
   const ratio = ctx.canvas.width / width;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   drawSky(ctx, width, height, theme);
@@ -1080,7 +1127,11 @@ export function draw(ctx, view) {
       continue;
     }
     const active = bug.id === s.activeId && turn.phase !== "done" && !s.winner;
-    drawBug(ctx, bug.x, bug.y, bug.team, bug.facing, { dead: bug.dead, step: active ? bug.x * 2 : 0, time, hurt: bug.moving && !active, bloody: bug.bloody });
+    // W rytm dyskoteki podskakują i obracają się wszyscy poza tym, kto celuje.
+    const dancing = disco && !active && !bug.dead && !bug.moving;
+    const hop = dancing ? Math.abs(Math.sin(time / 170 + bug.id)) * 6 : 0;
+    const facing = dancing ? (Math.sin(time / 340 + bug.id) > 0 ? 1 : -1) : bug.facing;
+    drawBug(ctx, bug.x, bug.y - hop, bug.team, facing, { dead: bug.dead, step: active ? bug.x * 2 : 0, time, hurt: bug.moving && !active, bloody: bug.bloody });
     if (bug.dead) continue;
     nameTag(ctx, bug);
     if (active) {
@@ -1212,6 +1263,10 @@ export function draw(ctx, view) {
   drawWater(ctx, s.water, time, 2, theme.water.front, theme.water.foam);
   if (theme.embers) drawEmbers(ctx, s.water, time);
   for (const t of effects.texts) label(ctx, t.x, t.y, t.text, t.color, 15);
+  if (disco) {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawDisco(ctx, width, height, time);
+  }
   if (effects.lens.length || effects.flash) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawLens(ctx, effects, width, height);
