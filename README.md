@@ -27,8 +27,8 @@ assets/css/game.css         wspólne style stron gier (pasek górny, ekran start
 assets/css/team-rounds.css  style gier drużynowych na czas
 assets/css/solo.css         wspólne style prostych gier jednoosobowych (wyniki, plansza, nakładka końca gry)
 assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
-assets/js/home.js           renderowanie ekranu wyboru, wyszukiwarka i filtry
-assets/js/pwa.js            rejestracja service workera, dołączana do każdej strony
+assets/js/home.js           renderowanie ekranu wyboru, skróty na górze, wyszukiwarka i filtry
+assets/js/pwa.js            rejestracja service workera i liczenie, w co się gra, dołączane do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła
 assets/js/chat.js           czat w pokoju gry na dwóch telefonach (Bitwa, Statki, Rębajły)
@@ -76,6 +76,12 @@ Gry jednoosobowe na telefon (każda działa bez internetu, rekordy i postęp zos
 Korzystają ze wspólnych `assets/css/solo.css` i `assets/js/solo.js`, każda ma własny folder w `games/`.
 
 Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
+
+## Skróty na ekranie wyboru
+
+**Najczęściej grane** to do sześciu gier, w które najczęściej gra się na danym urządzeniu. Liczy je `assets/js/pwa.js`, więc nowa gra nie wymaga niczego poza dołączeniem tego pliku i paskiem z klasą `topbar`. Punkt daje pierwsze dotknięcie gry (najwyżej jeden na pół godziny), a punkty tracą połowę wagi co 30 dni. Dane są tylko w `localStorage`, pod kluczem `wieczor-gier:grane`.
+
+**Najnowsze gry** to gry z najpóźniejszą datą `added` w `assets/js/catalog.js`: sześć na szerokim ekranie, cztery na telefonie. Gra bez daty jest traktowana jak najnowsza.
 
 ## Słownik
 
@@ -135,7 +141,7 @@ Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany s
 ## Dodawanie gry
 
 1. Utwórz `games/<slug>/index.html`. Skopiuj nagłówek `<head>` z innej gry (manifest, ikony) i dołącz `../../assets/js/pwa.js`.
-2. W `assets/js/catalog.js` zmień `status` tej gry na `"ready"`. Od tego momentu kafelek na ekranie wyboru staje się linkiem.
+2. W `assets/js/catalog.js` zmień `status` tej gry na `"ready"` i wpisz w `added` dzisiejszą datę. Od tego momentu kafelek na ekranie wyboru staje się linkiem.
 3. Dopisz pliki gry do `FILES` w `sw.js` i podbij `VERSION`. `node tools/check-sw.mjs` pokaże, czego brakuje.
 
 ## Publikacja na GitHub Pages

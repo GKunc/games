@@ -76,6 +76,71 @@ main {
   padding: 0 clamp(1.25rem, 4vw, 2.5rem) 4rem;
 }
 
+/* ---------- Skróty: najczęściej grane i najnowsze ---------- */
+
+.shortcuts {
+  margin: 0 0 1.75rem;
+}
+
+.shortcuts-title {
+  margin: 0 0 0.7rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.shortcuts-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Na telefonie najnowsze gry to tylko dwa rzędy, żeby wyszukiwarka nie uciekła za nisko. */
+@media (max-width: 55.99rem) {
+  #newest li:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* Najwyżej sześć skrótów (SHORTCUTS w home.js): na szerokim ekranie jeden pełny rząd. */
+@media (min-width: 56rem) {
+  .shortcuts-list {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1rem;
+  }
+}
+
+.quick {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--box, var(--ivory));
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variation-settings: "opsz" 24, "wdth" 85;
+  text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.quick:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.quick:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
 /* ---------- Wyszukiwarka ---------- */
 
 .search {
@@ -329,7 +394,8 @@ a.box:active {
     animation: none;
   }
 
-  a.box {
+  a.box,
+  .quick {
     transition: none;
   }
 }

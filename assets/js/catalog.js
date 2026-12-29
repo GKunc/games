@@ -3,6 +3,7 @@
 // mode: "screen" – wszyscy patrzą na jeden ekran, "pass" – telefon krąży między graczami,
 // "phones" – każdy gra na swoim telefonie (połączone przez assets/js/sync.js),
 // "solo" – łamigłówka dla jednej osoby.
+// added: dzień dodania gry (RRRR-MM-DD), według niego ekran wyboru pokazuje najnowsze gry.
 
 export const categories = [
   { id: "all", label: "Wszystkie" },
@@ -23,6 +24,7 @@ export const games = [
     time: "20 min",
     mode: "phones",
     color: "#FFC93C",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -34,6 +36,7 @@ export const games = [
     time: "5 min",
     mode: "screen",
     color: "#7CC7FF",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -45,6 +48,7 @@ export const games = [
     time: "30–60 min",
     mode: "phones",
     color: "#FFE08A",
+    added: "2026-12-25",
     status: "ready",
   },
   {
@@ -56,6 +60,7 @@ export const games = [
     time: "3 min",
     mode: "phones",
     color: "#5EE0C8",
+    added: "2026-12-25",
     status: "ready",
   },
   {
@@ -67,6 +72,7 @@ export const games = [
     time: "30 min",
     mode: "pass",
     color: "#FF6F91",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -78,6 +84,7 @@ export const games = [
     time: "30 min",
     mode: "pass",
     color: "#9BE15D",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -89,6 +96,7 @@ export const games = [
     time: "20 min",
     mode: "pass",
     color: "#FF9F5A",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -100,6 +108,7 @@ export const games = [
     time: "20 min",
     mode: "pass",
     color: "#5FC9FF",
+    added: "2026-12-24",
     status: "ready",
   },
   {
@@ -111,6 +120,7 @@ export const games = [
     time: "20 min",
     mode: "screen",
     color: "#5EE0C8",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -122,6 +132,7 @@ export const games = [
     time: "15 min",
     mode: "phones",
     color: "#C9A0FF",
+    added: "2026-12-18",
     status: "ready",
   },
   {
@@ -133,6 +144,7 @@ export const games = [
     time: "15 min",
     mode: "phones",
     color: "#FF8A5B",
+    added: "2026-12-23",
     status: "ready",
   },
   {
@@ -144,6 +156,7 @@ export const games = [
     time: "10 min",
     mode: "phones",
     color: "#F7A8FF",
+    added: "2026-12-23",
     status: "ready",
   },
   {
@@ -155,6 +168,7 @@ export const games = [
     time: "15 min",
     mode: "phones",
     color: "#B79CFF",
+    added: "2026-12-12",
     status: "ready",
   },
   {
@@ -166,6 +180,7 @@ export const games = [
     time: "5–40 min",
     mode: "solo",
     color: "#FFB3D9",
+    added: "2026-12-13",
     status: "ready",
   },
   {
@@ -177,6 +192,7 @@ export const games = [
     time: "2–15 min",
     mode: "solo",
     color: "#D7F75B",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -188,6 +204,7 @@ export const games = [
     time: "5–20 min",
     mode: "solo",
     color: "#FFE3A3",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -199,6 +216,7 @@ export const games = [
     time: "2–10 min",
     mode: "solo",
     color: "#9BE15D",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -210,6 +228,7 @@ export const games = [
     time: "2–15 min",
     mode: "solo",
     color: "#7CC7FF",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -221,6 +240,7 @@ export const games = [
     time: "2–8 min",
     mode: "solo",
     color: "#B79CFF",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -232,6 +252,7 @@ export const games = [
     time: "3–15 min",
     mode: "solo",
     color: "#FF8A5B",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -243,6 +264,7 @@ export const games = [
     time: "2–5 min",
     mode: "solo",
     color: "#FF6F91",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -254,6 +276,7 @@ export const games = [
     time: "1–10 min",
     mode: "solo",
     color: "#FFC93C",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -265,6 +288,7 @@ export const games = [
     time: "2–15 min",
     mode: "solo",
     color: "#FF9F5A",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -276,6 +300,7 @@ export const games = [
     time: "3–10 min",
     mode: "solo",
     color: "#5EE0C8",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -287,6 +312,7 @@ export const games = [
     time: "5–20 min",
     mode: "solo",
     color: "#7CC7FF",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -298,6 +324,7 @@ export const games = [
     time: "1–10 min",
     mode: "solo",
     color: "#FFC93C",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -309,6 +336,7 @@ export const games = [
     time: "5–30 min",
     mode: "solo",
     color: "#FF6F91",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -320,6 +348,7 @@ export const games = [
     time: "5–15 min",
     mode: "solo",
     color: "#D9C48F",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -331,6 +360,7 @@ export const games = [
     time: "2–5 min",
     mode: "solo",
     color: "#9BE15D",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -342,6 +372,7 @@ export const games = [
     time: "1 min",
     mode: "solo",
     color: "#D7F75B",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -353,6 +384,7 @@ export const games = [
     time: "1–5 min",
     mode: "solo",
     color: "#FFB3D9",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -364,6 +396,7 @@ export const games = [
     time: "3–10 min",
     mode: "solo",
     color: "#FFC93C",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -375,6 +408,7 @@ export const games = [
     time: "3–20 min",
     mode: "solo",
     color: "#FFF4D6",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -386,6 +420,7 @@ export const games = [
     time: "5–15 min",
     mode: "solo",
     color: "#3DD6A3",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -397,6 +432,7 @@ export const games = [
     time: "5–15 min",
     mode: "solo",
     color: "#1C7A4C",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -408,6 +444,7 @@ export const games = [
     time: "5–20 min",
     mode: "solo",
     color: "#FFC93C",
+    added: "2026-12-25",
     status: "ready",
   },
   {
@@ -419,6 +456,7 @@ export const games = [
     time: "2–5 min",
     mode: "solo",
     color: "#9BE15D",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -430,6 +468,7 @@ export const games = [
     time: "1–10 min",
     mode: "solo",
     color: "#D7F75B",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -441,6 +480,7 @@ export const games = [
     time: "3–10 min",
     mode: "solo",
     color: "#FF9F5A",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -452,6 +492,7 @@ export const games = [
     time: "2–10 min",
     mode: "solo",
     color: "#7CC7FF",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -463,6 +504,7 @@ export const games = [
     time: "1 min",
     mode: "solo",
     color: "#FFE3A3",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -474,6 +516,7 @@ export const games = [
     time: "5–30 min",
     mode: "solo",
     color: "#C98A5A",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -485,6 +528,7 @@ export const games = [
     time: "5–10 min",
     mode: "solo",
     color: "#C98A5A",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -496,6 +540,7 @@ export const games = [
     time: "3–20 min",
     mode: "solo",
     color: "#B7A9E8",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -507,6 +552,7 @@ export const games = [
     time: "1 min",
     mode: "solo",
     color: "#FF4D6D",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -518,6 +564,7 @@ export const games = [
     time: "1–10 min",
     mode: "solo",
     color: "#D7F75B",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -529,6 +576,7 @@ export const games = [
     time: "3–10 min",
     mode: "solo",
     color: "#E0315B",
+    added: "2026-12-15",
     status: "ready",
   },
   {
@@ -540,6 +588,7 @@ export const games = [
     time: "15–25 min",
     mode: "phones",
     color: "#FF8A5B",
+    added: "2026-12-27",
     status: "ready",
   },
   {
@@ -551,6 +600,7 @@ export const games = [
     time: "10 min",
     mode: "phones",
     color: "#FF6F91",
+    added: "2026-12-29",
     status: "ready",
   },
 ];
