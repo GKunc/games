@@ -108,3 +108,21 @@ body {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* Mały okrągły przycisk z ikoną. */
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ivory);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}

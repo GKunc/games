@@ -10,20 +10,14 @@
 
 import { newGame, skipTurn } from "./silnik.js";
 import { isMap, pickMap } from "./mapy.js";
+import { addMessage } from "../../assets/js/chat.js";
 
 // Podbij, gdy zmienią się mapy, bronie albo fizyka. Zaraz po aktualizacji strony jeden telefon może mieć
 // jeszcze poprzednią wersję z pamięci. Taka para gra na pierwszej mapie i pierwszym zestawem broni,
 // które obie wersje liczą tak samo.
 export const RULES = 2;
-export const MAX_TEXT = 120;
-const MAX_CHAT = 40;
 
 export const emptyRoom = () => ({ players: {}, snapshot: null, live: null, last: null, match: 0, map: "losowa", chat: [] });
-
-// Sam tekst w jednej linii, bez emotek (z całymi sekwencjami: odcienie skóry, flagi, złączenia).
-const EMOJI = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u200d\u20e3\ufe0e\ufe0f\u{e0020}-\u{e007f}]/gu;
-export const withoutEmoji = (text) => String(text ?? "").replace(EMOJI, "");
-export const cleanText = (text) => [...withoutEmoji(text).replace(/[\s\p{Cc}]+/gu, " ").trim()].slice(0, MAX_TEXT).join("");
 
 export const isOutdated = (player) => player.v !== RULES;
 
@@ -85,11 +79,9 @@ export function reduce(state, action) {
       return isMap(action.map) || action.map === "losowa" ? { ...state, map: action.map } : state;
     case "chat": {
       const seat = seatOf(state, action.by);
-      const text = cleanText(action.text);
-      const chat = state.chat ?? [];
-      // Ta sama wiadomość może przyjść dwa razy, bo telefon powtarza ją do skutku.
-      if (!seat || !text || chat.some((m) => m.id === action.id)) return state;
-      return { ...state, chat: [...chat, { id: String(action.id).slice(0, 20), seat, text }].slice(-MAX_CHAT) };
+      const before = state.chat ?? [];
+      const chat = seat ? addMessage(before, { id: action.id, seat, text: action.text }) : before;
+      return chat === before ? state : { ...state, chat };
     }
     default:
       return state;

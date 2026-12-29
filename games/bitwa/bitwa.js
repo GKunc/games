@@ -1,10 +1,10 @@
 import { createSharedState, describeStatus } from "../../assets/js/sync.js";
 import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import { mountChat, createOutbox } from "../../assets/js/chat.js";
 import * as S from "./silnik.js";
 import { MAPS, MAP, isMap } from "./mapy.js";
 import { emptyRoom, reduce, isOutdated, RULES } from "./pokoj.js";
 import { createTerrain, createEffects, addEffect, stepEffects, draw, mapPreview, TEAM_COLOR } from "./rysowanie.js";
-import { mountChat } from "./czat.js";
 import { iconSvg } from "./ikony.js";
 import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
 
@@ -19,7 +19,6 @@ const TEAM_NAME = { a: "Pomarańczowi", b: "Zieloni" };
 const SEND_EVERY = 600;       // jak często wysyłamy nowe sterowanie
 const PING_EVERY = 1000;      // jak często dajemy znać, że tura trwa, gdy nic nie klikamy
 const SKIP_AFTER = 40000;     // po takim czasie bez wieści można pominąć turę przeciwnika
-const RESEND_AFTER = 3000;    // po tylu ms bez potwierdzenia wiadomość czatu idzie jeszcze raz
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -50,7 +49,7 @@ function writeJson(storage, key, value) {
 
 // ---------- Rozgrywka na tym urządzeniu ----------
 // game: { mode: "local" | "online", code, me, room, view, outbox }
-// outbox: wiadomości czatu, których nie ma jeszcze w stanie pokoju
+// outbox: wiadomości czatu, których nie ma jeszcze w stanie pokoju (chat.js)
 // view: symulacja bieżącej tury i kamera (null, póki nie ma dwóch graczy)
 
 let game = null;
@@ -99,7 +98,8 @@ function openOnline(code) {
   closeGame();
   const meKey = `bitwa-ja:${code}`;
   const stateKey = `bitwa:${code}`;
-  const current = { mode: "online", code, me: readJson(sessionStorage, meKey) ?? readJson(localStorage, meKey), view: null, outbox: [], announced: false };
+  const current = { mode: "online", code, me: readJson(sessionStorage, meKey) ?? readJson(localStorage, meKey), view: null, announced: false };
+  current.outbox = createOutbox((message) => current.room.dispatch({ t: "chat", by: current.me.id, ...message }));
   game = current;
   syncStatus = { role: "connecting", devices: 1 };
   const saved = readJson(localStorage, stateKey);
@@ -142,22 +142,19 @@ function ensureJoined() {
 
 // ---------- Czat ----------
 
-function say(text) {
-  const message = { id: randomId().slice(0, 10), text, sentAt: performance.now() };
-  game.outbox.push(message);
-  game.room.dispatch({ t: "chat", by: game.me.id, id: message.id, text });
-}
-
-// Wiadomość wysłana tuż przed zerwaniem połączenia mogłaby przepaść, więc powtarzamy ją do skutku.
-function resendChat(now) {
-  if (!["host", "client"].includes(syncStatus.role)) return;
-  const chat = game.room.state.chat ?? [];
-  game.outbox = game.outbox.filter((m) => !chat.some((c) => c.id === m.id));
-  for (const message of game.outbox) {
-    if (now - message.sentAt < RESEND_AFTER) continue;
-    message.sentAt = now;
-    game.room.dispatch({ t: "chat", by: game.me.id, id: message.id, text: message.text });
-  }
+function updateChat(chat) {
+  // Najpierw powtórki, bo u gospodarza od razu zmieniają stan pokoju.
+  if (["host", "client"].includes(syncStatus.role)) game.outbox.flush(game.room.state.chat ?? []);
+  const seat = mySeat();
+  chat.update({
+    messages: game.room.state.chat ?? [],
+    pending: game.outbox.waiting,
+    canWrite: Boolean(seat),
+    author: (message) => {
+      const from = message ? message.seat : seat;
+      return { name: nameOf(from), color: TEAM_COLOR[from], mine: from === seat };
+    },
+  });
 }
 
 // ---------- Wybór mapy ----------
@@ -427,7 +424,7 @@ function createView() {
     heardAt: performance.now(),
     heard: "",
     overlay: "",
-    chat: game.mode === "online" ? mountChat(root, { send: say }) : null,
+    chat: game.mode === "online" ? mountChat({ root, tools: root.querySelector(".tools"), send: (text) => game.outbox.add(text), onMessage: () => play("message") }) : null,
   };
   bindArena(view);
   return view;
@@ -820,10 +817,7 @@ function updateHud(view, now) {
   else if (view.started && turn.phase === "retreat") message = "Uciekaj!";
   setText(root.querySelector(".hud-message"), message);
 
-  if (view.chat) {
-    resendChat(now);
-    view.chat.update({ messages: state.chat ?? [], pending: game.outbox, mine: mySeat(), author: nameOf });
-  }
+  if (view.chat) updateChat(view.chat);
 
   updateOverlay(view, now, playing);
 }

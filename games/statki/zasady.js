@@ -2,6 +2,8 @@
 // Żadna flota nie trafia do wspólnego stanu w trakcie gry: każde urządzenie zna tylko swoją
 // i samo odpowiada na strzały („pudło”, „trafiony”, „zatopiony”). Floty są odsłaniane na końcu.
 
+import { addMessage } from "../../assets/js/chat.js";
+
 export const SIZE = 10;
 export const FLEET = [4, 3, 3, 2, 2, 2, 1, 1, 1, 1];
 export const COLS = "ABCDEFGHIJ";
@@ -66,14 +68,19 @@ export function neighbours(cells) {
 
 // ---------- Wspólny stan ----------
 // state: {
-//   players: { id: { name, seat } },  seat "a" albo "b"
+//   players: { id: { name, seat, v } },  seat "a" albo "b", v to VERSION telefonu tego gracza
 //   ready: { a, b },                  kto ustawił flotę
 //   shots: [{ seat, x, y, result, sunk }], result: null (czeka na odpowiedź) | miss | hit | sunk
-//   turn, winner, fleets: { a, b } (odsłonięte po końcu), next
+//   turn, winner, fleets: { a, b } (odsłonięte po końcu), next,
+//   chat: [{ id, by, name, text }]    ostatnie wiadomości, od najstarszej; by to id gracza, bo rewanż
+//                                     zabiera je do nowego pokoju, a tam miejsca mogą się zamienić
 // }
 
+// Po tym telefony poznają, czy przeciwnik ma już wersję strony z czatem.
+export const VERSION = 2;
+
 export function emptyState() {
-  return { players: {}, ready: { a: false, b: false }, shots: [], turn: "a", winner: null, fleets: { a: null, b: null }, next: null };
+  return { players: {}, ready: { a: false, b: false }, shots: [], turn: "a", winner: null, fleets: { a: null, b: null }, next: null, chat: [] };
 }
 
 export const pendingShot = (state) => {
@@ -91,15 +98,22 @@ export function reduce(state, action, normalizeCode = () => null) {
     case "join": {
       const id = typeof action.player?.id === "string" ? action.player.id.slice(0, 40) : "";
       const name = typeof action.player?.name === "string" ? action.player.name.trim().slice(0, 20) : "";
+      const v = Number.isInteger(action.player?.v) ? action.player.v : 1;
       if (!id || !name) return state;
       const existing = players[id];
       if (existing) {
-        return existing.name === name ? state : { ...state, players: { ...players, [id]: { ...existing, name } } };
+        return existing.name === name && existing.v === v ? state : { ...state, players: { ...players, [id]: { ...existing, name, v } } };
       }
       const seats = Object.values(players).map((p) => p.seat);
       if (seats.length >= 2) return state; // gra jest pełna
       const seat = seats.includes("a") ? "b" : "a";
-      return { ...state, players: { ...players, [id]: { name, seat } } };
+      return { ...state, players: { ...players, [id]: { name, seat, v } } };
+    }
+
+    case "chat": {
+      const before = state.chat ?? [];
+      const chat = actor ? addMessage(before, { id: action.id, by: action.by, name: actor.name, text: action.text }) : before;
+      return chat === before ? state : { ...state, chat };
     }
 
     case "new":
