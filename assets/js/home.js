@@ -1,11 +1,5 @@
-import { categories, games, SHOW_FILTERS_FROM } from "./catalog.js";
-
-const modeLabels = {
-  screen: "Jeden ekran",
-  pass: "Telefon w obiegu",
-  phones: "Każdy na swoim telefonie",
-  solo: "Dla jednej osoby, offline",
-};
+import { categories, games, modes, SHOW_FILTERS_FROM } from "./catalog.js";
+import { searchGames } from "./search.js";
 
 const icons = {
   players:
@@ -43,54 +37,6 @@ function escape(text) {
   return div.innerHTML;
 }
 
-// ---------- Wyszukiwarka ----------
-
-// Słowa bez wielkich liter i polskich znaków, żeby „zgas swiatlo” znalazło „Zgaś światło”.
-// Litera ł nie rozkłada się w Unicode na l i znak, więc zamieniamy ją osobno.
-function toWords(text) {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replaceAll("ł", "l")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-}
-
-const searchIndex = new Map(
-  games.map((game) => [
-    game,
-    {
-      name: toWords(game.name),
-      labels: toWords(`${categories.find((c) => c.id === game.category).label} ${modeLabels[game.mode]}`),
-      pitch: toWords(game.pitch),
-    },
-  ]),
-);
-
-// Im mniej, tym lepsze trafienie: początek nazwy, dalsze słowo nazwy, środek słowa w nazwie, rodzaj gry, opis.
-// Poza nazwą liczą się tylko początki słów, inaczej krótkie zapytania łapałyby pół katalogu.
-function rank(game, word) {
-  const { name, labels, pitch } = searchIndex.get(game);
-  const starts = (w) => w.startsWith(word);
-  if (starts(name[0])) return 0;
-  if (name.some(starts)) return 1;
-  if (name.some((w) => w.includes(word))) return 2;
-  if (labels.some(starts)) return 3;
-  if (pitch.some(starts)) return 4;
-  return Infinity;
-}
-
-// Gry, w których jest każde wpisane słowo, od najlepiej pasujących. Bez zapytania cały katalog.
-function findGames() {
-  const words = toWords(searchInput.value);
-  return games
-    .map((game) => ({ game, score: words.reduce((sum, word) => sum + rank(game, word), 0) }))
-    .filter(({ score }) => score < Infinity)
-    .sort((a, b) => a.score - b.score)
-    .map(({ game }) => game);
-}
-
 function renderFilters(found) {
   if (games.length < SHOW_FILTERS_FROM) {
     filtersEl.hidden = true;
@@ -112,7 +58,7 @@ function card(game) {
     <ul class="meta">
       <li>${icons.players}<span><span class="sr">Liczba graczy: </span>${escape(game.players)}</span></li>
       <li>${icons.time}<span><span class="sr">Czas: </span>${escape(game.time)}</span></li>
-      <li>${icons[game.mode]}<span>${modeLabels[game.mode]}</span></li>
+      <li>${icons[game.mode]}<span>${modes[game.mode].label}</span></li>
     </ul>`;
   const body = `
     <h2 class="box-name">${escape(game.name)}</h2>
@@ -169,7 +115,7 @@ function renderNewest() {
 }
 
 function render() {
-  const found = findGames();
+  const found = searchGames(searchInput.value);
   renderFilters(found);
   renderShelf(found);
 }

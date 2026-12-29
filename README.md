@@ -26,8 +26,9 @@ assets/css/home.css         style ekranu wyboru
 assets/css/game.css         wspólne style stron gier (pasek górny, ekran startowy, formularze)
 assets/css/team-rounds.css  style gier drużynowych na czas
 assets/css/solo.css         wspólne style prostych gier jednoosobowych (wyniki, plansza, nakładka końca gry)
-assets/js/catalog.js        lista gier (nazwa, opis, liczba graczy, status)
-assets/js/home.js           renderowanie ekranu wyboru, skróty na górze, wyszukiwarka i filtry
+assets/js/catalog.js        lista gier (nazwa, opis, słowa kluczowe, liczba graczy, status)
+assets/js/home.js           renderowanie ekranu wyboru: skróty na górze, pole szukania i filtry
+assets/js/search.js         wyszukiwarka gier (opis niżej)
 assets/js/pwa.js            rejestracja service workera i liczenie, w co się gra, dołączane do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła
@@ -41,6 +42,7 @@ assets/css/room-game.css    style gier na room-game.js
 assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
 games/<slug>/               każda gra we własnym folderze
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
+tools/check-search.mjs      sprawdza, czy wyszukiwarka trafia we właściwe gry
 tools/slownik.mjs           buduje słownik z listy słów SJP.PL
 tools/ule.mjs               wybiera plansze do Ula
 server/                     serwer pokojów gry (Cloudflare Workers), nie jest częścią strony
@@ -83,6 +85,12 @@ Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 **Najczęściej grane** to do sześciu gier, w które najczęściej gra się na danym urządzeniu. Liczy je `assets/js/pwa.js`, więc nowa gra nie wymaga niczego poza dołączeniem tego pliku i paskiem z klasą `topbar`. Punkt daje pierwsze dotknięcie gry (najwyżej jeden na pół godziny), a punkty tracą połowę wagi co 30 dni. Dane są tylko w `localStorage`, pod kluczem `wieczor-gier:grane`.
 
 **Najnowsze gry** to gry z najpóźniejszą datą `added` w `assets/js/catalog.js`: sześć na szerokim ekranie, cztery na telefonie. Gra bez daty jest traktowana jak najnowsza.
+
+## Wyszukiwarka
+
+`assets/js/search.js` szuka po nazwie, słowach kluczowych, rodzaju, liczbie graczy i opisie. Słowa kluczowe (`keywords` w `assets/js/catalog.js`) to oryginalne i obcojęzyczne nazwy, podobne gry i tematyka: „tetris” znajduje Klocki, „tajniacy” Kryptonim, a „bomby” Sapera. Nie widać ich na stronie. Wyszukiwarka sama radzi sobie z odmianą, brakiem polskich znaków, literówkami, pisownią łączną i zdaniami w rodzaju „gra podobna do scrabble na 4 osoby”. Literówki sprawdza dopiero wtedy, gdy słowo nigdzie nie pasuje.
+
+Po zmianie słów kluczowych albo wyszukiwarki uruchom `node tools/check-search.mjs`. Lista zapytań i oczekiwanych gier jest w tym pliku.
 
 ## Słownik
 
@@ -142,7 +150,7 @@ Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany s
 ## Dodawanie gry
 
 1. Utwórz `games/<slug>/index.html`. Skopiuj nagłówek `<head>` z innej gry (manifest, ikony) i dołącz `../../assets/js/pwa.js`.
-2. W `assets/js/catalog.js` zmień `status` tej gry na `"ready"` i wpisz w `added` dzisiejszą datę. Od tego momentu kafelek na ekranie wyboru staje się linkiem.
+2. W `assets/js/catalog.js` zmień `status` tej gry na `"ready"` i wpisz w `added` dzisiejszą datę, a w `keywords` słowa, pod którymi ktoś mógłby jej szukać. Od tego momentu kafelek na ekranie wyboru staje się linkiem.
 3. Dopisz pliki gry do `FILES` w `sw.js` i podbij `VERSION`. `node tools/check-sw.mjs` pokaże, czego brakuje.
 
 ## Publikacja na GitHub Pages
@@ -151,7 +159,7 @@ W ustawieniach repozytorium: **Settings → Pages → Deploy from a branch**, ga
 
 ## Uwaga prawna
 
-Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą. Projekt używa własnych nazw, grafik, list słów i opisów zasad.
+Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą. Projekt używa własnych nazw, grafik, list słów i opisów zasad. Nazwy oryginalnych gier są tylko w słowach kluczowych wyszukiwarki.
 
 Wyjątkiem jest część pytań w Quizie. Powstały na podstawie dwóch otwartych baz na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl):
 
