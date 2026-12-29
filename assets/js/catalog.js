@@ -665,11 +665,13 @@ export const games = [
     slug: "nokaut",
     name: "Nokaut",
     pitch: "Bijatyka 3D z sześcioma postaciami: od górala po robota z kotła i rynien. Turniej, walka z komputerem, trening albo pojedynek we dwoje na jednym urządzeniu.",
+    keywords: "tekken, mortal kombat, street fighter, soul calibur, dead or alive, mordobicie, walka, boks, karate, kung fu, ciosy, knockout, ko",
     category: "arcade",
     players: "1–2",
     time: "3–15 min",
     mode: "screen",
     color: "#FF5A4A",
+    added: "2026-12-29",
     status: "ready",
   },
 ];

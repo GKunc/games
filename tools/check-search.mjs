@@ -17,7 +17,7 @@ const first = {
   "cztery w linii": "czworki", nonogram: "obrazki", picross: "obrazki", klondike: "pasjans", othello: "reversi", "spelling bee": "ul",
   wordle: "slowko", maze: "labirynt", "same game": "zbijak", "candy crush": "zbijak", "pipe mania": "rury", sokoban: "magazynier",
   mancala: "kalaha", "knight's tour": "skoczek", stroop: "kolory", "doodle jump": "hop", gomoku: "piatka",
-  "kółko i krzyżyk": "piatka", worms: "bitwa", toribash: "rebajly",
+  "kółko i krzyżyk": "piatka", worms: "bitwa", toribash: "rebajly", tekken: "nokaut", "mortal kombat": "nokaut",
   // literówki, brak polskich znaków, pisownia łączna i rozdzielna
   scrable: "literowka", tetirs: "klocki", sapper: "saper", kodenames: "kryptonim", "majster mind": "szyfr", "flapy bird": "ptaszek",
   "zgas swiatlo": "zgas-swiatlo", "code names": "kryptonim", flappybird: "ptaszek", connect4: "czworki", kolkoikrzyzyk: "piatka",
