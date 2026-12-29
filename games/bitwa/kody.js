@@ -5,7 +5,7 @@
 // Po dodaniu kodu, który zmienia zasady, podbij RULES w pokoj.js.
 
 export const CODES = [
-  { id: "komar", name: "KOMAR", text: "Każdy cios zabiera tylko 1 punkt życia." },
+  { id: "komar", name: "KOMAR", text: "Każdy cios zabiera tylko 1 punkt życia. Nóż i tak odcina głowę." },
   { id: "guma", name: "GUMA", text: "Żuki odbijają się jak piłki, a upadki nie bolą." },
   { id: "piorko", name: "PIÓRKO", text: "Wszystko jest lekkie jak piórko: skoki są wyższe, a pociski lecą dalej." },
   { id: "bum", name: "BUM", text: "Wybuchy robią dużo większe dziury." },

@@ -534,7 +534,7 @@ export const games = [
   {
     slug: "bitwa",
     name: "Bitwa",
-    pitch: "Dwie drużyny żuków na mapie, która rozpada się od wybuchów. Siedem map, dwadzieścia rodzajów broni i sprzętu, a na dwóch telefonach także czat.",
+    pitch: "Dwie drużyny żuków na mapie, która rozpada się od wybuchów. Siedem map, dwadzieścia jeden rodzajów broni i sprzętu, a na dwóch telefonach także czat.",
     category: "arcade",
     players: "2",
     time: "15–25 min",

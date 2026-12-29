@@ -453,7 +453,10 @@ function loadTurn(view, snapshot, turnNo, match) {
   const same = view.turn && view.match === match && view.turn.s.craters.length === snapshot.craters.length
     && view.turn.s.craters.every((c, i) => c.join() === snapshot.craters[i].join());
   view.turn = S.createTurn(snapshot, same ? view.turn.mask : undefined);
-  if (!same) view.terrain = createTerrain(view.turn.mask, snapshot.seed, snapshot.map);
+  if (!same) {
+    view.terrain = createTerrain(view.turn.mask, snapshot.seed, snapshot.map);
+    for (const bug of snapshot.bugs) if (bug.beheaded && !bug.drowned) view.terrain.pool([bug.x, bug.y + S.R, 18]);
+  }
   view.match = match;
   view.turnNo = turnNo;
   view.events = [];
@@ -510,6 +513,7 @@ function showFx(view, loud = true) {
   const spells = []; // do przeciwnika kilka kodów dociera naraz
   for (const fx of turn.fx) {
     if (fx.type === "boom" || fx.type === "dig" || fx.type === "build") view.terrain.update([fx.x, fx.y, fx.r]);
+    if (fx.type === "pool") view.terrain.pool([fx.x, fx.y, fx.r]);
     if (!loud) continue;
     if (fx.type === "sound") play(fx.name, fx.r);
     else if (fx.type === "code") spells.push(codeText(fx.id, fx.on));
@@ -617,12 +621,21 @@ function moveCamera(view) {
   if (!width || !height) return;
   const fit = Math.min(width / S.W, height / S.H);
   const close = Math.min(1.8, Math.max(fit, Math.min(width / 620, height / 340)));
-  const scale = camera.overview ? fit : (camera.zoom ?? close);
+  // Cięcie nożem oglądamy z bardzo bliska, a gdy głowa odleci, kawałek dalej.
+  const prey = turn.cut && turn.s.bugs[turn.cut.victim];
+  const closeUp = Math.max(close, prey?.beheaded ? Math.min(4, height / 165, width / 150) : Math.min(5, height / 125, width / 110));
+  const scale = prey ? closeUp : camera.overview ? fit : (camera.zoom ?? close);
   camera.scale += (scale - camera.scale) * 0.15;
 
   let target;
   const flying = turn.projectiles[turn.projectiles.length - 1] ?? turn.s.mines.find((m) => m.fuse);
-  if (camera.overview) target = { x: S.W / 2, y: S.H / 2 };
+  if (prey) {
+    // Patrzymy między ciało a głowę, ale nie gonimy głowy, która spada z dachu.
+    const head = prey.head ?? prey;
+    const between = (from, to) => from + Math.max(-28, Math.min(28, (to - from) / 2));
+    target = { x: between(prey.x, head.x), y: between(prey.y, head.y) - 8 };
+    camera.free = 0;
+  } else if (camera.overview) target = { x: S.W / 2, y: S.H / 2 };
   else if (flying) target = flying;
   else if (turn.plane) target = { x: turn.plane.goal, y: 300 };
   else if (camera.free > 0) camera.free -= 1;
@@ -867,8 +880,9 @@ function updateHud(view, now) {
   const bug = s.bugs[s.activeId];
   if (game.mode === "online" && !["host", "client"].includes(syncStatus.role)) message = describeStatus(syncStatus);
   else if (s.winner) message = "";
-  else if (view.notice?.until > now) message = view.notice.text;
+  else if (view.notice?.until > now && !turn.cut) message = view.notice.text; // sceny z nożem nie zasłaniamy
   else if (!playing) message = view.turnNo === state.live.turnNo ? `Ruch: ${nameOf(s.team)} (${bug.name})` : "";
+  else if (turn.cut) message = "";
   else if (view.started && turn.phase === "aim") message = turn.shots === 1 ? "Jeszcze jeden strzał." : weapon.hint;
   else if (view.started && turn.projectiles.some((p) => p.kind === "ant")) message = "„Ognia” wysadza mrówkę.";
   else if (view.started && turn.phase === "retreat") message = "Uciekaj!";
@@ -951,7 +965,7 @@ function frame(now) {
   simulate(view, steps, now);
   if (game?.view !== view) return;
   for (let i = 0; i < steps; i++) {
-    stepEffects(view.effects);
+    stepEffects(view.effects, view.terrain);
     moveCamera(view);
   }
   const canvas = view.canvas;
