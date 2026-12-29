@@ -542,6 +542,17 @@ export const games = [
     color: "#FF8A5B",
     status: "ready",
   },
+  {
+    slug: "nokaut",
+    name: "Nokaut",
+    pitch: "Bijatyka 3D z sześcioma postaciami: od górala po robota z kotła i rynien. Turniej, walka z komputerem, trening albo pojedynek we dwoje na jednym urządzeniu.",
+    category: "arcade",
+    players: "1–2",
+    time: "3–15 min",
+    mode: "screen",
+    color: "#FF5A4A",
+    status: "ready",
+  },
 ];
 
 // Filtry pokazujemy dopiero przy większej liczbie gier.

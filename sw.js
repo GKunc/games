@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v56";
+const VERSION = "wieczor-gier-v57";
 const EXTERNAL = "wieczor-gier-external";
 
 // Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
@@ -299,6 +299,21 @@ const FILES = [
   "games/bitwa/liczby.js",
   "games/bitwa/mapy.js",
   "games/bitwa/motywy.js",
+  "games/nokaut/",
+  "games/nokaut/index.html",
+  "games/nokaut/nokaut.css",
+  "games/nokaut/nokaut.js",
+  "games/nokaut/postacie.js",
+  "games/nokaut/silnik.js",
+  "games/nokaut/komputer.js",
+  "games/nokaut/sterowanie.js",
+  "games/nokaut/scena.js",
+  "games/nokaut/grafika.js",
+  "games/nokaut/szkielet.js",
+  "games/nokaut/ruchy.js",
+  "games/nokaut/figury.js",
+  "games/nokaut/areny.js",
+  "games/nokaut/dzwieki.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.
