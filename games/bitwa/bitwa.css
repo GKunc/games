@@ -400,6 +400,64 @@ body.is-playing .topbar {
   font-size: 0.9rem;
 }
 
+/* ---------- Magiczne kody ---------- */
+
+.code-form {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+}
+
+.code-form .text-input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.code-form .text-input::placeholder {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.overlay .code-note {
+  min-height: 1.5em;
+}
+
+/* Od góry, bo dół ekranu zasłania klawiatura telefonu. */
+.overlay:has(.code-form) {
+  top: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.codes {
+  margin-top: 1rem;
+}
+
+.codes summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.codes dl {
+  margin: 0;
+}
+
+.codes dl div {
+  margin-bottom: 0.5rem;
+}
+
+.codes dt {
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.codes dd {
+  margin: 0;
+}
+
 /* ---------- Czat (wygląd w chat.css) ---------- */
 
 .chat-feed {

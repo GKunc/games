@@ -12,6 +12,7 @@
 
 import { W, H, PI, sin, cos, length, clamp, round2, random, randomInt, fillCircle, fillBeam, toSegment } from "./liczby.js";
 import { MAP, generateTerrain } from "./mapy.js";
+import { CODE } from "./kody.js";
 
 export { W, H };
 export const TPS = 60;
@@ -75,6 +76,7 @@ const BLAST = {
   meteor: [80, 65, 9],
 };
 const BULLETS = 10;
+const HORNET_TIRED = 8 * TPS;     // przelot przez całą mapę trwa ok. 5 s
 export const PLANK = 46;          // połowa długości kładki
 const PLANK_R = 6;
 const MINE_REACH = 30;
@@ -83,6 +85,9 @@ export const CUT = { strokes: [16, 28, 39, 49, 58], off: 66, end: 190 };
 export const SLUMP = 100;         // tyle kroków ciało bez głowy jeszcze stoi i pada
 const HEAD_R = 5;
 const blast = (t, kind, x, y) => explode(t, x, y, ...BLAST[kind]);
+const FUSED = ["grenade", "cone", "dynamite"]; // wybuchają po czasie
+const HAT = ["rocket", "grenade", "cone", "bottle", "drill", "dynamite", "bomb", "ant"]; // co może wylecieć po kodzie KAPELUSZ
+const MAX_CRATES = 12;            // więcej skrzynek kod MIKOŁAJ nie zrzuci
 
 const NAMES = {
   a: ["Bronek", "Kazik", "Halina", "Zdzich"],
@@ -144,6 +149,7 @@ export function newGame(seed, map = "wyspa", first = false) {
     nextIdx: { a: 0, b: 0 },
     wind: 0,
     winner: null,
+    codes: [],            // działające magiczne kody (kody.js)
   };
   const mask = buildMask(s);
   // Żuki stają na przemian w równo rozłożonych miejscach.
@@ -197,6 +203,7 @@ export function createTurn(snapshot, mask) {
   const s = JSON.parse(JSON.stringify(snapshot));
   mask ??= buildMask(s);
   s.mines ??= [];
+  s.codes ??= [];
   for (const bug of s.bugs) {
     bug.vx = 0;
     bug.vy = 0;
@@ -206,7 +213,8 @@ export function createTurn(snapshot, mask) {
   return {
     s,
     mask,
-    gravity: MAP[s.map]?.gravity ?? GRAVITY,
+    gravity: gravityOf(s),
+    cast: [],               // jednorazowe kody użyte w tej turze
     tick: 0,
     phase: "aim",           // aim (czas na ruch) | retreat (ucieczka) | settle (wszystko opada) | done
     timer: TURN_SECONDS * TPS,
@@ -234,6 +242,8 @@ export function createTurn(snapshot, mask) {
   };
 }
 
+const gravityOf = (s) => (MAP[s.map]?.gravity ?? GRAVITY) * (s.codes.includes("piorko") ? 0.5 : 1);
+
 export const activeBug = (t) => t.s.bugs[t.s.activeId];
 const controllable = (t) => {
   const bug = activeBug(t);
@@ -256,6 +266,7 @@ export function input(t, [name, a, b]) {
     if (a === "flip") jump(t, true);
     return;
   }
+  if (name === "code") return castCode(t, a);
   if (!controllable(t)) return;
   if (name === "weapon") {
     const weapon = WEAPON[a];
@@ -272,6 +283,34 @@ export function input(t, [name, a, b]) {
   } else if (name === "target") {
     if (WEAPON[t.weapon].target && t.phase === "aim") t.target = [clamp(Math.round(a), 0, W - 1), clamp(Math.round(b), 0, H - 1)];
   }
+}
+
+// Magiczny kod, tylko zanim ruszy czas tury. Zwykły włącza się albo wyłącza, jednorazowy działa od razu.
+function castCode(t, id) {
+  if (!CODE[id] || t.tick > 0 || t.cast.includes(id)) return;
+  const { s } = t;
+  const on = !s.codes.includes(id);
+  t.fx.push({ type: "code", id, on }, { type: "sound", name: "magic" });
+  if (id === "hokuspokus") swapBugs(t);
+  if (id === "mikolaj") for (let i = 0; i < 6 && s.crates.length < MAX_CRATES; i++) dropCrate(s, t.mask, true);
+  if (CODE[id].once) t.cast.push(id);
+  else s.codes = on ? [...s.codes, id] : s.codes.filter((c) => c !== id);
+  t.gravity = gravityOf(s);
+}
+
+// Każdy żywy żuk trafia na miejsce innego.
+function swapBugs(t) {
+  const bugs = t.s.bugs.filter((b) => !b.dead);
+  for (let i = bugs.length - 1; i > 0; i--) {
+    const j = randomInt(t.s, 0, i);
+    [bugs[i], bugs[j]] = [bugs[j], bugs[i]];
+  }
+  const spots = bugs.map((b) => [b.x, b.y]);
+  bugs.forEach((bug, i) => {
+    [bug.x, bug.y] = spots[(i + 1) % spots.length];
+    bug.moving = !grounded(t.mask, bug);
+    t.fx.push({ type: "poof", x: bug.x, y: bug.y });
+  });
 }
 
 function jump(t, backwards) {
@@ -321,7 +360,11 @@ function launch(t) {
   const bug = activeBug(t);
   const [dx, dy] = aimVector(t);
   const speed = 3 + t.power * 9.5;
-  const kind = SHELL[t.weapon];
+  let kind = SHELL[t.weapon];
+  if (t.s.codes.includes("kapelusz")) {
+    const others = HAT.filter((k) => k !== kind);
+    kind = others[randomInt(t.s, 0, others.length - 1)];
+  }
   spend(t, t.weapon);
   t.projectiles.push({
     kind,
@@ -329,9 +372,10 @@ function launch(t) {
     y: bug.y + dy * (R + 3),
     vx: dx * speed,
     vy: dy * speed,
-    fuse: WEAPON[t.weapon].fuse ? t.fuse * TPS : 0,
+    fuse: FUSED.includes(kind) ? t.fuse * TPS : 0,
     age: 0,
     ...(kind === "drill" ? { left: 10, digging: 0 } : {}),
+    ...(kind === "ant" ? { dir: bug.facing, stuck: 0, fuse: 8 * TPS } : {}),
   });
   t.power = 0;
   t.fx.push({ type: "sound", name: "shot" });
@@ -528,6 +572,7 @@ function push(bug, vx, vy) {
 
 function damage(t, bug, amount) {
   if (bug.dead || amount <= 0) return;
+  if (t.s.codes.includes("komar")) amount = 1;
   bug.hp = Math.max(0, bug.hp - amount);
   t.fx.push({ type: "text", x: bug.x, y: bug.y - R - 12, text: `-${amount}`, team: bug.team });
   if (bug.id === t.s.activeId) endMove(t);
@@ -550,6 +595,7 @@ function dropGear(t) {
 }
 
 export function explode(t, x, y, radius, power, knock) {
+  if (t.s.codes.includes("bum")) radius *= 1.6;
   const crater = [Math.round(x), Math.round(y), Math.round(radius)];
   t.s.craters.push(crater);
   carve(t.mask, crater);
@@ -708,6 +754,7 @@ function stepBug(t, bug) {
     }
   }
   const speed = length(bug.vx, bug.vy);
+  const rubber = t.s.codes.includes("guma");
   const normal = advance(t, bug, (x, y) => blocked(t.mask, x, y));
   if (normal) {
     const impact = Math.max(0, -(bug.vx * normal[0] + bug.vy * normal[1]));
@@ -715,7 +762,7 @@ function stepBug(t, bug) {
       bounce(bug, normal, 0.4);
     } else {
       // Obrażenia od upadku.
-      if (impact > SAFE_FALL && !t.jetOn) damage(t, bug, Math.min(45, Math.round((impact - SAFE_FALL) * 7) + 2));
+      if (impact > SAFE_FALL && !t.jetOn && !rubber) damage(t, bug, Math.min(45, Math.round((impact - SAFE_FALL) * 7) + 2));
       if (speed < 2.2 || impact < 1.6) {
         if (normal[1] < -0.5 && grounded(t.mask, bug)) {
           bug.vx = 0;
@@ -725,7 +772,7 @@ function stepBug(t, bug) {
           bounce(bug, normal, 0.35);
         }
       } else {
-        bounce(bug, normal, 0.3);
+        bounce(bug, normal, rubber ? 0.72 : 0.3);
       }
     }
   }
@@ -749,7 +796,14 @@ const WEIGHTLESS = ["hornet", "meteor"];
 function stepProjectile(t, p) {
   p.age += 1;
   if (p.kind === "rocket" || p.kind === "bottle") p.vx += t.s.wind * 0.0045;
-  if (p.kind === "hornet") steerHornet(p);
+  if (p.kind === "hornet") {
+    // Cel w powietrzu okrążałby bez końca i tura by się nie skończyła.
+    if (p.age > HORNET_TIRED) {
+      blast(t, "hornet", p.x, p.y);
+      return false;
+    }
+    steerHornet(p);
+  }
   if (p.digging > 0) p.digging -= 1;
   else if (!WEIGHTLESS.includes(p.kind)) p.vy = Math.min(MAX_SPEED + 2, p.vy + (p.kind === "flame" ? t.gravity * 0.7 : t.gravity));
 
@@ -1212,17 +1266,19 @@ function passTurn(s, mask) {
   return s;
 }
 
-function dropCrate(s, mask) {
+// falling: skrzynka zaczyna na górze i opada na spadochronie, zamiast od razu stać na ziemi.
+function dropCrate(s, mask, falling = false) {
   // Tylko to, czego da się użyć na tej mapie i w tej partii.
   const gifts = ["hp", "hp", "hp", "hp", "hp", ...Object.keys(s.ammo.a)];
   for (let attempt = 0; attempt < 20; attempt++) {
     const x = randomInt(s, 120, W - 120);
     let y = 20;
     while (y < s.water && solid(mask, x, y + 8)) y++; // pod sufit
+    const top = y;
     while (y < s.water && !solid(mask, x, y + 8)) y++;
     if (y >= s.water - 10 || solid(mask, x, y)) continue;
     if (s.bugs.some((b) => !b.dead && length(b.x - x, b.y - y) < 40)) continue;
-    s.crates.push({ x, y, gift: gifts[randomInt(s, 0, gifts.length - 1)] });
+    s.crates.push({ x, y: falling ? top : y, gift: gifts[randomInt(s, 0, gifts.length - 1)] });
     return;
   }
 }

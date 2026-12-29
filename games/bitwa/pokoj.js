@@ -12,10 +12,10 @@ import { newGame, skipTurn } from "./silnik.js";
 import { isMap, pickMap } from "./mapy.js";
 import { addMessage } from "../../assets/js/chat.js";
 
-// Podbij, gdy zmienią się mapy, bronie albo fizyka. Zaraz po aktualizacji strony jeden telefon może mieć
+// Podbij, gdy zmienią się mapy, bronie, fizyka albo magiczne kody. Zaraz po aktualizacji strony jeden telefon może mieć
 // jeszcze poprzednią wersję z pamięci. Taka para gra na pierwszej mapie i pierwszym zestawem broni,
-// które obie wersje liczą tak samo.
-export const RULES = 4;
+// które obie wersje liczą tak samo, i bez kodów.
+export const RULES = 5;
 
 export const emptyRoom = () => ({ players: {}, snapshot: null, live: null, last: null, match: 0, map: "losowa", chat: [] });
 
