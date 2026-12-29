@@ -37,14 +37,18 @@ export const WEAPONS = [
   { id: "srutowka", name: "Śrutówka", ammo: -1, aim: true, hint: "Dwa strzały w turze, prosto do celu." },
   { id: "kopniak", name: "Kopniak", ammo: -1, hint: "Posyła stojącego obok w powietrze, najlepiej do wody." },
   { id: "noz", name: "Nóż", ammo: 1, hint: "Podejdź tuż do żuka. Odcina głowę, ile by nie miał życia." },
+  { id: "pila", name: "Piła", ammo: 1, hint: "Biegniesz z nią przed siebie i przecinasz na pół pierwszego, kogo spotkasz. Uważaj na krawędzie." },
+  { id: "harpun", name: "Harpun", ammo: 2, aim: true, hint: "Nadziewa każdego po drodze i ciągnie, aż wbije się w ziemię." },
   { id: "karabin", name: "Karabin", ammo: 2, aim: true, hint: "Seria dziesięciu strzałów. W trakcie możesz ruszać celownikiem." },
   { id: "packa", name: "Packa", ammo: 1, aim: true, hint: "Wybija stojącego obok bardzo daleko, tam gdzie celujesz." },
   { id: "koktajl", name: "Koktajl", ammo: 2, aim: true, charge: true, hint: "Rozlewa ogień, który parzy każdego, kto w nim stoi. Znosi go wiatr." },
+  { id: "kwas", name: "Kwas", ammo: 2, aim: true, charge: true, hint: "Rozpuszcza ziemię i każdego, kto w nim stoi. Znosi go wiatr." },
   { id: "szyszka", name: "Szyszka", ammo: 2, aim: true, charge: true, fuse: true, hint: "Po wybuchu rozsypuje pięć łusek." },
   { id: "wiertlo", name: "Wiertło", ammo: 2, aim: true, charge: true, hint: "Wwierca się w ziemię i wybucha dopiero w środku." },
   { id: "mina", name: "Mina", ammo: 2, hint: "Zostaje na mapie. Wybucha, gdy ktoś podejdzie, ty też." },
   { id: "dynamit", name: "Dynamit", ammo: 1, hint: "Kładziesz pod nogami i uciekasz." },
   { id: "mrowka", name: "Mrówka", ammo: 1, hint: "Biegnie przed siebie z ładunkiem. Drugie „Ognia” ją wysadza." },
+  { id: "walec", name: "Walec", ammo: 1, hint: "Jedzie przed siebie, rozjeżdża wszystkich i na końcu wybucha." },
   { id: "szerszen", name: "Szerszeń", ammo: 1, aim: true, target: true, hint: "Dotknij celu na mapie, potem „Ognia”. Sam do niego doleci." },
   { id: "nalot", name: "Nalot", ammo: 1, target: true, sky: true, hint: "Dotknij miejsca na mapie, potem „Ognia”." },
   { id: "meteor", name: "Meteor", ammo: 0, target: true, sky: true, hint: "Dotknij miejsca na mapie, potem „Ognia”. I uciekaj." },
@@ -61,7 +65,7 @@ const WEAPON = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 const FIRST_ARSENAL = ["szyszka", "dynamit", "nalot", "palnik", "lina", "plecak", "teleport"];
 
 // Pocisk danej broni i siła jego wybuchu: [promień, obrażenia, odrzut].
-const SHELL = { rakieta: "rocket", granat: "grenade", szyszka: "cone", koktajl: "bottle", wiertlo: "drill" };
+const SHELL = { rakieta: "rocket", granat: "grenade", szyszka: "cone", koktajl: "bottle", wiertlo: "drill", kwas: "acid" };
 const BLAST = {
   rocket: [38, 48, 6],
   bomb: [26, 26, 4.5],
@@ -74,6 +78,7 @@ const BLAST = {
   ant: [48, 58, 7.5],
   mine: [36, 42, 6.5],
   meteor: [80, 65, 9],
+  roller: [32, 30, 5.5],
 };
 const BULLETS = 10;
 const HORNET_TIRED = 8 * TPS;     // przelot przez całą mapę trwa ok. 5 s
@@ -84,9 +89,28 @@ const MINE_REACH = 30;
 export const CUT = { strokes: [16, 28, 39, 49, 58], off: 66, end: 190 };
 export const SLUMP = 100;         // tyle kroków ciało bez głowy jeszcze stoi i pada
 const HEAD_R = 5;
+export const SAW = { off: 62, end: 150 }; // piła: kroki do przecięcia i do końca sceny
+const RUN = 150;                  // tyle kroków trwa bieg z piłą
+const ROLLER_R = 11;
+const FLAT = 80;                  // tyle kroków rozjechany żuk, który przeżył, wraca do kształtu
+export const SINK = 130;          // scena w wodzie: piranie, w jaskini lawa
+
+// Śmierć zależy od tego, co zabrało ostatnie życie. Gdy jest kilka możliwości, losujemy.
+const DEATHS = {
+  wybuch: ["strzepy", "strzepy", "polowy", "glowa", "szkielet"],
+  kula: ["krwotok", "krwotok", "glowa"],
+  cios: ["krwotok", "glowa", "strzepy"],
+  upadek: ["placek", "placek", "krwotok"],
+  ogien: ["spalony", "spalony", "szkielet"],
+  kwas: ["roztopiony", "roztopiony", "szkielet"],
+  walec: ["placek"],
+  harpun: ["krwotok"],
+};
+// Ile kroków trwa każda z nich. Potem na mapie zostają zwłoki.
+export const DYING = { strzepy: 70, polowy: 100, glowa: 46, szkielet: 130, spalony: 130, krwotok: 120, placek: 60, roztopiony: 130, przybity: 80 };
 const blast = (t, kind, x, y) => explode(t, x, y, ...BLAST[kind]);
 const FUSED = ["grenade", "cone", "dynamite"]; // wybuchają po czasie
-const HAT = ["rocket", "grenade", "cone", "bottle", "drill", "dynamite", "bomb", "ant"]; // co może wylecieć po kodzie KAPELUSZ
+const HAT = ["rocket", "grenade", "cone", "bottle", "drill", "dynamite", "bomb", "ant", "acid"]; // co może wylecieć po kodzie KAPELUSZ
 const MAX_CRATES = 12;            // więcej skrzynek kod MIKOŁAJ nie zrzuci
 
 const NAMES = {
@@ -150,6 +174,7 @@ export function newGame(seed, map = "wyspa", first = false) {
     wind: 0,
     winner: null,
     codes: [],            // działające magiczne kody (kody.js)
+    ...(first ? {} : { gore: true }), // śmierci z DEATHS; bez tego pola żuki wybuchają jak w pierwszej wersji gry
   };
   const mask = buildMask(s);
   // Żuki stają na przemian w równo rozłożonych miejscach.
@@ -235,7 +260,8 @@ export function createTurn(snapshot, mask) {
     torch: null,
     plane: null,
     burst: null,            // seria z karabinu
-    cut: null,              // cięcie nożem: { victim, age }
+    cut: null,              // cięcie nożem albo piłą: { saw, victim, age }
+    run: 0,                 // tyle kroków jeszcze biegnie z piłą
     quiet: 0,
     done: false,
     fx: [],                 // zdarzenia dla ekranu (wybuchy, napisy, dźwięki), nie wpływają na grę
@@ -247,7 +273,7 @@ const gravityOf = (s) => (MAP[s.map]?.gravity ?? GRAVITY) * (s.codes.includes("p
 export const activeBug = (t) => t.s.bugs[t.s.activeId];
 const controllable = (t) => {
   const bug = activeBug(t);
-  return !bug.dead && !t.hurt && !t.cut && (t.phase === "aim" || t.phase === "retreat");
+  return !bug.dead && !t.hurt && !t.cut && !t.run && (t.phase === "aim" || t.phase === "retreat");
 };
 
 export function ammoLeft(t, id, team = t.s.team) {
@@ -261,6 +287,7 @@ export function input(t, [name, a, b]) {
     const down = name === "down";
     t.keys[a] = down;
     if (a === "fire") return down ? firePressed(t) : fireReleased(t);
+    if (down && t.run && a === "jump") return jump(t, false);
     if (!down || !controllable(t)) return;
     if (a === "jump") jump(t, false);
     if (a === "flip") jump(t, true);
@@ -405,7 +432,7 @@ function shootRay(t, degrees, radius, power, knock) {
   }
   t.fx.push({ type: "beam", x0: bug.x, y0: bug.y, x1: x, y1: y });
   t.fx.push({ type: "sound", name: "shot" });
-  if (steps < 700 && y <= t.s.water) explode(t, x, y, radius, power, knock);
+  if (steps < 700 && y <= t.s.water) explode(t, x, y, radius, power, knock, "kula");
 }
 
 function use(t, id) {
@@ -420,7 +447,7 @@ function use(t, id) {
       if (other.dead || other === bug) continue;
       const front = (other.x - bug.x) * bug.facing;
       if (front < -4 || front > R * 3 || other.y - bug.y > R * 2 || bug.y - other.y > R * 2) continue;
-      damage(t, other, 30);
+      damage(t, other, 30, "cios");
       push(other, bug.facing * 6.5, -4);
     }
     t.fx.push({ type: "punch", x: bug.x + bug.facing * R * 2, y: bug.y });
@@ -431,8 +458,28 @@ function use(t, id) {
     if (!victim) return t.fx.push({ type: "sound", name: "miss" }); // nóż zostaje na później
     spend(t, id);
     t.shot = true;
-    t.cut = { victim: victim.id, age: 0 };
+    t.cut = { saw: false, victim: victim.id, age: 0 };
     t.fx.push({ type: "sound", name: "grab" });
+  } else if (id === "pila") {
+    if (bug.moving) return;
+    spend(t, id);
+    t.shot = true;
+    t.run = RUN;
+    t.fx.push({ type: "sound", name: "saw_start" });
+  } else if (id === "harpun") {
+    spend(t, id);
+    t.projectiles.push({ kind: "harpoon", x: bug.x + dx * (R + 3), y: bug.y + dy * (R + 3), vx: dx * 11, vy: dy * 11, ux: dx, uy: dy, hooked: [], fuse: 0, age: 0 });
+    t.fx.push({ type: "sound", name: "harpoon" });
+    finishAttack(t);
+  } else if (id === "walec") {
+    const x = bug.x + bug.facing * 24;
+    let y = bug.y - 2;
+    while (y > bug.y - 14 && rollerBlocked(t.mask, x, y)) y -= 1;
+    if (rollerBlocked(t.mask, x, y)) return t.fx.push({ type: "sound", name: "miss" });
+    spend(t, id);
+    t.projectiles.push({ kind: "roller", x, y, vx: 0, vy: 0, dir: bug.facing, hit: [bug.id], bloody: 0, fuse: 4 * TPS, age: 0 });
+    t.fx.push({ type: "sound", name: "engine" });
+    finishAttack(t);
   } else if (id === "karabin") {
     spend(t, id);
     t.shot = true;
@@ -444,7 +491,7 @@ function use(t, id) {
       const ox = other.x - bug.x;
       const oy = other.y - bug.y;
       if (length(ox, oy) > R * 3.6 || ox * bug.facing < -4) continue;
-      damage(t, other, 15);
+      damage(t, other, 15, "cios");
       push(other, dx * 10, dy * 10 - 1.5);
     }
     t.fx.push({ type: "punch", x: bug.x + dx * R * 2.4, y: bug.y + dy * R * 2.4 }, { type: "sound", name: "swat" });
@@ -570,10 +617,12 @@ function push(bug, vx, vy) {
   bug.peak = 0;
 }
 
-function damage(t, bug, amount) {
+// cause: klucz z DEATHS
+function damage(t, bug, amount, cause = "wybuch") {
   if (bug.dead || amount <= 0) return;
   if (t.s.codes.includes("komar")) amount = 1;
   bug.hp = Math.max(0, bug.hp - amount);
+  bug.cause = cause;
   t.fx.push({ type: "text", x: bug.x, y: bug.y - R - 12, text: `-${amount}`, team: bug.team });
   if (bug.id === t.s.activeId) endMove(t);
 }
@@ -592,9 +641,10 @@ function dropGear(t) {
   t.torch = null;
   t.burst = null;
   t.cut = null;
+  t.run = 0;
 }
 
-export function explode(t, x, y, radius, power, knock) {
+export function explode(t, x, y, radius, power, knock, cause) {
   if (t.s.codes.includes("bum")) radius *= 1.6;
   const crater = [Math.round(x), Math.round(y), Math.round(radius)];
   t.s.craters.push(crater);
@@ -608,7 +658,7 @@ export function explode(t, x, y, radius, power, knock) {
     const dist = length(dx, dy);
     if (dist >= reach) continue;
     const force = 1 - (dist > R ? dist - R : 0) / reach;
-    damage(t, bug, Math.round(power * force));
+    damage(t, bug, Math.round(power * force), cause);
     const d = dist || 1;
     push(bug, (dx / d) * knock * force, (dy / d) * knock * force - knock * 0.45 * force);
   }
@@ -631,7 +681,10 @@ export function explode(t, x, y, radius, power, knock) {
 
 function walk(t, bug, dir) {
   bug.facing = dir;
-  if (t.tick % 2) return;
+  if (t.tick % 2 === 0) stride(t, bug, dir);
+}
+
+function stride(t, bug, dir) {
   const x = bug.x + dir;
   if (x < R || x > W - R) return;
   // Wejście na stopień do 7 px albo zejście do 6 px; niżej to już spadanie.
@@ -656,10 +709,14 @@ function walk(t, bug, dir) {
 }
 
 function drown(t, bug) {
+  const corpse = bug.dead;
   bug.dead = true;
   bug.hp = 0;
   bug.moving = false;
   bug.drowned = true;
+  bug.dying = 0; // inaczej tura czekałaby na koniec sceny, której już nie będzie
+  bug.slump = 0;
+  if (t.s.gore && !corpse && bug.x > 0 && bug.x < W) bug.sinking = SINK;
   t.fx.push({ type: "splash", x: bug.x, y: t.s.water }, { type: "sound", name: "splash" });
   if (bug.id === t.s.activeId) endMove(t);
 }
@@ -697,8 +754,11 @@ function bounce(body, [nx, ny], keep) {
 }
 
 function stepBug(t, bug) {
+  if (bug.sinking) return stepSinking(t, bug);
   if (bug.beheaded) return stepCorpse(t, bug);
-  if (bug.dead) return;
+  if (bug.death) return stepDeath(t, bug);
+  if (bug.dead || bug.held) return;
+  if (bug.flat) bug.flat -= 1;
   const active = bug.id === t.s.activeId && controllable(t);
   const roped = active && t.rope;
   if (!bug.moving) {
@@ -762,7 +822,7 @@ function stepBug(t, bug) {
       bounce(bug, normal, 0.4);
     } else {
       // Obrażenia od upadku.
-      if (impact > SAFE_FALL && !t.jetOn && !rubber) damage(t, bug, Math.min(45, Math.round((impact - SAFE_FALL) * 7) + 2));
+      if (impact > SAFE_FALL && !t.jetOn && !rubber) damage(t, bug, Math.min(45, Math.round((impact - SAFE_FALL) * 7) + 2), "upadek");
       if (speed < 2.2 || impact < 1.6) {
         if (normal[1] < -0.5 && grounded(t.mask, bug)) {
           bug.vx = 0;
@@ -789,13 +849,13 @@ function stepBug(t, bug) {
   if (bug.y > t.s.water || bug.x < -40 || bug.x > W + 40) drown(t, bug);
 }
 
-const CONTACT = ["rocket", "bomb", "bottle", "drill", "hornet", "meteor"]; // wybuchają przy trafieniu
+const CONTACT = ["rocket", "bomb", "bottle", "acid", "drill", "hornet", "meteor"]; // wybuchają przy trafieniu
 const WEIGHTLESS = ["hornet", "meteor"];
 
 // Jeden krok pocisku; false, gdy już go nie ma.
 function stepProjectile(t, p) {
   p.age += 1;
-  if (p.kind === "rocket" || p.kind === "bottle") p.vx += t.s.wind * 0.0045;
+  if (["rocket", "bottle", "acid"].includes(p.kind)) p.vx += t.s.wind * 0.0045;
   if (p.kind === "hornet") {
     // Cel w powietrzu okrążałby bez końca i tura by się nie skończyła.
     if (p.age > HORNET_TIRED) {
@@ -805,20 +865,26 @@ function stepProjectile(t, p) {
     steerHornet(p);
   }
   if (p.digging > 0) p.digging -= 1;
-  else if (!WEIGHTLESS.includes(p.kind)) p.vy = Math.min(MAX_SPEED + 2, p.vy + (p.kind === "flame" ? t.gravity * 0.7 : t.gravity));
+  else if (!WEIGHTLESS.includes(p.kind)) p.vy = Math.min(MAX_SPEED + 2, p.vy + t.gravity * (p.kind === "flame" ? 0.7 : p.kind === "harpoon" ? (p.hooked.length ? 0.8 : 0.2) : 1)); // nadziany żuk ciąży
 
   let flying;
   if (CONTACT.includes(p.kind)) flying = flyToHit(t, p);
   else if (p.kind === "flame") flying = stepFlame(t, p);
   else if (p.kind === "ant") flying = stepAnt(t, p);
+  else if (p.kind === "harpoon") flying = flyHarpoon(t, p);
+  else if (p.kind === "roller") flying = stepRoller(t, p);
+  else if (p.kind === "puddle") flying = stepPuddle(t, p);
   else flying = stepBouncing(t, p);
   if (!flying) return false;
 
   if (p.y > t.s.water) {
     t.fx.push({ type: "splash", x: p.x, y: t.s.water }, { type: "sound", name: "splash" });
+    letGo(t, p);
     return false;
   }
-  return p.x > -400 && p.x < W + 400;
+  if (p.x > -400 && p.x < W + 400) return true;
+  letGo(t, p);
+  return false;
 }
 
 const touchesBug = (t, p) => t.s.bugs.some((b) => !b.dead && length(b.x - p.x, b.y - p.y) <= R + 2);
@@ -833,6 +899,7 @@ function flyToHit(t, p) {
     if (!onBug && inside && p.kind === "drill" && drillOn(t, p)) return true;
     if (onBug || inside) {
       if (p.kind === "bottle") shatter(t, p);
+      else if (p.kind === "acid") spill(t, p);
       else blast(t, p.kind, p.x, p.y);
       return false;
     }
@@ -901,9 +968,135 @@ function burnBugs(t) {
   for (const bug of t.s.bugs) {
     if (bug.dead) continue;
     if (!t.projectiles.some((p) => p.kind === "flame" && p.age > 8 && Math.abs(p.x - bug.x) < R + 4 && Math.abs(p.y - bug.y) < R * 2.4)) continue;
-    damage(t, bug, 5);
+    damage(t, bug, 5, "ogien");
     t.fx.push({ type: "sound", name: "burn" });
   }
+}
+
+// Harpun przebija żuka i ciągnie go za sobą, aż grot albo żuk trafi w ziemię.
+function flyHarpoon(t, p) {
+  const steps = Math.max(1, Math.ceil(length(p.vx, p.vy)));
+  const speed = length(p.vx, p.vy) || 1;
+  p.ux = p.vx / speed;
+  p.uy = p.vy / speed;
+  for (let i = 0; i < steps; i++) {
+    p.x += p.vx / steps;
+    p.y += p.vy / steps;
+    let stuck = solid(t.mask, p.x, p.y);
+    for (const bug of t.s.bugs) {
+      if (bug.dead || bug.held || p.hooked.includes(bug.id) || (p.age < 6 && bug.id === t.s.activeId) || length(bug.x - p.x, bug.y - p.y) > R + 1) continue;
+      p.hooked.push(bug.id);
+      bug.held = true;
+      damage(t, bug, 45, "harpun");
+      blood(t, p.x, p.y, p.ux * 2.4, p.uy * 2.4 - 0.8, 26);
+      t.fx.push({ type: "sound", name: "impale" });
+      p.vx *= 0.8;
+      p.vy *= 0.8;
+    }
+    for (const id of p.hooked) {
+      const bug = t.s.bugs[id];
+      // Najpierw grot przechodzi na wylot, dopiero potem zabiera żuka.
+      const ahead = (p.x - bug.x) * p.ux + (p.y - bug.y) * p.uy;
+      if (ahead < 8 + p.hooked.indexOf(id) * 14) continue;
+      const x = bug.x + p.vx / steps;
+      const y = bug.y + p.vy / steps;
+      const lift = [0, 1, 2, 3].find((up) => !blocked(t.mask, x, y - up));
+      if (lift === undefined) stuck = true;
+      else Object.assign(bug, { x, y: y - lift });
+    }
+    if (stuck) {
+      t.fx.push({ type: "sound", name: "thud" });
+      letGo(t, p, true);
+      return false;
+    }
+  }
+  if (p.hooked.length && t.tick % 2 === 0) blood(t, p.x, p.y, p.vx * 0.2, p.vy * 0.2, 3);
+  return true;
+}
+
+// Koniec lotu harpuna. pinned: wbił się, więc zabici zostają na nim, a ranni spadają.
+function letGo(t, p, pinned = false) {
+  const hooked = (p.hooked ?? []).map((id) => t.s.bugs[id]);
+  const last = hooked.findLast((bug) => !bug.dead && bug.hp <= 0);
+  for (const bug of hooked) {
+    bug.held = false;
+    if (bug.dead) continue;
+    if (pinned && bug.hp <= 0 && t.s.gore) {
+      // n: ilu żuków przebija harpun. Rysujemy go raz, z ostatnim z nich.
+      bug.pin = { x: p.x, y: p.y, ux: p.ux, uy: p.uy, n: bug === last ? hooked.indexOf(bug) + 1 : 0 };
+      die(t, bug, "przybity");
+    } else {
+      push(bug, -p.ux * 1.2, -1.6);
+    }
+  }
+}
+
+const rollerBlocked = (mask, x, y) => solid(mask, x, y) || RING.some(([dx, dy]) => solid(mask, x + (dx * ROLLER_R) / R, y + (dy * ROLLER_R) / R));
+
+// Walec toczy się po ziemi, wjeżdża na stopnie i zostawia za sobą krwawy ślad.
+function stepRoller(t, p) {
+  p.fuse -= 1;
+  const free = (x, y) => !rollerBlocked(t.mask, x, y);
+  let stuck = false;
+  if (free(p.x, p.y + 1)) {
+    for (let i = 0; i < p.vy && free(p.x, p.y + 1); i++) p.y += 1;
+    if (free(p.x + p.dir, p.y)) p.x += p.dir;
+  } else {
+    p.vy = 0;
+    for (let i = t.tick % 2; i < 2 && !stuck; i++) {
+      const up = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].find((n) => free(p.x + p.dir, p.y - n));
+      if (up === undefined) stuck = true;
+      else {
+        p.x += p.dir;
+        p.y -= up;
+        for (let down = 0; down < 5 && free(p.x, p.y + 1); down++) p.y += 1;
+      }
+    }
+  }
+  if (p.fuse <= 0 || stuck) {
+    blast(t, "roller", p.x, p.y);
+    return false;
+  }
+  if (p.age % 20 === 0) t.fx.push({ type: "sound", name: "engine" });
+  for (const bug of t.s.bugs) {
+    if (bug.dead || p.hit.includes(bug.id) || Math.abs(bug.x - p.x) > ROLLER_R + 5 || Math.abs(bug.y - p.y) > ROLLER_R + 7) continue;
+    p.hit.push(bug.id);
+    p.bloody = 90;
+    bug.flat = FLAT;
+    damage(t, bug, 60, "walec");
+    blood(t, bug.x, bug.y + 4, p.dir * 1.5, -1.6, 44);
+    t.fx.push({ type: "sound", name: "crunch" });
+    if (bug.hp <= 0 && t.s.gore) die(t, bug, "placek");
+  }
+  if (p.bloody > 0) {
+    p.bloody -= 1;
+    if (p.bloody % 9 === 0) t.fx.push({ type: "pool", x: p.x, y: p.y + ROLLER_R, r: 2 + p.bloody / 18 });
+  }
+  return true;
+}
+
+function spill(t, p) {
+  t.fx.push({ type: "poof", x: p.x, y: p.y, color: ["#B6F23C", "#6FBF1F"] }, { type: "sound", name: "glass" }, { type: "sound", name: "sizzle" });
+  for (const bug of t.s.bugs) if (!bug.dead && length(bug.x - p.x, bug.y - p.y) < 34) damage(t, bug, 28, "kwas");
+  t.projectiles.push({ kind: "puddle", x: p.x, y: p.y, vx: 0, vy: 0, life: 150, fuse: 0, age: 0 });
+}
+
+// Kałuża kwasu wyżera pod sobą dół i parzy każdego, kto w nią wpadł.
+function stepPuddle(t, p) {
+  p.vy = 0;
+  if (p.age > p.life) return false;
+  for (let i = 0; i < 3 && !solid(t.mask, p.x, p.y + 1); i++) p.y += 1;
+  if (p.age % 9 === 0) {
+    const hole = [Math.round(p.x + random(t.s) * 14 - 7), Math.round(p.y + 2), 11];
+    t.s.craters.push(hole);
+    carve(t.mask, hole);
+    t.fx.push({ type: "dig", x: hole[0], y: hole[1], r: hole[2], color: ["#B6F23C", "#6FBF1F"] });
+  }
+  if (p.age % 45 === 0) t.fx.push({ type: "sound", name: "sizzle" });
+  if (p.age % 25 === 0) {
+    for (const bug of t.s.bugs) if (!bug.dead && Math.abs(bug.x - p.x) < 19 && Math.abs(bug.y - p.y) < 22) damage(t, bug, 7, "kwas");
+  }
+  return true;
 }
 
 // Mrówka biegnie po ziemi, przeskakuje przeszkody, a gdy się nie da, zawraca.
@@ -1030,7 +1223,7 @@ function stepTorch(t) {
     for (const other of t.s.bugs) {
       if (other === bug || other.dead || length(other.x - bug.x, other.y - bug.y) > R * 2.4 || torch.hit?.includes(other.id)) continue;
       (torch.hit ??= []).push(other.id);
-      damage(t, other, 15);
+      damage(t, other, 15, "ogien");
       push(other, torch.dx * 3, -2.5);
     }
   }
@@ -1047,9 +1240,182 @@ function stepTorch(t) {
   }
 }
 
+// Bieg z piłą: prosto przed siebie, „Skok” działa, a pierwszy napotkany żuk idzie pod ostrze.
+function stepRun(t) {
+  const bug = activeBug(t);
+  t.run -= 1;
+  if (t.run % 10 === 0) t.fx.push({ type: "sound", name: "saw_run" });
+  if (!bug.moving) {
+    stride(t, bug, bug.facing);
+    if (t.tick % 2 === 0 && !bug.moving) stride(t, bug, bug.facing);
+    if (bug.moving) bug.vx = bug.facing * 1.6;
+  }
+  const near = (other) => {
+    const front = (other.x - bug.x) * bug.facing;
+    return !other.dead && other !== bug && front >= -4 && front <= R * 2.4 && Math.abs(other.y - bug.y) <= R * 2;
+  };
+  const victim = t.s.bugs.filter(near).sort((a, b) => Math.abs(a.x - bug.x) - Math.abs(b.x - bug.x))[0];
+  if (victim) {
+    t.run = 0;
+    t.cut = { saw: true, victim: victim.id, age: 0 };
+    t.fx.push({ type: "sound", name: "scream" });
+  } else if (t.run <= 0) {
+    finishAttack(t);
+  }
+}
+
+function stepSaw(t) {
+  const { cut } = t;
+  const victim = t.s.bugs[cut.victim];
+  const dir = activeBug(t).facing;
+  cut.age += 1;
+  if (cut.age < SAW.off) {
+    if (victim.dead) cut.age = SAW.off; // np. utonął, zanim piła skończyła
+    else if (cut.age > 8) {
+      // Łańcuch wyrzuca wszystko za siebie.
+      if (cut.age % 2 === 0) blood(t, victim.x - dir * 2, victim.y - 4, -dir * 2.6, -2.2, 5);
+      if (cut.age % 14 === 0) gibs(t, victim, 3, 2.6, ["meat", "gut", "shell"]);
+      if (cut.age % 8 === 0) t.fx.push({ type: "sound", name: "saw_cut" });
+    }
+  } else if (cut.age === SAW.off && !victim.dead) {
+    activeBug(t).bloody = true;
+    t.fx.push({ type: "gore" }, { type: "sound", name: "behead" });
+    die(t, victim, "polowy");
+  }
+  if (cut.age >= SAW.end) {
+    t.cut = null;
+    finishAttack(t);
+  }
+}
+
+const gibs = (t, bug, n, power, kinds) => t.fx.push({ type: "gibs", x: bug.x, y: bug.y - 2, n, power, kinds, team: bug.team });
+
+function die(t, bug, kind) {
+  Object.assign(bug, { hp: 0, dead: true, moving: false, flat: 0, death: kind, dying: DYING[kind] });
+  t.fx.push({ type: "sound", name: "scream" });
+  if (bug.id === t.s.activeId) endMove(t);
+}
+
+// Co dzieje się w kolejnych krokach śmierci (age od 1). Wygląd rysuje smierc.js.
+const SCRIPT = {
+  // Puchnie i rozrywa go na kawałki. Tylko ta śmierć rani stojących obok.
+  strzepy(t, bug, age) {
+    if (age === 6) t.fx.push({ type: "sound", name: "inflate" });
+    if (age !== 36) return;
+    explode(t, bug.x, bug.y, 24, 20, 4);
+    gibs(t, bug, 26, 6.5);
+    blood(t, bug.x, bug.y, 0, -3.2, 110);
+    t.fx.push({ type: "gore" }, { type: "sound", name: "splat" });
+  },
+  // Głowa rośnie jak balon i pęka. Dalej jest już zwykłe ciało bez głowy.
+  glowa(t, bug, age) {
+    if (age === 4) t.fx.push({ type: "sound", name: "inflate" });
+    if (age !== DYING.glowa) return;
+    delete bug.death;
+    Object.assign(bug, { beheaded: true, head: null, slump: SLUMP });
+    gibs(t, { ...bug, x: bug.x + bug.facing * 6, y: bug.y - 8 }, 13, 5, ["eye", "eye", "meat", "bone", "meat", "gut"]);
+    blood(t, bug.x + bug.facing * 5, bug.y - 6, 0, -2.6, 80);
+    t.fx.push({ type: "gore" }, { type: "sound", name: "splat" });
+  },
+  // Chwila ciszy, czerwona kreska i dwie połówki leżą po bokach.
+  polowy(t, bug, age) {
+    if (age === 2) t.fx.push({ type: "sound", name: "stab" });
+    if (age === 24) {
+      blood(t, bug.x, bug.y - 4, 0, -3.4, 60);
+      gibs(t, bug, 7, 3, ["gut", "gut", "meat", "bone"]);
+      t.fx.push({ type: "sound", name: "splat" });
+    }
+    if (age > 24 && age < 60 && age % 3 === 0) blood(t, bug.x, bug.y - 2, 0, -2.4 * (1 - age / 80), 4);
+    if (age === 50) t.fx.push({ type: "sound", name: "thud" });
+    puddle(t, bug, age, 40);
+  },
+  // Ciało spływa z kości, szkielet jeszcze stoi, a potem się rozsypuje.
+  szkielet(t, bug, age) {
+    if (age > 8 && age < 62 && age % 5 === 0) {
+      const y = bug.y - 14 + (age - 8) * 0.42;
+      gibs(t, { ...bug, y }, 1, 1.8, ["meat", "shell", "gut"]);
+      blood(t, bug.x, y, 0, -0.8, 7);
+    }
+    if (age === 10 || age === 34) t.fx.push({ type: "sound", name: "melt" });
+    if (age === 72 || age === 92) t.fx.push({ type: "sound", name: "bones" });
+    puddle(t, bug, age, 30);
+  },
+  spalony(t, bug, age) {
+    if (age < 80 && age % 12 === 0) t.fx.push({ type: "sound", name: "burn" });
+    if (age === 40) t.fx.push({ type: "sound", name: "scream" });
+    if (age === 92) t.fx.push({ type: "sound", name: "bones" }, { type: "poof", x: bug.x, y: bug.y, color: ["#2B2530", "#5A5060"] });
+  },
+  // Tryska z kilku ran naraz i pada na plecy.
+  krwotok(t, bug, age) {
+    if (age < 78 && age % 2 === 0) {
+      const wound = (age / 2) % 3;
+      blood(t, bug.x + bug.facing * (wound * 5 - 7), bug.y - 3 + wound, bug.facing * (wound - 1) * 2.2, -2.8 * (1 - age / 120), 4);
+    }
+    if (age % 20 === 5 && age < 70) t.fx.push({ type: "sound", name: "gush" });
+    if (age === 82) t.fx.push({ type: "sound", name: "thud" });
+    puddle(t, bug, age, 40);
+  },
+  placek(t, bug, age) {
+    if (age === 4) {
+      blood(t, bug.x - 6, bug.y + 6, -2.6, -1.2, 30);
+      blood(t, bug.x + 6, bug.y + 6, 2.6, -1.2, 30);
+      gibs(t, bug, 5, 3, ["gut", "meat"]);
+      t.fx.push({ type: "sound", name: "splat" });
+    }
+    puddle(t, bug, age, 4);
+  },
+  roztopiony(t, bug, age) {
+    if (age % 32 === 4) t.fx.push({ type: "sound", name: "melt" });
+    if (age < 100 && age % 6 === 0) blood(t, bug.x, bug.y, 0, -0.9, 3);
+    puddle(t, bug, age, 50);
+  },
+  przybity(t, bug, age) {
+    if (age % 8 === 0) blood(t, bug.x, bug.y + 5, 0, 0.4, 4);
+    if (age === 1) gibs(t, bug, 4, 2.5, ["gut", "meat"]);
+  },
+};
+
+function puddle(t, bug, age, from) {
+  if (age >= from && age % 10 === 0) t.fx.push({ type: "pool", x: bug.x, y: bug.y + R, r: 5 + Math.min(14, (age - from) / 4) });
+}
+
+function stepDeath(t, bug) {
+  if (bug.drowned) return;
+  // Przybity wisi, dopóki trzyma go ziemia wokół grota.
+  const hangs = bug.pin && [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([dx, dy]) => solid(t.mask, bug.pin.x + dx, bug.pin.y + dy));
+  if (!hangs && fallCorpse(t, bug)) return;
+  if (!bug.dying) return;
+  bug.dying -= 1;
+  const age = DYING[bug.death] - bug.dying;
+  if (age > 0) SCRIPT[bug.death](t, bug, age);
+}
+
+// Zwłoki spadają, gdy zniknie pod nimi ziemia. Zwraca true, gdy wpadły do wody.
+function fallCorpse(t, bug) {
+  for (let i = 0; i < 2 && !grounded(t.mask, bug); i++) {
+    bug.y += 1;
+    if (bug.pin) bug.pin.y += 1;
+  }
+  if (bug.y <= t.s.water) return false;
+  drown(t, bug);
+  return true;
+}
+
+// Piranie obgryzają go do kości (w jaskini robi to lawa).
+function stepSinking(t, bug) {
+  bug.sinking -= 1;
+  const age = SINK - bug.sinking;
+  const lava = MAP[t.s.map]?.lava;
+  if (age % 13 === 6 && age < 85) t.fx.push({ type: "sound", name: lava ? "burn" : "bite" });
+  if (lava) return;
+  if (age > 8 && age < 85 && age % 4 === 0) blood(t, bug.x + (age % 3) * 6 - 6, t.s.water - 1, 0, -2.6, 5);
+  if (age === 30 || age === 55 || age === 75) t.fx.push({ type: "gibs", x: bug.x, y: t.s.water - 3, n: 3, power: 4.5, kinds: ["bone", "meat", "shell"], team: bug.team });
+}
+
 // Cięcie nożem. Napastnik stoi w miejscu, czas tury czeka, a po wszystkim zostaje chwila na ucieczkę.
 function stepCut(t) {
   const { cut } = t;
+  if (cut.saw) return stepSaw(t);
   const bug = activeBug(t);
   const victim = t.s.bugs[cut.victim];
   cut.age += 1;
@@ -1084,16 +1450,7 @@ function behead(t, victim, dir) {
 // Ciało bez głowy chwilę stoi i tryska, potem pada. Razem z głową zostaje na mapie do końca partii.
 function stepCorpse(t, bug) {
   if (bug.head) stepHead(t, bug);
-  if (bug.drowned) return;
-  if (!grounded(t.mask, bug)) {
-    bug.y += 1;
-    if (!grounded(t.mask, bug)) bug.y += 1;
-    if (bug.y > t.s.water) {
-      bug.slump = 0; // inaczej tura czekałaby na upadek bez końca
-      return drown(t, bug);
-    }
-  }
-  if (!bug.slump) return;
+  if (bug.drowned || fallCorpse(t, bug) || !bug.slump) return;
   bug.slump -= 1;
   const age = SLUMP - bug.slump;
   // Tryska w rytm serca, coraz słabiej.
@@ -1188,6 +1545,7 @@ export function step(t) {
   if (t.torch) stepTorch(t);
   if (t.plane) stepPlane(t);
   if (t.burst) stepBurst(t);
+  if (t.run) stepRun(t);
   if (t.cut) stepCut(t);
   for (const other of t.s.bugs) stepBug(t, other);
   collectCrates(t);
@@ -1200,7 +1558,7 @@ export function step(t) {
   stepCrates(t);
 
   if (t.phase === "aim" || t.phase === "retreat") {
-    if (t.phase === "aim" && !t.torch && !t.cut) t.timer -= 1;
+    if (t.phase === "aim" && !t.torch && !t.cut && !t.run) t.timer -= 1;
     if (t.phase === "retreat") t.timer -= 1;
     if (t.timer <= 0) {
       t.phase = "settle";
@@ -1214,11 +1572,18 @@ export function step(t) {
 }
 
 function settle(t) {
-  const busy = t.projectiles.length || t.plane || t.s.mines.some((m) => m.fuse) || t.s.bugs.some((b) => (!b.dead && b.moving) || b.slump || b.head?.moving);
+  const busy = t.projectiles.length || t.plane || t.s.mines.some((m) => m.fuse) || t.s.bugs.some((b) => (!b.dead && b.moving) || b.held || b.slump || b.dying || b.sinking || b.head?.moving);
   t.quiet = busy ? 0 : t.quiet + 1;
   if (t.quiet < TPS * 0.75) return;
-  // Pokonane żuki wybuchają po kolei i zostawiają kamień.
+  // Pokonane żuki giną po kolei.
   const fallen = t.s.bugs.find((b) => !b.dead && b.hp <= 0);
+  if (fallen && t.s.gore) {
+    const kinds = DEATHS[fallen.cause ?? "wybuch"];
+    die(t, fallen, kinds[randomInt(t.s, 0, kinds.length - 1)]);
+    fallen.dying += 24; // tyle ma kamera na dojazd
+    t.quiet = TPS / 4;
+    return;
+  }
   if (fallen) {
     fallen.dead = true;
     explode(t, fallen.x, fallen.y, 24, 20, 4);
@@ -1234,9 +1599,10 @@ const alive = (s, team) => s.bugs.filter((b) => b.team === team && !b.dead);
 // Stan na początek następnej tury: kto gra, którym żukiem, jaki wiatr, skrzynki i woda.
 export function nextSnapshot(t) {
   const s = JSON.parse(JSON.stringify(t.s));
-  s.bugs = s.bugs.map(({ id, team, name, x, y, hp, dead, drowned, facing, bloody, beheaded, head }) => ({
+  s.bugs = s.bugs.map(({ id, team, name, x, y, hp, dead, drowned, facing, bloody, beheaded, head, death, pin }) => ({
     id, team, name, x: round2(x), y: round2(y), hp, dead, facing, ...(drowned ? { drowned } : {}), ...(bloody ? { bloody } : {}),
     ...(beheaded ? { beheaded, head: head && { x: round2(head.x), y: round2(head.y), a: round2(head.a) } } : {}),
+    ...(death ? { death } : {}), ...(death && pin ? { pin: { x: round2(pin.x), y: round2(pin.y), ux: round2(pin.ux), uy: round2(pin.uy), n: pin.n } } : {}),
   }));
   s.crates = s.crates.map((c) => ({ x: c.x, y: c.y, gift: c.gift }));
   s.mines = s.mines.map((m) => ({ x: round2(m.x), y: m.y }));

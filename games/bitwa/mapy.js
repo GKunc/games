@@ -10,7 +10,7 @@ export const MAPS = [
   { id: "kanion", name: "Kanion", text: "Skalne stoły, urwiska i kamienny most." },
   { id: "lodowiec", name: "Lodowiec", text: "Ostre szczyty i tunele w lodzie." },
   { id: "archipelag", name: "Archipelag", text: "Małe wyspy, dużo wody." },
-  { id: "jaskinia", name: "Jaskinia", text: "Sufit nad głową, lawa pod nogami. Bez nalotów.", roof: true },
+  { id: "jaskinia", name: "Jaskinia", text: "Sufit nad głową, lawa pod nogami. Bez nalotów.", roof: true, lava: true },
   { id: "miasto", name: "Miasto", text: "Kamienice z pokojami i kanałami." },
   { id: "ksiezyc", name: "Księżyc", text: "Słabe przyciąganie i brak wiatru.", gravity: 0.085, calm: true },
 ];
