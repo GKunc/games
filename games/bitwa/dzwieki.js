@@ -104,6 +104,7 @@ const SOUNDS = {
     tone(880, 880, 0.07, "sine", 0.09);
     tone(1170, 1170, 0.12, "sine", 0.09, 0.08);
   },
+  magic: () => [523, 659, 784, 1047, 1319].forEach((note, i) => tone(note, note, 0.22, "triangle", 0.09, i * 0.07)),
   rope: () => tone(700, 300, 0.1, "triangle", 0.1),
   miss: () => tone(200, 140, 0.18, "square", 0.06),
   turn: () => {

@@ -3,6 +3,7 @@ import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/
 import { mountChat, createOutbox } from "../../assets/js/chat.js";
 import * as S from "./silnik.js";
 import { MAPS, MAP, isMap } from "./mapy.js";
+import { CODES, CODE, findCode } from "./kody.js";
 import { emptyRoom, reduce, isOutdated, RULES } from "./pokoj.js";
 import { createTerrain, createEffects, addEffect, stepEffects, draw, mapPreview, TEAM_COLOR } from "./rysowanie.js";
 import { iconSvg } from "./ikony.js";
@@ -18,6 +19,7 @@ const MAP_KEY = "bitwa:mapa";  // mapa wybrana do gry na jednym urządzeniu
 const TEAM_NAME = { a: "Pomarańczowi", b: "Zieloni" };
 const SEND_EVERY = 600;       // jak często wysyłamy nowe sterowanie
 const PING_EVERY = 1000;      // jak często dajemy znać, że tura trwa, gdy nic nie klikamy
+const NOTICE_FOR = 4000;      // jak długo widać napis o rzuconym kodzie (przy kilku kodach dłużej)
 const SKIP_AFTER = 40000;     // po takim czasie bez wieści można pominąć turę przeciwnika
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -243,6 +245,11 @@ function renderStart() {
           <li>Sterowanie: przyciski na ekranie albo klawiatura (strzałki, Enter skok, Backspace salto, spacja ogień, Q broń, 1–5 czas lontu, T czat). Dotknij mapy, żeby wycelować, przeciągnij, żeby się rozejrzeć.</li>
           <li>Na dwóch telefonach możecie do siebie pisać. Czat otwiera dymek z prawej strony, a nowa wiadomość na chwilę pojawia się na mapie.</li>
         </ol>
+        <details class="codes">
+          <summary>Magiczne kody</summary>
+          <p>Kod wpisujesz na początku swojej tury, zanim klikniesz „Do boju”. Działa dla obu drużyn do końca partii, a wpisany drugi raz przestaje działać. Dwa ostatnie działają od razu, raz na turę.</p>
+          <dl>${CODES.map((c) => `<div><dt>${c.name}</dt><dd>${c.text}</dd></div>`).join("")}</dl>
+        </details>
       </section>
     </section>`;
 
@@ -424,9 +431,13 @@ function createView() {
     heardAt: performance.now(),
     heard: "",
     overlay: "",
+    codesOpen: false, // pole na magiczny kod na początku tury
+    codeNote: "",     // co zrobił ostatni kod
+    notice: null,     // { text, until }: napis o kodzie, widoczny u obu graczy
     chat: game.mode === "online" ? mountChat({ root, tools: root.querySelector(".tools"), send: (text) => game.outbox.add(text), onMessage: () => play("message") }) : null,
   };
   bindArena(view);
+  bindCodes(view);
   return view;
 }
 
@@ -453,6 +464,8 @@ function loadTurn(view, snapshot, turnNo, match) {
   view.sentTick = -1;
   view.heardAt = performance.now();
   view.camera.free = 0;
+  view.codesOpen = false;
+  view.codeNote = "";
   view.root.querySelector(".weapons").hidden = true;
 }
 
@@ -480,19 +493,30 @@ function syncView(view) {
 
 // Jeden krok symulacji: najpierw sterowanie przypisane do tego kroku.
 function advanceTurn(view, events, loud = true) {
-  const turn = view.turn;
-  while (view.applied < events.length && events[view.applied][0] <= turn.tick) {
+  applyInputs(view, events);
+  S.step(view.turn);
+  showFx(view, loud);
+}
+
+function applyInputs(view, events) {
+  while (view.applied < events.length && events[view.applied][0] <= view.turn.tick) {
     const [, ...command] = events[view.applied++];
-    S.input(turn, command);
+    S.input(view.turn, command);
   }
-  S.step(turn);
+}
+
+function showFx(view, loud = true) {
+  const turn = view.turn;
+  const spells = []; // do przeciwnika kilka kodów dociera naraz
   for (const fx of turn.fx) {
     if (fx.type === "boom" || fx.type === "dig" || fx.type === "build") view.terrain.update([fx.x, fx.y, fx.r]);
     if (!loud) continue;
     if (fx.type === "sound") play(fx.name, fx.r);
+    else if (fx.type === "code") spells.push(codeText(fx.id, fx.on));
     else addEffect(view.effects, fx, turn.s.map);
   }
   turn.fx.length = 0;
+  if (spells.length) view.notice = { text: spells.join(" "), until: performance.now() + NOTICE_FOR * spells.length };
   if (turn.torch && turn.tick % 4 === 0) view.terrain.update([turn.s.bugs[turn.s.activeId].x, turn.s.bugs[turn.s.activeId].y, 30]);
 }
 
@@ -502,6 +526,22 @@ function command(...parts) {
   if (!view || !iPlay(view) || view.turn.done) return;
   view.started = true;
   view.events.push([view.turn.tick, ...parts]);
+}
+
+const codeText = (id, on) => (on ? `${CODE[id].name}! ${CODE[id].text}` : `Kod ${CODE[id].name} przestaje działać.`);
+
+// Magiczny kod wpisany przed ruszeniem czasu. Idzie razem ze sterowaniem tej tury, więc drugi telefon
+// policzy go tak samo. Zwraca, dlaczego nic się nie stało, albo pusty napis.
+function castCode(view, text) {
+  if (!iPlay(view) || view.started) return "";
+  const code = findCode(text);
+  if (!code) return "Nic się nie stało. Nie ma takiego kodu.";
+  if (view.turn.cast.includes(code.id)) return `${code.name} działa raz na turę.`;
+  view.events.push([view.turn.tick, "code", code.id]);
+  applyInputs(view, view.events);
+  view.codeNote = codeText(code.id, code.once || view.turn.s.codes.includes(code.id));
+  showFx(view);
+  return "";
 }
 
 function flush(view, now) {
@@ -742,11 +782,27 @@ function bindArena(view) {
     unlockSound();
     if (action === "start") {
       view.started = true;
+    } else if (action === "codes") {
+      view.codesOpen = true;
+      updateHud(view, performance.now());
+      root.querySelector("#magic-code").focus();
     } else if (action === "skip") {
       game.room.dispatch({ t: "skip", by: game.me.id, turnNo: view.turnNo });
     } else if (action === "rematch") {
       game.room.dispatch({ t: "new", by: myId(), seed: randomSeed() });
     }
+  });
+}
+
+function bindCodes(view) {
+  view.root.querySelector(".overlay").addEventListener("submit", (event) => {
+    event.preventDefault();
+    unlockSound();
+    const field = event.target.elements.code;
+    const problem = castCode(view, field.value);
+    if (!problem) return; // okno przerysuje się samo
+    event.target.nextElementSibling.textContent = problem;
+    field.select();
   });
 }
 
@@ -811,6 +867,7 @@ function updateHud(view, now) {
   const bug = s.bugs[s.activeId];
   if (game.mode === "online" && !["host", "client"].includes(syncStatus.role)) message = describeStatus(syncStatus);
   else if (s.winner) message = "";
+  else if (view.notice?.until > now) message = view.notice.text;
   else if (!playing) message = view.turnNo === state.live.turnNo ? `Ruch: ${nameOf(s.team)} (${bug.name})` : "";
   else if (view.started && turn.phase === "aim") message = turn.shots === 1 ? "Jeszcze jeden strzał." : weapon.hint;
   else if (view.started && turn.projectiles.some((p) => p.kind === "ant")) message = "„Ognia” wysadza mrówkę.";
@@ -836,8 +893,10 @@ function updateOverlay(view, now, playing) {
     const bug = s.bugs[s.activeId];
     html = `<h2 style="color:${TEAM_COLOR[s.team]}">${game.mode === "local" ? `${TEAM_NAME[s.team]}, wasza tura` : "Twoja tura"}</h2>
       <p>${s.turnNo < 2 && s.map ? `Mapa: ${mapName(s.map)}. ` : ""}Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
-      ${s.turnNo < 2 ? outdatedNote() : ""}
-      <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Do boju</button></div>`;
+      ${s.turnNo < 2 ? outdatedNote() : ""}${codesMarkup(view)}
+      <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Do boju</button>${
+        view.codesOpen || !codesWork() ? "" : '<button type="button" class="btn-quiet" data-action="codes">Magiczny kod</button>'
+      }</div>`;
   } else if (!playing && mySeat() && view.turnNo === state.live.turnNo && now - view.heardAt > SKIP_AFTER) {
     html = `<p>${escape(nameOf(s.team))} nie daje znaku życia.</p>
       <div class="mode-actions"><button type="button" class="btn" data-action="skip">Pomiń tę turę</button></div>`;
@@ -850,12 +909,28 @@ function updateOverlay(view, now, playing) {
   }
 }
 
+// Telefon ze starszą wersją gry nie zna kodów i policzyłby turę inaczej.
+const codesWork = () => !Object.values(game.room.state.players).some(isOutdated);
+
+function codesMarkup(view) {
+  const { codes } = view.turn.s;
+  const active = codes.length ? `<p class="overlay-note">Działa: <strong>${codes.map((id) => CODE[id]?.name).filter(Boolean).join(", ")}</strong></p>` : "";
+  if (!view.codesOpen) return active;
+  return `${active}
+      <form class="code-form" novalidate>
+        <label class="sr" for="magic-code">Magiczny kod</label>
+        <input class="text-input" id="magic-code" name="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="Wpisz kod">
+        <button type="submit" class="btn">Czaruj</button>
+      </form>
+      <p class="code-note" role="status">${view.codeNote}</p>`;
+}
+
 // Drugi telefon ma jeszcze poprzednią wersję strony z pamięci (patrz RULES w pokoj.js).
 function outdatedNote() {
   const { players } = game.room.state;
   if (game.mode === "local" || !mySeat() || !Object.values(players).some(isOutdated)) return "";
   const other = nameOf(mySeat() === "a" ? "b" : "a");
-  return `<p class="overlay-note">${escape(other)} ma starszą wersję gry, dlatego nie działa czat, nowe mapy ani nowe bronie. Niech odświeży stronę, a w następnej partii już będą.</p>`;
+  return `<p class="overlay-note">${escape(other)} ma starszą wersję gry, dlatego nie działają nowe mapy, nowe bronie ani magiczne kody. Niech odświeży stronę, a w następnej partii już będą.</p>`;
 }
 
 // ---------- Pętla ----------
