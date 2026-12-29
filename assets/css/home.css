@@ -76,19 +76,19 @@ main {
   padding: 0 clamp(1.25rem, 4vw, 2.5rem) 4rem;
 }
 
-/* ---------- Najczęściej grane ---------- */
+/* ---------- Skróty: najczęściej grane i najnowsze ---------- */
 
-.frequent {
+.shortcuts {
   margin: 0 0 1.75rem;
 }
 
-.frequent-title {
+.shortcuts-title {
   margin: 0 0 0.7rem;
   font-size: 1.15rem;
   font-weight: 800;
 }
 
-.frequent-list {
+.shortcuts-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
   gap: 0.75rem;
@@ -97,9 +97,16 @@ main {
   list-style: none;
 }
 
-/* Najwyżej sześć skrótów (MOST_PLAYED w home.js): na szerokim ekranie jeden pełny rząd. */
+/* Na telefonie najnowsze gry to tylko dwa rzędy, żeby wyszukiwarka nie uciekła za nisko. */
+@media (max-width: 55.99rem) {
+  #newest li:nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* Najwyżej sześć skrótów (SHORTCUTS w home.js): na szerokim ekranie jeden pełny rząd. */
 @media (min-width: 56rem) {
-  .frequent-list {
+  .shortcuts-list {
     grid-template-columns: repeat(6, 1fr);
     gap: 1rem;
   }

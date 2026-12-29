@@ -31,7 +31,7 @@ const searchClear = document.getElementById("search-clear");
 const searchStatus = document.getElementById("search-status");
 const searchAll = document.getElementById("search-all");
 
-const MOST_PLAYED = 6;
+const SHORTCUTS = 6;
 
 const params = new URLSearchParams(location.search);
 let active = categories.some((c) => c.id === params.get("rodzaj")) ? params.get("rodzaj") : "all";
@@ -143,20 +143,29 @@ function renderShelf(found) {
   searchStatus.textContent = query ? (sorted.length ? `Znalezione gry: ${sorted.length}` : emptyEl.textContent) : "";
 }
 
-// Skróty do gier, w które najczęściej gra się na tym urządzeniu (liczy je pwa.js).
-// Nie zależą od filtra ani wyszukiwania, więc zawsze są w tym samym miejscu.
-function renderMostPlayed() {
-  const section = document.getElementById("frequent");
+// Skróty na górze: do sześciu gier w sekcji. Nie zależą od filtra ani wyszukiwania,
+// więc zawsze są w tym samym miejscu.
+function renderShortcuts(id, list) {
+  const section = document.getElementById(id);
   if (!section) return; // stary index.html z pamięci przeglądarki
-  const list = window
-    .mostPlayed()
-    .map((slug) => games.find((g) => g.slug === slug && g.status === "ready"))
-    .filter(Boolean)
-    .slice(0, MOST_PLAYED);
-  document.getElementById("frequent-list").innerHTML = list
+  section.querySelector("ul").innerHTML = list
+    .slice(0, SHORTCUTS)
     .map((g) => `<li><a class="quick" href="games/${g.slug}/" style="--box:${g.color}">${escape(g.name)}</a></li>`)
     .join("");
   section.hidden = list.length === 0;
+}
+
+const readyGames = games.filter((g) => g.status === "ready");
+
+// Gry, w które najczęściej gra się na tym urządzeniu (liczy je pwa.js).
+function renderMostPlayed() {
+  renderShortcuts("frequent", window.mostPlayed().map((slug) => readyGames.find((g) => g.slug === slug)).filter(Boolean));
+}
+
+// Gra bez daty to taka, przy której ktoś zapomniał ją wpisać, więc uznajemy ją za najnowszą.
+function renderNewest() {
+  const added = (game) => game.added ?? "9999";
+  renderShortcuts("newest", [...readyGames].sort((a, b) => added(b).localeCompare(added(a))));
 }
 
 function render() {
@@ -246,5 +255,6 @@ window.addEventListener("pageshow", (event) => {
 
 searchEl.hidden = false;
 renderMostPlayed();
+renderNewest();
 render();
 renderInstall();
