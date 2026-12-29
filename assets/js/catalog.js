@@ -600,6 +600,7 @@ export const games = [
     time: "10 min",
     mode: "phones",
     color: "#FF6F91",
+    added: "2026-12-29",
     status: "ready",
   },
 ];
