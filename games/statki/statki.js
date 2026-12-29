@@ -1,6 +1,8 @@
 import { createSharedState, describeStatus, copyRoomAccess } from "../../assets/js/sync.js";
 import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import { mountChat, createOutbox } from "../../assets/js/chat.js";
 import * as Z from "./zasady.js";
+import { createLayer } from "./wybuchy.js";
 
 // ---------- Pomocnicze ----------
 
@@ -9,6 +11,9 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_KEY = "wieczor-gier:imie";
 const COMPUTER_ID = "komputer";
 const LOCAL_ME = { id: "ja", name: "Ty" };
+const SEAT_COLOR = { a: "var(--team-a)", b: "var(--team-b)" }; // imiona na czacie
+const FLIGHT = 450;          // ile ms pocisk leci do celu
+const COMPUTER_THINKS = 900; // po takim czasie komputer strzela, żeby było widać poprzedni wybuch
 
 function escape(text) {
   return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -52,7 +57,10 @@ function writeJson(storage, key, value) {
 //   me: { id, name } | null,
 //   fleet: [statki] | null     – moja flota po zatwierdzeniu,
 //   draft: { ships: [..|null], selected, vertical } – ustawianie floty,
-//   aiFleet                    – flota komputera (tylko gra z komputerem)
+//   aiFleet                    – flota komputera (tylko gra z komputerem),
+//   before                     – stan pokoju przed ostatnią zmianą,
+//   flight: { index, timer }   – strzał, którego pocisk jeszcze leci,
+//   outbox, announced          – czat i zgłoszenie wersji (tylko gra we dwoje)
 // }
 
 let game = null;
@@ -126,10 +134,23 @@ function openLocal(fresh = false) {
     onChange: (state) => {
       if (game !== current) return;
       writeJson(localStorage, localKey, { state, aiFleet: current.aiFleet });
-      render();
-      autoplay();
+      stateChanged();
     },
   });
+  current.before = current.room.state;
+}
+
+// Ekran, animacje i automatyczne odpowiedzi po zmianie stanu pokoju.
+function stateChanged() {
+  const { before } = game;
+  const state = (game.before = game.room.state);
+  updateChat();
+  // Wiadomość nie zmienia bitwy, więc nie przerysowujemy planszy, na której ktoś może właśnie celować.
+  const newMessage = before.chat?.at(-1)?.id !== state.chat?.at(-1)?.id;
+  if (newMessage && JSON.stringify({ ...before, chat: null }) === JSON.stringify({ ...state, chat: null })) return;
+  followShots(before, state);
+  render();
+  autoplay();
 }
 
 let syncStatus = { role: "connecting", devices: 1 };
@@ -143,14 +164,20 @@ function openOnline(code) {
   const stateKey = `statki:${code}`;
   const saved = readJson(localStorage, stateKey);
   const me = readJson(sessionStorage, meKey(code)) ?? readJson(localStorage, meKey(code));
-  const current = { mode: "online", code, me };
+  const current = { mode: "online", code, me, announced: false };
+  current.outbox = createOutbox((message) => current.room.dispatch({ t: "chat", by: current.me.id, ...message }));
+  // Na rewanż rozmowa przechodzi razem z graczami.
+  const rematch = previous?.mode === "online" && previous.room.state.next === code;
+  if (rematch) current.outbox.waiting = previous.outbox.waiting;
+  const empty = { ...Z.emptyState(), chat: (rematch && previous.room.state.chat) || [] };
+  clearTimeout(previous?.flight?.timer);
   game = current;
   loadFleet(current);
   syncStatus = { role: "connecting", devices: 1 };
 
   current.room = createSharedState({
     roomId: `statki-${code}`,
-    initial: saved?.shots ? saved : Z.emptyState(),
+    initial: saved?.shots ? saved : empty,
     reduce: (state, action) => Z.reduce(state, action, normalizeCode),
     onChange: (state) => {
       if (game !== current || !current.room) return;
@@ -163,14 +190,15 @@ function openOnline(code) {
         return;
       }
       ensureJoined();
-      render();
-      autoplay();
+      stateChanged();
     },
     onStatus: (status) => {
       if (game !== current) return;
       const wasLocked = syncStatus.role === "locked";
       syncStatus = status;
+      current.announced = false;
       if (!current.room) return;
+      updateChat();
       // Odmowa wejścia albo jej koniec zmienia cały ekran, nie tylko napis o połączeniu.
       if (wasLocked || status.role === "locked") return render();
       ensureJoined();
@@ -182,6 +210,7 @@ function openOnline(code) {
       autoplay();
     },
   });
+  current.before = current.room.state;
 }
 
 function saveMe(code, me) {
@@ -192,15 +221,132 @@ function saveMe(code, me) {
 function ensureJoined() {
   if (game?.mode !== "online" || !game.room || !game.me || syncStatus.role === "connecting" || syncStatus.role === "locked") return;
   const listed = game.room.state.players[game.me.id];
-  if (listed && listed.name === game.me.name) return;
-  game.room.dispatch({ t: "join", player: game.me });
+  if (listed && listed.name === game.me.name) {
+    // Gospodarz ze starszą wersją gry nie zapisze mojej wersji, więc nie powtarzamy tego w kółko.
+    if (listed.v === Z.VERSION || game.announced) return;
+    game.announced = true;
+  }
+  game.room.dispatch({ t: "join", player: { ...game.me, v: Z.VERSION } });
 }
 
 function closeGame() {
   clearTimeout(aiTimer);
   aiTimer = null;
+  clearTimeout(game?.flight?.timer);
   game?.room?.leave();
   game = null;
+}
+
+// ---------- Czat (gra we dwoje) ----------
+
+let chat = null; // { root, view, timer }: poza #app, żeby przerysowanie planszy nie przerywało pisania
+
+function updateChat() {
+  // Najpierw powtórki, bo u gospodarza od razu zmieniają stan pokoju.
+  if (game?.mode === "online" && game.room && ["host", "client"].includes(syncStatus.role)) game.outbox.flush(game.room.state.chat ?? []);
+  const state = game?.mode === "online" && syncStatus.role !== "locked" ? game.room?.state : null;
+  if (!state || Object.keys(state.players).length < 2) return closeChat();
+  if (!chat) {
+    const root = document.createElement("div");
+    root.className = "chat-dock";
+    document.body.append(root);
+    document.body.classList.add("has-chat");
+    // Zegar powtarza wiadomości, które nie dotarły.
+    chat = { root, view: mountChat({ root, tools: root, send: say }), timer: setInterval(updateChat, 1000) };
+  }
+  const seat = mySeat();
+  const rival = seat && Object.values(state.players).find((p) => p.seat !== seat);
+  chat.view.update({
+    messages: state.chat ?? [],
+    pending: game.outbox.waiting,
+    canWrite: Boolean(seat),
+    author: (message) => {
+      const id = message ? message.by : game.me.id;
+      const player = state.players[id];
+      return { name: player?.name ?? message.name, color: SEAT_COLOR[player?.seat] ?? "var(--team-c)", mine: id === game.me?.id };
+    },
+    note: rival && rival.v !== Z.VERSION ? `${rival.name} ma starszą wersję gry, w której nie ma czatu. Niech odświeży stronę.` : "",
+  });
+}
+
+function say(text) {
+  game.outbox.add(text);
+  updateChat();
+}
+
+function closeChat() {
+  if (!chat) return;
+  clearInterval(chat.timer);
+  chat.root.remove();
+  document.body.classList.remove("has-chat");
+  chat = null;
+}
+
+// ---------- Strzały na ekranie ----------
+// Pocisk leci chwilę do celu, a dopiero potem widać wynik i wybuch. Reguły gry na to nie czekają:
+// opóźniony jest tylko ekran (shownState).
+
+const seas = { a: createLayer(), b: createLayer() }; // animacje nad morzem gracza a i b
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function followShots(before, state) {
+  const index = state.shots.length - 1;
+  const shot = state.shots[index];
+  const added = state.shots.length - before.shots.length;
+  // Cofnięcie albo przeskok o kilka strzałów (np. po uśpieniu telefonu): pokazujemy od razu wynik.
+  if (!shot || added < 0 || added > 1 || calm.matches || document.hidden) return endFlight();
+  if (added === 1) {
+    const late = game.flight && before.shots[game.flight.index];
+    endFlight();
+    if (late?.result) impact(late, before);
+    seas[Z.other(shot.seat)].shell(shot.x, shot.y, FLIGHT / 1000, shot.seat === mySeat() ? -1 : 1);
+    const current = game;
+    game.flight = {
+      index,
+      timer: setTimeout(() => {
+        if (game !== current) return;
+        game.flight = null;
+        const landed = game.room.state.shots[index];
+        if (!landed?.result) return; // wybuchnie, gdy przyjdzie odpowiedź
+        impact(landed, game.room.state);
+        render();
+      }, FLIGHT),
+    };
+  } else if (shot.result && !before.shots[index].result && !game.flight) {
+    impact(shot, state);
+  }
+}
+
+function endFlight() {
+  clearTimeout(game.flight?.timer);
+  game.flight = null;
+}
+
+function impact(shot, state) {
+  const sea = seas[Z.other(shot.seat)];
+  if (shot.result === "miss") sea.splash(shot.x, shot.y);
+  else if (shot.result === "hit") sea.hit(shot.x, shot.y);
+  else sea.sink(shot.sunk);
+  if (state.winner) sea.finale(Z.seaKnowledge(state, shot.seat).sunkShips.flat());
+}
+
+// Stan do narysowania: dopóki pocisk leci, taki jak przed odpowiedzią na strzał.
+function shownState() {
+  const { state } = game.room;
+  const last = state.shots.at(-1);
+  if (!last?.result || game.flight?.index !== state.shots.length - 1) return state;
+  return {
+    ...state,
+    shots: [...state.shots.slice(0, -1), { ...last, result: null, sunk: undefined }],
+    turn: last.seat,
+    winner: null,
+    fleets: { a: null, b: null },
+  };
+}
+
+// Po przerysowaniu strony płótna wracają nad nowe plansze.
+function attachSeas() {
+  for (const seat of ["a", "b"]) seas[seat].attach(app.querySelector(`[data-sea="${seat}"] .sea-grid`));
 }
 
 // ---------- Automatyczne odpowiedzi i ruchy komputera ----------
@@ -242,7 +388,7 @@ function autoplay() {
       if (game !== current) return;
       const [x, y] = Z.computerShot(current.room.state, "b");
       current.room.dispatch({ t: "shot", by: COMPUTER_ID, x, y });
-    }, 650);
+    }, COMPUTER_THINKS);
   }
 }
 
@@ -364,6 +510,7 @@ function renderStart() {
           <li>Trafienie daje kolejny strzał. Pudło oddaje ruch.</li>
           <li>Statek trafiony na wszystkich polach jest zatopiony. Pola wokół niego zaznaczają się same jako puste.</li>
           <li>Wygrywa ten, kto pierwszy zatopi całą flotę przeciwnika.</li>
+          <li>Na dwóch telefonach możecie do siebie pisać. Czat otwiera dymek w prawym dolnym rogu.</li>
         </ol>
       </section>
     </section>`;
@@ -424,11 +571,11 @@ function renderJoin() {
 }
 
 function renderSpectator() {
-  const state = game.room.state;
+  const state = shownState();
   const seas = ["a", "b"]
     .map((seat) => {
       const { cells } = enemyWaters(state, Z.other(seat));
-      return `<div class="sea"><h2 class="sea-title">Morze: ${escape(nameOf(seat) ?? "?")}</h2>${boardHtml({ cells, label: `Morze ${nameOf(seat)}` })}</div>`;
+      return `<div class="sea" data-sea="${seat}"><h2 class="sea-title">Morze: ${escape(nameOf(seat) ?? "?")}</h2>${boardHtml({ cells, label: `Morze ${nameOf(seat)}` })}</div>`;
     })
     .join("");
   app.innerHTML = `
@@ -602,7 +749,7 @@ function renderPlacement() {
 // ---------- Oczekiwanie i bitwa ----------
 
 function renderBattle() {
-  const state = game.room.state;
+  const state = shownState();
   const seat = mySeat();
   const enemy = Z.other(seat);
   const enemyName = nameOf(enemy);
@@ -632,7 +779,8 @@ function renderBattle() {
   }
 
   const lastDone = [...state.shots].reverse().find((s) => s.result);
-  let lastLine = "";
+  // Pusta linijka od początku bitwy, żeby pierwszy wynik nie przesunął planszy w trakcie wybuchu.
+  let lastLine = bothReady ? '<p class="last-shot"></p>' : "";
   if (lastDone && bothReady) {
     const who = lastDone.seat === seat ? "Twój strzał" : escape(nameOf(lastDone.seat));
     const what = { miss: "pudło", hit: "trafiony", sunk: `trafiony, zatopiony ${Z.SHIP_NAMES[lastDone.sunk?.length]}` }[lastDone.result];
@@ -648,7 +796,7 @@ function renderBattle() {
       <p class="banner ${bannerClass}" role="status">${banner}</p>
       ${lastLine}
       <div class="seas">
-        <div class="sea sea-enemy">
+        <div class="sea sea-enemy" data-sea="${enemy}">
           <h2 class="sea-title">Morze: ${escape(enemyName ?? "przeciwnik")}</h2>
           ${boardHtml({
             cells: enemyCells,
@@ -658,7 +806,7 @@ function renderBattle() {
           })}
           ${fleetStatus(known.sunkShips)}
         </div>
-        <div class="sea sea-mine">
+        <div class="sea sea-mine" data-sea="${seat}">
           <h2 class="sea-title">Twoje morze</h2>
           ${boardHtml({ cells: myWaters(game.fleet, state, seat), label: "Twoje morze" })}
         </div>
@@ -687,6 +835,11 @@ function renderBattle() {
 // ---------- Routing ----------
 
 function render() {
+  renderScreen();
+  attachSeas();
+}
+
+function renderScreen() {
   if (!game) return renderStart();
   if (game.mode === "online" && syncStatus.role === "locked") {
     document.title = `Gra ${game.code} – Statki`;
@@ -728,8 +881,11 @@ function route() {
     if (code) openOnline(code);
     else closeGame();
   }
+  seas.a.clear();
+  seas.b.clear();
   ensureJoined();
   render();
+  updateChat();
   autoplay();
 }
 

@@ -70,6 +70,7 @@
 
 .sea-grid {
   --cell: minmax(0, 1fr);
+  position: relative;
   display: grid;
   grid-template-columns: 1.4rem repeat(10, var(--cell));
   width: 100%;
@@ -229,6 +230,13 @@
   background: rgb(226 67 42 / 0.35);
 }
 
+/* Płótno z animacjami strzałów (wybuchy.js), nad planszą i trochę poza jej brzegiem. */
+.sea-fx {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+
 /* ---------- Ustawianie floty ---------- */
 
 .placement-body {
@@ -375,6 +383,44 @@
   margin-top: 1.5rem;
 }
 
+/* ---------- Czat (wygląd w chat.css) ---------- */
+
+/* Miejsce na przycisk, żeby na końcu strony niczego nie zasłaniał. */
+.has-chat .app {
+  padding-bottom: 5rem;
+}
+
+.chat-dock .chat-button {
+  z-index: 5;
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  width: 3.2rem;
+  height: 3.2rem;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.chat-dock .chat-button svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.chat-dock .chat-feed {
+  z-index: 5;
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.8rem);
+  align-items: flex-end;
+}
+
+/* Od góry, bo dół ekranu zasłania klawiatura telefonu. */
+.chat-dock .chat {
+  z-index: 6;
+  position: fixed;
+  top: calc(var(--seen-top, 0px) + max(0.5rem, env(safe-area-inset-top)));
+  right: max(0.5rem, env(safe-area-inset-right));
+}
+
 @media (max-width: 760px) {
   .placement-body,
   .seas {
@@ -384,6 +430,18 @@
   /* Na telefonie własne morze jest mniejsze, morze przeciwnika na całą szerokość. */
   .sea-mine .sea-grid {
     max-width: 16rem;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Zawsze miejsce na dwie linijki, żeby plansza nie skakała w trakcie strzału. */
+  .battle .banner {
+    min-height: calc(3em + 1.4rem + 4px);
+    align-content: center;
+  }
+
+  .last-shot {
+    min-height: 3em;
   }
 }
 
