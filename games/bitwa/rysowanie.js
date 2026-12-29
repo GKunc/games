@@ -1,15 +1,11 @@
 // Obraz Bitwy na płótnie: niebo, teren, żuki, pociski i efekty. Niczego w grze nie zmienia.
 
-import { W, H, R, TPS, PLANK, START_WATER, CUT, SLUMP, activeBug, knifeTarget, solid } from "./silnik.js";
+import { W, H, R, TPS, PLANK, START_WATER, activeBug, isSkull, knifeTarget, solid } from "./silnik.js";
 import { generateTerrain } from "./mapy.js";
 import { themeOf } from "./motywy.js";
 import { iconImage } from "./ikony.js";
-
-export const TEAM_COLOR = { a: "#FF8A5B", b: "#3DD6A3" };
-const INK = "#120F3D";
-const BLOOD = ["#C1121F", "#8E0B17", "#E0202E"];
-const FLESH = "#7A0612";
-const BONE = "#FFF4D6";
+import { TEAM_COLOR, INK, BLOOD, oval, drawBug } from "./zuk.js";
+import { drawChunk, drawChainsaw, drawCorpse, drawCut, drawCutHere, drawDeath, drawHarpoon, drawKnife, drawPuddle, drawRoller, drawSevered, drawSinking } from "./smierc.js";
 
 // ---------- Teren ----------
 
@@ -188,7 +184,7 @@ export function mapPreview(map) {
 // ---------- Efekty ----------
 
 export function createEffects() {
-  return { particles: [], smoke: [], texts: [], rings: [], beams: [], blood: [], lens: [], flash: 0, shake: 0 };
+  return { particles: [], smoke: [], texts: [], rings: [], beams: [], blood: [], chunks: [], lens: [], flash: 0, shake: 0 };
 }
 
 export function addEffect(effects, fx, map) {
@@ -224,7 +220,7 @@ export function addEffect(effects, fx, map) {
   } else if (fx.type === "poof") {
     spray(fx.x, fx.y, 22, fx.color ?? ["#B79CFF", "#F2F4FF"], 4);
   } else if (fx.type === "dig") {
-    spray(fx.x, fx.y, 4, ["#96624a", "#C79A78"], 4);
+    spray(fx.x, fx.y, 4, fx.color ?? ["#96624a", "#C79A78"], 4);
   } else if (fx.type === "build") {
     spray(fx.x, fx.y, 12, ["#E0A452", "#FFF4D6"], 4);
   } else if (fx.type === "punch") {
@@ -247,6 +243,22 @@ export function addEffect(effects, fx, map) {
         life: 200,
       });
     }
+  } else if (fx.type === "gibs") {
+    const kinds = fx.kinds ?? ["shell", "leg", "meat", "gut", "leg", "bone", "meat", "eye", "shell"];
+    for (let i = 0; i < fx.n; i++) {
+      effects.chunks.push({
+        x: fx.x + (Math.random() - 0.5) * 6,
+        y: fx.y + (Math.random() - 0.5) * 6,
+        vx: (Math.random() - 0.5) * fx.power,
+        vy: -Math.random() * fx.power * 0.75 - 0.6,
+        a: Math.random() * 6,
+        spin: (Math.random() - 0.5) * 0.5,
+        kind: kinds[i % kinds.length],
+        team: fx.team,
+        life: 700 + Math.random() * 300,
+      });
+    }
+    effects.chunks.splice(0, Math.max(0, effects.chunks.length - 160));
   } else if (fx.type === "gore") {
     effects.flash = 1;
     effects.shake = Math.max(effects.shake, 7);
@@ -261,6 +273,34 @@ export function addEffect(effects, fx, map) {
 
 const LENS_LIFE = 170;
 
+// Kawałki żuka odbijają się od ziemi, plamią ją i zostają na niej przez chwilę.
+function stepChunk(effects, chunk, terrain) {
+  chunk.life -= 1;
+  if (chunk.rest && solid(terrain.mask, chunk.x, chunk.y + 2)) return;
+  chunk.rest = false;
+  chunk.vy += 0.15;
+  chunk.a += chunk.spin;
+  const [x, y] = [chunk.x + chunk.vx, chunk.y + chunk.vy];
+  if (!solid(terrain.mask, x, y + 1)) {
+    chunk.x = x;
+    chunk.y = y;
+    if (chunk.life % 4 < 1 && Math.abs(chunk.vx) + Math.abs(chunk.vy) > 1.5) {
+      effects.blood.push({ x, y, vx: chunk.vx * 0.3, vy: chunk.vy * 0.3, size: 0.9, color: BLOOD[1], life: 120 });
+    }
+    return;
+  }
+  terrain.splat(x, y + 1, 2.2);
+  if (Math.abs(chunk.vy) < 0.9) {
+    Object.assign(chunk, { rest: true, vx: 0, vy: 0 });
+  } else if (solid(terrain.mask, chunk.x, y + 1)) {
+    chunk.vy *= -0.35;
+    chunk.vx *= 0.6;
+    chunk.spin *= 0.6;
+  } else {
+    chunk.vx *= -0.4;
+  }
+}
+
 // terrain: krople krwi zostawiają na nim plamy.
 export function stepEffects(effects, terrain) {
   for (const drop of effects.blood) {
@@ -271,6 +311,8 @@ export function stepEffects(effects, terrain) {
     if (terrain.splat(drop.x, drop.y, drop.size * 1.1)) drop.life = 0;
   }
   effects.blood = effects.blood.filter((d) => d.life > 0);
+  for (const chunk of effects.chunks) stepChunk(effects, chunk, terrain);
+  effects.chunks = effects.chunks.filter((c) => c.life > 0);
   for (const spot of effects.lens) spot.age += 1;
   effects.lens = effects.lens.filter((l) => l.age < LENS_LIFE);
   effects.flash = effects.flash > 0.02 ? effects.flash * 0.8 : 0;
@@ -298,340 +340,6 @@ export function stepEffects(effects, terrain) {
   for (const beam of effects.beams) beam.life -= 1;
   effects.beams = effects.beams.filter((b) => b.life > 0);
   effects.shake *= 0.88;
-}
-
-// ---------- Żuk ----------
-
-const SHELL = { a: ["#FFD0B0", "#FF8A5B", "#B8432A"], b: ["#B6FFE0", "#3DD6A3", "#157A62"] };
-
-function oval(ctx, x, y, rx, ry, fill, stroke = true) {
-  ctx.fillStyle = fill;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (stroke) ctx.stroke();
-}
-
-// pose: { step, time, hurt } i do sceny z nożem: { bloody, tilt (jak bardzo głowa już odchodzi), face, kick (wierzganie) }
-export function drawBug(ctx, x, y, team, facing, { dead = false, step = 0, time = 0, hurt = false, ...gore } = {}) {
-  ctx.save();
-  ctx.translate(x, y);
-  oval(ctx, 0, R, 9, 2.5, "rgb(18 15 61 / 0.25)", false);
-  ctx.scale(facing, 1);
-  ctx.lineWidth = 1.3;
-  ctx.strokeStyle = INK;
-  ctx.lineCap = "round";
-  if (dead) {
-    // Kamyk z listkiem w barwie drużyny.
-    const stone = ctx.createLinearGradient(-7, -8, 7, R);
-    stone.addColorStop(0, "#e6e8f4");
-    stone.addColorStop(1, "#8b90ab");
-    ctx.fillStyle = stone;
-    ctx.beginPath();
-    ctx.moveTo(-7.5, R);
-    ctx.lineTo(-7.5, -3);
-    ctx.quadraticCurveTo(0, -12, 7.5, -3);
-    ctx.lineTo(7.5, R);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    oval(ctx, 0, 0, 3, 3, TEAM_COLOR[team]);
-    ctx.restore();
-    return;
-  }
-  drawLegs(ctx, gore.kick ?? (Math.floor(step / 3) % 2 ? 1.8 : -1.8));
-  // Lekkie „oddychanie”.
-  ctx.translate(0, Math.sin(time / 320 + x) * 0.4);
-  drawShell(ctx, team);
-  if (gore.bloody) for (const [dx, dy, r] of [[-7, 1, 1.2], [-2, -4.5, 1.7], [1, 2, 1.4], [-1.6, -2.5, 0.9]]) oval(ctx, dx, dy, r, r * 1.2, BLOOD[0], false);
-  if (gore.tilt) {
-    // Rozcięta szyja: głowa odchyla się do przodu i widać, co jest pod spodem.
-    drawStump(ctx);
-    ctx.translate(3, 3);
-    ctx.rotate(gore.tilt);
-    ctx.translate(-3 + gore.tilt * 2, -3);
-  }
-  // Oczy czasem mrugają, a po trafieniu zmieniają się w krzyżyki.
-  drawHead(ctx, team, gore.face ?? (hurt ? "cross" : (time + x * 37) % 3400 < 130 ? "blink" : "open"));
-  if (gore.bloody) for (const [dx, dy, r] of [[4, -6.4, 1.2], [6, 0.8, 1.5], [2.4, -1, 1]]) oval(ctx, dx, dy, r, r * 1.3, BLOOD[0], false);
-  ctx.restore();
-}
-
-function drawLegs(ctx, wiggle) {
-  ctx.lineWidth = 2;
-  for (const [i, lx] of [-6, -1, 4].entries()) {
-    const foot = lx + (i % 2 ? -wiggle : wiggle);
-    ctx.beginPath();
-    ctx.moveTo(lx, 3);
-    ctx.lineTo(foot, R - 1);
-    ctx.lineTo(foot + 2, R - 0.5);
-    ctx.stroke();
-  }
-  ctx.lineWidth = 1.3;
-}
-
-function drawShell(ctx, team) {
-  const [light, mid, dark] = SHELL[team];
-  const shell = ctx.createRadialGradient(-4, -5, 1, -2, 0, 11);
-  shell.addColorStop(0, light);
-  shell.addColorStop(0.45, mid);
-  shell.addColorStop(1, dark);
-  oval(ctx, -2.5, -0.5, 9.5, 8, shell);
-  // Szew pancerza i kropki.
-  ctx.beginPath();
-  ctx.moveTo(-11, 0);
-  ctx.quadraticCurveTo(-3, -5, 4, -4);
-  ctx.stroke();
-  oval(ctx, -6, -3.5, 1.5, 1.3, INK, false);
-  oval(ctx, -5, 3, 1.8, 1.6, INK, false);
-  oval(ctx, -0.5, -5.5, 1.1, 1, INK, false);
-}
-
-// Głowa ze środkiem w (5.5, -2.5). face: open | blink | cross | scream | dead.
-function drawHead(ctx, team, face) {
-  const head = ctx.createRadialGradient(4, -5, 1, 5.5, -2.5, 7);
-  head.addColorStop(0, face === "dead" ? "#F4F1E6" : "#FFFBEF");
-  head.addColorStop(1, face === "dead" ? "#C9BE9A" : "#E8CE93");
-  oval(ctx, 5.5, -2.5, 5.8, 5.6, head);
-  if (face === "cross") {
-    ctx.beginPath();
-    ctx.moveTo(5, -5.5);
-    ctx.lineTo(9, -2);
-    ctx.moveTo(9, -5.5);
-    ctx.lineTo(5, -2);
-    ctx.stroke();
-  } else if (face === "blink") {
-    ctx.beginPath();
-    ctx.moveTo(5, -3.5);
-    ctx.lineTo(10, -3.5);
-    ctx.stroke();
-  } else {
-    ctx.lineWidth = 0.8;
-    if (face === "scream") {
-      // Wybałuszone oko z maleńką źrenicą.
-      oval(ctx, 7.6, -4.6, 3.7, 4.1, "#fff");
-      oval(ctx, 8.3, -4.4, 0.8, 0.9, INK, false);
-    } else if (face === "dead") {
-      // Źrenica uciekła pod powiekę.
-      oval(ctx, 7.6, -3.6, 3, 3.4, "#F2E3E0");
-      ctx.fillStyle = INK;
-      ctx.beginPath();
-      ctx.ellipse(7.8, -5.6, 1.6, 1.3, 0, 0, Math.PI);
-      ctx.fill();
-    } else {
-      oval(ctx, 7.6, -3.6, 3, 3.4, "#fff");
-      oval(ctx, 8.6, -3.4, 1.6, 1.9, INK, false);
-      oval(ctx, 9.1, -4.1, 0.6, 0.6, "#fff", false);
-    }
-    ctx.lineWidth = 1.3;
-  }
-  if (face === "scream") {
-    oval(ctx, 7.6, 1.2, 2, 2.3, FLESH);
-  } else if (face === "dead") {
-    // Wywieszony język.
-    ctx.lineWidth = 0.9;
-    oval(ctx, 9.3, 2.6, 1.3, 2.3, "#FF8FA3");
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(6.6, 1);
-    ctx.lineTo(10.2, 0.7);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.arc(8, 0.3, 2, 0.3, 2.2);
-    ctx.stroke();
-  }
-  // Czułki z kulkami.
-  const mid = SHELL[team][1];
-  ctx.beginPath();
-  ctx.moveTo(3, -7.5);
-  ctx.quadraticCurveTo(2, -12, -1, -13);
-  ctx.moveTo(6.5, -8);
-  ctx.quadraticCurveTo(9, -13, 12, -12);
-  ctx.stroke();
-  oval(ctx, -1.5, -13, 1.6, 1.6, mid);
-  oval(ctx, 12.3, -12, 1.6, 1.6, mid);
-}
-
-// ---------- Nóż ----------
-
-// Przekrój szyi: mięso i kość.
-function drawStump(ctx, x = 4.2) {
-  oval(ctx, x, -2, 2.9, 5, BLOOD[0]);
-  oval(ctx, x + 0.3, -2, 1.8, 3.6, FLESH, false);
-  ctx.lineWidth = 0.7;
-  oval(ctx, x + 0.3, -2.2, 1.1, 1.4, BONE);
-  ctx.lineWidth = 1.3;
-}
-
-// Ciało po odcięciu głowy: chwieje się, pada na plecy i wierzga nogami.
-function drawCorpse(ctx, bug) {
-  const age = SLUMP - (bug.slump ?? 0);
-  const fall = Math.min(1, Math.max(0, (age - 60) / 22));
-  const down = fall * fall;
-  ctx.save();
-  ctx.translate(bug.x, bug.y);
-  oval(ctx, 0, R, 9, 2.5, "rgb(18 15 61 / 0.25)", false);
-  ctx.scale(bug.facing, 1);
-  ctx.lineWidth = 1.3;
-  ctx.strokeStyle = INK;
-  ctx.lineCap = "round";
-  ctx.translate(-2.5 + down * 2, down * 1.4 - Math.sin(fall * Math.PI) * 5);
-  ctx.rotate(-Math.PI * 0.93 * down + (fall ? 0 : Math.sin(age / 4) * 0.09));
-  ctx.translate(2.5, 0);
-  drawLegs(ctx, bug.slump ? Math.sin(age * 0.9) * 2.6 : 1.2);
-  drawShell(ctx, bug.team);
-  drawStump(ctx);
-  for (const [dx, dy, r] of [[1.5, 3, 1.5], [0, -1, 1.2], [-3, 4.4, 1.1]]) oval(ctx, dx, dy, r, r * 1.4, BLOOD[0], false);
-  ctx.restore();
-}
-
-// Odcięta głowa, z której zwisają strzępy.
-function drawSevered(ctx, bug) {
-  const { head } = bug;
-  ctx.save();
-  ctx.translate(head.x, head.y);
-  ctx.rotate(head.a);
-  ctx.scale(bug.facing, 1);
-  ctx.translate(-5.5, 2.5);
-  ctx.lineCap = "round";
-  ctx.strokeStyle = BLOOD[1];
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  for (const [dy, len] of [[-4.5, 3], [-1.5, 5], [1, 3.6]]) {
-    ctx.moveTo(1.5, dy);
-    ctx.quadraticCurveTo(-len * 0.6, dy - 1, -len, dy + 2);
-  }
-  ctx.stroke();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.3;
-  drawHead(ctx, bug.team, "dead");
-  drawStump(ctx, 0.8);
-  ctx.restore();
-}
-
-// Nóż leżący wzdłuż osi x, chwyt w (0, 0), ostrze w dół. bloody: jak duża część ostrza jest we krwi (0–1).
-function drawKnife(ctx, bloody) {
-  ctx.lineWidth = 1.2;
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = "#7A3B22";
-  ctx.beginPath();
-  ctx.roundRect(-5, -1.9, 8, 3.8, 1.6);
-  ctx.fill();
-  ctx.stroke();
-  const blade = new Path2D("M3 -2.8 H15 Q20 -2 22 0.6 Q15 4 3 3.4 Z");
-  const steel = ctx.createLinearGradient(0, -3, 0, 4);
-  steel.addColorStop(0, "#9AA1BD");
-  steel.addColorStop(0.5, "#F4F6FF");
-  steel.addColorStop(1, "#C9CEE0");
-  ctx.fillStyle = steel;
-  ctx.fill(blade);
-  if (bloody) {
-    ctx.save();
-    ctx.clip(blade);
-    ctx.fillStyle = BLOOD[0];
-    ctx.beginPath();
-    ctx.moveTo(23, -4);
-    ctx.lineTo(22 - bloody * 13, -4);
-    ctx.quadraticCurveTo(20 - bloody * 9, 0, 21 - bloody * 17, 5);
-    ctx.lineTo(23, 5);
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.stroke(blade);
-}
-
-// Ruch noża w scenie: [krok, x, y chwytu względem szyi, kąt ostrza w stopniach]; x rośnie w stronę ofiary.
-const SWING = [
-  [0, -12, 0, -20],
-  [10, -11, -21, -75],
-  [13, -11, -21, -75],
-  [16, -7, -14, 66],
-  [58, -5, -11, 66],
-  [63, -13, -22, -30],
-  [67, 3, 2, 35],
-  [74, 5, 5, 48],
-  [96, -8, -16, -70],
-  [CUT.end, -12, -10, -60],
-];
-
-function swingAt(age) {
-  const next = Math.max(1, SWING.findIndex(([at]) => at >= age));
-  const [from, to] = [SWING[next - 1], SWING[next]];
-  const k = Math.min(1, (age - from[0]) / (to[0] - from[0]));
-  return from.slice(1).map((v, i) => v + (to[i + 1] - v) * k);
-}
-
-// Napastnik doskakuje, trzyma ofiarę i piłuje. Ofiara jest tu tylko do odcięcia głowy, potem rysuje ją drawCorpse.
-function drawCut(ctx, turn, time) {
-  const { age } = turn.cut;
-  const killer = activeBug(turn);
-  const victim = turn.s.bugs[turn.cut.victim];
-  const dir = killer.facing;
-  const sawing = age > CUT.strokes[0] && age < 60;
-  const deep = Math.min(1, Math.max(0, (age - CUT.strokes[0]) / (60 - CUT.strokes[0])));
-
-  if (!victim.beheaded) {
-    const held = age > 8;
-    drawBug(ctx, victim.x + (held ? Math.sin(age * 2.1) * 0.9 : 0), victim.y, victim.team, victim.facing, {
-      time,
-      tilt: deep * 0.5,
-      bloody: deep > 0,
-      face: held ? "scream" : "open",
-      kick: held ? Math.sin(age * 0.8) * 3 : 0,
-    });
-  }
-
-  // Doskok na odległość noża i powrót na miejsce pod koniec sceny.
-  const spot = { x: victim.x - dir * (victim.facing === dir ? 18 : 23), y: victim.y };
-  if (solid(turn.mask, spot.x, spot.y)) Object.assign(spot, { x: killer.x, y: killer.y });
-  const near = Math.min(1, age / 12, Math.max(0, (CUT.end - age) / 22));
-  const x = killer.x + (spot.x - killer.x) * near;
-  const y = killer.y + (spot.y - killer.y) * near - Math.sin(near * Math.PI) * 7 + (sawing ? Math.sin(age * 0.55) * 0.8 : 0);
-  drawBug(ctx, x, y, killer.team, dir, { step: near < 1 ? age * 2 : 0, time, bloody: killer.bloody || deep > 0.4 });
-
-  let [hx, hy, angle] = swingAt(age);
-  angle = (angle * Math.PI) / 180;
-  if (sawing) {
-    // Piłowanie wzdłuż ostrza, coraz głębiej.
-    const pull = Math.sin(((age - CUT.strokes[0]) / 11) * Math.PI * 2) * 4.5;
-    hx += Math.cos(angle) * pull;
-    hy += Math.sin(angle) * pull;
-  }
-  // Po cięciu ręka wraca razem z napastnikiem.
-  const [nx, ny] = [victim.x + victim.facing * 3.5 + (x - spot.x) * (age > CUT.off ? 1 : 0), victim.y - 2 + (y - spot.y) * (age > CUT.off ? 1 : 0)];
-  const grip = [nx + dir * hx, ny + hy];
-  ctx.lineCap = "round";
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = INK;
-  ctx.beginPath();
-  ctx.moveTo(x + dir * 7, y + 4);
-  ctx.quadraticCurveTo(x + dir * 15, y + 3, ...grip);
-  ctx.stroke();
-  ctx.save();
-  ctx.translate(...grip);
-  ctx.scale(dir, 1);
-  ctx.rotate(angle);
-  drawKnife(ctx, deep);
-  ctx.restore();
-}
-
-// Przerywana linia na szyi żuka, którego dosięgnie nóż.
-function drawCutHere(ctx, bug, time) {
-  ctx.save();
-  ctx.translate(bug.x + bug.facing * 1.5, bug.y - 2);
-  ctx.lineCap = "butt";
-  for (const [color, width] of [[INK, 3.4], ["#FF2D46", 1.8]]) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.setLineDash([3.4, 2.2]);
-    ctx.lineDashOffset = -time / 60;
-    ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.lineTo(0, 11);
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 // Krew spływająca po ekranie, w układzie ekranu.
@@ -673,6 +381,16 @@ function drawLens(ctx, effects, width, height) {
 function drawHeld(ctx, turn) {
   const bug = activeBug(turn);
   const id = turn.weapon;
+  if (id === "pila" && turn.phase === "aim" && (turn.run || !bug.moving)) {
+    const shake = turn.run ? Math.random() - 0.5 : 0;
+    ctx.save();
+    ctx.translate(bug.x + bug.facing * 8 + shake, bug.y + 2 + shake);
+    ctx.scale(bug.facing, 1);
+    ctx.rotate(turn.run ? -0.12 : -0.5);
+    drawChainsaw(ctx, turn.run ? performance.now() : 0, 0);
+    ctx.restore();
+    return;
+  }
   if (turn.phase !== "aim" || turn.rope || turn.jetOn || bug.moving || id === "pas" || id === "plecak") return;
   if (id === "noz") {
     ctx.save();
@@ -685,7 +403,7 @@ function drawHeld(ctx, turn) {
   }
   const image = iconImage(id);
   if (!image.complete) return;
-  const aimed = ["rakieta", "srutowka", "palnik", "karabin", "packa", "wiertlo", "szerszen"].includes(id);
+  const aimed = ["rakieta", "srutowka", "palnik", "karabin", "packa", "wiertlo", "szerszen", "harpun"].includes(id);
   const size = aimed ? 19 : 14;
   ctx.save();
   ctx.translate(bug.x + bug.facing * (aimed ? 8 : 11), bug.y + 3);
@@ -829,8 +547,10 @@ function drawWater(ctx, level, time, offset, color, foam) {
   ctx.stroke();
 }
 
-function drawCrate(ctx, crate, falling) {
+function drawCrate(ctx, crate, falling, time) {
   const { x, y } = crate;
+  const skull = isSkull(crate);
+  if (skull) oval(ctx, x, y, 17 + Math.sin(time / 260) * 2, 17 + Math.sin(time / 260) * 2, "rgb(224 32 46 / 0.28)", false);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   if (falling) {
@@ -843,7 +563,7 @@ function drawCrate(ctx, crate, falling) {
     ctx.lineTo(x, y - 9);
     ctx.stroke();
     for (let i = 0; i < 3; i++) {
-      ctx.fillStyle = i === 1 ? "#FFF4D6" : "#FF4D6D";
+      ctx.fillStyle = skull ? (i === 1 ? "#3A2140" : BLOOD[0]) : i === 1 ? "#FFF4D6" : "#FF4D6D";
       ctx.beginPath();
       ctx.moveTo(x, y - 24);
       ctx.arc(x, y - 24, 19, Math.PI * (1 + i / 3), Math.PI * (1 + (i + 1) / 3));
@@ -852,12 +572,12 @@ function drawCrate(ctx, crate, falling) {
       ctx.stroke();
     }
   }
-  ctx.fillStyle = crate.gift === "hp" ? "#FFF4D6" : "#E0A452";
+  ctx.fillStyle = skull ? "#3A2140" : crate.gift === "hp" ? "#FFF4D6" : "#E0A452";
   ctx.beginPath();
   ctx.roundRect(x - 9, y - 9, 18, 18, 3);
   ctx.fill();
   ctx.stroke();
-  const image = iconImage(crate.gift);
+  const image = iconImage(skull ? "czaszka" : crate.gift);
   if (image.complete) ctx.drawImage(image, x - 7.5, y - 7.5, 15, 15);
 }
 
@@ -866,7 +586,15 @@ function drawProjectile(ctx, p, time) {
   ctx.translate(p.x, p.y);
   ctx.lineWidth = 1.5;
   ctx.strokeStyle = INK;
-  if (p.kind === "rocket" || p.kind === "bomb") {
+  if (p.kind === "harpoon") {
+    ctx.rotate(Math.atan2(p.uy, p.ux));
+    drawHarpoon(ctx, p.hooked.length);
+  } else if (p.kind === "roller") {
+    ctx.scale(p.dir, 1);
+    drawRoller(ctx, p, time);
+  } else if (p.kind === "puddle") {
+    drawPuddle(ctx, p, time);
+  } else if (p.kind === "rocket" || p.kind === "bomb") {
     ctx.rotate(Math.atan2(p.vy, p.vx));
     ctx.fillStyle = p.kind === "bomb" ? "#4a4f6e" : "#FFF4D6";
     ctx.beginPath();
@@ -946,15 +674,15 @@ function drawProjectile(ctx, p, time) {
     const size = Math.min(1, (p.life - p.age) / 40) * flicker;
     oval(ctx, 0, -4 * size, 4.5 * size, 8 * size, "rgb(255 106 60 / 0.85)", false);
     oval(ctx, 0, -2.5 * size, 2.6 * size, 5 * size, "#FFD95C", false);
-  } else if (p.kind === "bottle") {
+  } else if (p.kind === "bottle" || p.kind === "acid") {
     ctx.rotate(time / 110);
-    ctx.fillStyle = "#5FBF8A";
+    ctx.fillStyle = p.kind === "acid" ? "#B6F23C" : "#5FBF8A";
     ctx.beginPath();
     ctx.roundRect(-3.5, -2, 7, 10, 2);
     ctx.rect(-1.5, -7, 3, 5);
     ctx.fill();
     ctx.stroke();
-    oval(ctx, 0, -9, 2.5 + Math.random(), 3.5, "#FFC93C", false);
+    if (p.kind === "bottle") oval(ctx, 0, -9, 2.5 + Math.random(), 3.5, "#FFC93C", false);
   } else if (p.kind === "dynamite") {
     ctx.fillStyle = "#FF4D6D";
     ctx.fillRect(-3, -8, 6, 16);
@@ -1105,7 +833,7 @@ export function draw(ctx, view) {
   ctx.drawImage(terrain.canvas, 0, 0);
 
   for (const mine of s.mines) drawMine(ctx, mine, time);
-  for (const crate of s.crates) drawCrate(ctx, crate, !solid(turn.mask, crate.x, crate.y + 8));
+  for (const crate of s.crates) drawCrate(ctx, crate, !solid(turn.mask, crate.x, crate.y + 8), time);
 
   if (turn.rope) {
     const bug = activeBug(turn);
@@ -1126,12 +854,32 @@ export function draw(ctx, view) {
       drawCorpse(ctx, bug);
       continue;
     }
+    if (bug.death) {
+      drawDeath(ctx, bug, time);
+      continue;
+    }
     const active = bug.id === s.activeId && turn.phase !== "done" && !s.winner;
     // W rytm dyskoteki podskakują i obracają się wszyscy poza tym, kto celuje.
     const dancing = disco && !active && !bug.dead && !bug.moving;
     const hop = dancing ? Math.abs(Math.sin(time / 170 + bug.id)) * 6 : 0;
     const facing = dancing ? (Math.sin(time / 340 + bug.id) > 0 ? 1 : -1) : bug.facing;
-    drawBug(ctx, bug.x, bug.y - hop, bug.team, facing, { dead: bug.dead, step: active ? bug.x * 2 : 0, time, hurt: bug.moving && !active, bloody: bug.bloody });
+    ctx.save();
+    if (bug.flat) {
+      // Rozjechany, ale żywy: leży płasko, a potem sprężynuje z powrotem.
+      const k = Math.min(1, bug.flat / 30);
+      const squash = 0.8 * k * (k < 1 ? Math.abs(Math.cos(bug.flat / 3)) : 1);
+      ctx.translate(bug.x, bug.y + R);
+      ctx.scale(1 + squash, 1 - squash);
+      ctx.translate(-bug.x, -bug.y - R);
+    }
+    drawBug(ctx, bug.x, bug.y - hop, bug.team, facing, {
+      dead: bug.dead,
+      step: active ? bug.x * 2 : 0,
+      time,
+      hurt: (bug.moving || bug.held || bug.flat > 0) && !active,
+      bloody: bug.bloody || bug.hp <= 35, // rannego widać z daleka
+    });
+    ctx.restore();
     if (bug.dead) continue;
     nameTag(ctx, bug);
     if (active) {
@@ -1235,6 +983,14 @@ export function draw(ctx, view) {
     ctx.fillStyle = p.color;
     ctx.fillRect(p.x, p.y, p.size, p.size);
   }
+  for (const chunk of effects.chunks) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, chunk.life / 60);
+    ctx.translate(chunk.x, chunk.y);
+    ctx.rotate(chunk.a);
+    drawChunk(ctx, chunk.kind, chunk.team);
+    ctx.restore();
+  }
   // Krople ciągną się za ruchem.
   ctx.lineCap = "round";
   for (const drop of effects.blood) {
@@ -1260,6 +1016,7 @@ export function draw(ctx, view) {
     fire.addColorStop(1, "rgb(255 90 70 / 0)");
     oval(ctx, ring.x, ring.y, radius, radius, fire, false);
   }
+  for (const bug of s.bugs) if (bug.sinking) drawSinking(ctx, bug, s.water, time, theme.embers);
   drawWater(ctx, s.water, time, 2, theme.water.front, theme.water.foam);
   if (theme.embers) drawEmbers(ctx, s.water, time);
   for (const t of effects.texts) label(ctx, t.x, t.y, t.text, t.color, 15);
