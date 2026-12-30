@@ -1,6 +1,6 @@
 // Magiczne kody Bitwy: lista i rozpoznawanie wpisanego słowa. Co kod robi, liczy silnik.js (castCode).
 //
-// Kod wpisuje gracz na początku swojej tury, zanim ruszy czas. Działa dla obu drużyn do końca partii,
+// Kod wpisuje gracz na początku swojej tury, zanim ruszy czas. Działa dla wszystkich drużyn do końca partii,
 // a wpisany drugi raz przestaje działać. Kody z once robią coś od razu, najwyżej raz na turę.
 // Po dodaniu kodu, który zmienia zasady, podbij RULES w pokoj.js.
 
