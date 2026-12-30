@@ -177,6 +177,18 @@ const SOUNDS = {
     noise(0.06, 3000, 0.28, 0.08);
     noise(0.2, 4200, 0.09, 0.1);
   },
+  // Dwie nuty, które znaczą, że coś płynie.
+  shark: () => {
+    tone(82, 80, 0.16, "sawtooth", 0.16);
+    tone(87, 85, 0.16, "sawtooth", 0.16, 0.2);
+  },
+  burp: () => {
+    tone(125, 58, 0.5, "sawtooth", 0.16);
+    tone(88, 70, 0.4, "square", 0.05, 0.05);
+  },
+  tap: () => tone(340, 210, 0.06, "sine", 0.22),
+  bubble: () => tone(260 + Math.random() * 160, 760, 0.09, "sine", 0.09),
+  angel: () => [784, 988, 1175, 1568].forEach((note, i) => tone(note, note, 0.4, "triangle", 0.07, i * 0.11)),
   skull: () => {
     [220, 208, 147].forEach((note, i) => tone(note, note * 0.97, 0.3, "sawtooth", 0.08, i * 0.16));
     tone(73, 55, 0.8, "sine", 0.22, 0.32);

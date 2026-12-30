@@ -1,6 +1,6 @@
 // Sceny śmierci i brutalne bronie z bliska. Co i kiedy się dzieje, liczy silnik.js, tu jest tylko obraz.
 
-import { R, CUT, SAW, SLUMP, DYING, SINK, activeBug, solid } from "./silnik.js";
+import { R, CUT, SAW, SLUMP, DYING, SINKING, SHARK, TENTACLE, BUBBLES, activeBug, solid } from "./silnik.js";
 import { INK, BLOOD, FLESH, BONE, SHELL, oval, drawBug, drawLegs, drawShell, drawHead } from "./zuk.js";
 
 // ---------- Nóż ----------
@@ -605,23 +605,391 @@ function piranha(ctx, x, y, angle, flip) {
   ctx.restore();
 }
 
-export function drawSinking(ctx, bug, water, time, lava) {
-  const age = SINK - bug.sinking;
-  if (age < 0) return; // jeszcze spada
-  const go = part((age - 88) / 42); // na końcu idzie na dno
+// Rekin patrzy w prawo, zawias szczęk ma w (0, 0). open: 0–1. prey rysuje to, co jest w paszczy.
+function shark(ctx, open, prey) {
+  const [skin, belly, dark] = ["#7C95AD", "#EEF3F8", "#50677E"];
+  // seam: dalszy ciąg kształtu bez obwódki, żeby między tułowiem a szczękami nie było szwu.
+  const shape = (color, draw, seam) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    draw();
+    seam?.();
+    ctx.fill();
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+  };
+  const teeth = (from, to, y, tip) => {
+    ctx.lineWidth = 0.7;
+    for (let x = from; x < to; x += 3.4) {
+      shape("#fff", () => {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 1.7, y + tip);
+        ctx.lineTo(x + 3.4, y);
+      });
+    }
+    ctx.lineWidth = 1.3;
+  };
+  const gape = open * 0.6;
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = INK;
+  shape(dark, () => {
+    ctx.moveTo(-36, -12);
+    ctx.quadraticCurveTo(-36, -24, -42, -31);
+    ctx.quadraticCurveTo(-24, -28, -15, -13);
+  });
+  shape(skin, () => {
+    ctx.moveTo(-2, 14);
+    ctx.quadraticCurveTo(-46, 18, -84, 0);
+    ctx.quadraticCurveTo(-46, -20, -2, -15);
+  });
+  ctx.fillStyle = belly;
+  ctx.beginPath();
+  ctx.moveTo(-66, 5);
+  ctx.quadraticCurveTo(-34, 15, -2, 13.4);
+  ctx.lineTo(-2, 5);
+  ctx.quadraticCurveTo(-34, 9, -66, 5);
+  ctx.fill();
+  lines(ctx, INK, 1.1, () => {
+    for (const x of [-13, -18, -23]) {
+      ctx.moveTo(x, -6);
+      ctx.quadraticCurveTo(x - 3, -1, x, 4);
+    }
+  });
+  ctx.lineWidth = 1.3;
+  shape(dark, () => {
+    ctx.moveTo(-32, 8);
+    ctx.quadraticCurveTo(-38, 22, -50, 26);
+    ctx.quadraticCurveTo(-30, 26, -20, 11);
+  });
+  // Gardło.
+  shape(FLESH, () => {
+    ctx.moveTo(-4, -8);
+    ctx.lineTo(Math.cos(gape) * 26, -Math.sin(gape) * 26);
+    ctx.quadraticCurveTo(8, 0, Math.cos(gape) * 22, Math.sin(gape) * 22);
+    ctx.lineTo(-4, 8);
+  });
+  prey?.();
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = INK;
   ctx.save();
+  ctx.rotate(gape);
+  teeth(5, 20, 0, -4.6);
+  shape(belly, () => {
+    ctx.moveTo(-3, 14);
+    ctx.quadraticCurveTo(16, 13, 25, 2);
+    ctx.quadraticCurveTo(24, -1, 21, -0.6);
+    ctx.lineTo(4, 0);
+  }, () => ctx.lineTo(-5, 0));
+  ctx.restore();
+  ctx.save();
+  ctx.rotate(-gape);
+  teeth(5, 26, 0, 5);
+  shape(skin, () => {
+    ctx.moveTo(-3, -15);
+    ctx.quadraticCurveTo(20, -16, 32, -4);
+    ctx.quadraticCurveTo(32, 0, 27, 0.6);
+    ctx.lineTo(4, 1);
+  }, () => ctx.lineTo(-5, 1));
+  oval(ctx, 9, -8, 2.6, 2.6, "#fff");
+  oval(ctx, 9.8, -7.6, 1.2, 1.4, INK, false);
+  lines(ctx, INK, 1.8, () => {
+    ctx.moveTo(5.4, -11.6);
+    ctx.lineTo(12.4, -9.6);
+  });
+  ctx.restore();
+}
+
+function fin(ctx, x, y, dir) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir, 1);
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = "#50677E";
+  ctx.beginPath();
+  ctx.moveTo(10, 5);
+  ctx.quadraticCurveTo(3, -10, -8, -15);
+  ctx.quadraticCurveTo(-4, -4, -8, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  lines(ctx, "rgb(226 246 255 / 0.9)", 1.6, () => {
+    ctx.moveTo(14, 1);
+    ctx.quadraticCurveTo(4, -2.4, -22, 1.6);
+  });
+  ctx.restore();
+}
+
+// pts: [x, y, z] od podstawy do czubka. Rysuje tylko odcinki z przodu (z >= 0) albo z tyłu żuka.
+function tentacle(ctx, pts, front) {
+  const last = pts.length - 1;
+  const width = (i) => 12 - 9 * (i / last);
+  const parts = pts.map((p, i) => i).filter((i) => i < last && pts[i][2] >= 0 === front);
+  // Każdy zwój osobno: obwódka, a na niej barwa. Dzięki temu widać, gdzie jeden zachodzi na drugi.
+  const coils = [];
+  for (const i of parts) {
+    if (coils.at(-1)?.at(-1) === i - 1) coils.at(-1).push(i);
+    else coils.push([i]);
+  }
+  for (const coil of coils) {
+    for (const [color, extra] of [[INK, 2.6], ["#9A58C2", 0]]) {
+      ctx.strokeStyle = color;
+      for (const i of coil) {
+        ctx.lineWidth = width(i) + extra;
+        ctx.beginPath();
+        ctx.moveTo(pts[i][0], pts[i][1]);
+        ctx.lineTo(pts[i + 1][0], pts[i + 1][1]);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.3;
+  for (const i of parts) {
+    if (i % 2) continue;
+    const [dx, dy] = [pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]];
+    const d = Math.hypot(dx, dy) || 1;
+    const w = width(i);
+    oval(ctx, pts[i][0] - (dy / d) * w * 0.24, pts[i][1] + (dx / d) * w * 0.24, w * 0.17, w * 0.17, "#F6CDEB", false);
+  }
+}
+
+// Bąbelek rośnie na powierzchni i pęka. k: 0–1
+function bubble(ctx, x, y, r, k) {
+  if (k <= 0 || k >= 1) return;
+  ctx.strokeStyle = "rgb(240 250 255 / 0.95)";
+  ctx.lineWidth = 1;
+  if (k < 0.8) {
+    const size = r * (0.3 + k * 0.9);
+    oval(ctx, x, y - k * 5, size, size, "rgb(200 236 255 / 0.45)");
+    oval(ctx, x - size * 0.35, y - k * 5 - size * 0.35, size * 0.25, size * 0.25, "#fff", false);
+    return;
+  }
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.moveTo(x + Math.cos(a) * r * 1.2, y - 4 + Math.sin(a) * r * 1.2);
+    ctx.lineTo(x + Math.cos(a) * r * 1.8, y - 4 + Math.sin(a) * r * 1.8);
+  }
+  ctx.stroke();
+}
+
+// Bąbelki wypływają co 7 kroków między from a to.
+function bubbles(ctx, x, water, age, from, to) {
+  for (let born = from; born < to && born < age; born += 7) {
+    bubble(ctx, x + Math.sin(born * 5.3) * 11, water - 1, 2.4 + (born % 3), (age - born) / 26);
+  }
+}
+
+// Układ żuka, który kołysze się na wodzie. go: 0–1, jak bardzo już tonie.
+function afloat(ctx, bug, water, age, go) {
   ctx.translate(bug.x, water - 3 + go * 24 + Math.sin(age * 0.7) * 1.6 * (1 - go));
   ctx.scale(bug.facing, 1);
   ctx.rotate(Math.sin(age * 0.45) * 0.3 * (1 - go));
-  ctx.lineWidth = 1.3;
-  ctx.strokeStyle = INK;
-  ctx.lineCap = "round";
-  if (lava) {
+}
+
+const redWater = (ctx, x, water, size, alpha) => oval(ctx, x, water + 2, size, 3.4, `rgb(193 18 31 / ${alpha})`, false);
+
+const DRAW_SINK = {
+  piranie(ctx, bug, water, age) {
+    const go = part((age - 88) / 42); // na końcu idzie na dno
+    ctx.save();
+    afloat(ctx, bug, water, age, go);
+    if (age < 46) {
+      whole(ctx, bug.team, "scream", Math.sin(age) * 3);
+      tint(ctx, BLOOD[0], part(age / 46) * 0.7);
+    } else {
+      skeleton(ctx, Math.sin(age * 0.6) * 2.4);
+    }
+    ctx.restore();
+    redWater(ctx, bug.x, water, 12 + 30 * part(age / 60), 0.75 * (1 - go));
+    for (let i = 0; i < 7 && age < 96; i++) {
+      const way = i % 2 ? 1 : -1;
+      const k = ((age + i * 9) % 32) / 32;
+      if (age + i * 9 < 32) continue; // przypływają po kolei
+      piranha(ctx, bug.x + way * (k - 0.5) * (34 + i * 3), water + 5 - Math.sin(k * Math.PI) * (15 + (i % 3) * 5), (k - 0.5) * 1.9, way);
+    }
+  },
+
+  rekin(ctx, bug, water, age) {
+    const { up, bite, fall, down } = SHARK;
+    // Najpierw sama płetwa okrąża żuka.
+    const turn = age * 0.125;
+    const circle = () => fin(ctx, bug.x + Math.cos(turn) * 44 * bug.facing, water + 2 + Math.sin(turn) * 3 + part((age - 42) / 8) * 20, Math.sin(turn) * bug.facing > 0 ? -1 : 1);
+    if (age < up && Math.sin(turn) < 0) circle();
+    const rise = part((age - up) / (bite - up));
+    const drop = part((age - fall) / (down - fall));
+    const hinge = water + 50 - 74 * (1 - (1 - rise) ** 2) + 104 * drop * drop; // wysokość zawiasu szczęk
+    const eaten = age >= bite;
+    if (age < up) {
+      ctx.save();
+      afloat(ctx, bug, water, age, 0);
+      whole(ctx, bug.team, age < 14 ? "open" : "scream", Math.sin(age) * 3);
+      ctx.restore();
+    }
+    if (eaten) redWater(ctx, bug.x, water, 10 + 30 * part((age - bite) / 40), 0.7 * (1 - part((age - 126) / 34)));
+    if (age < up && Math.sin(turn) >= 0) circle();
+    if (age >= up && age < down) {
+      const chew = Math.max(0, Math.sin(((age - bite) / 8.5) * Math.PI)) * 0.3;
+      ctx.save();
+      ctx.translate(bug.x + bug.facing * drop * 14, hinge);
+      ctx.scale(bug.facing, 1);
+      ctx.rotate(-Math.PI / 2 + drop * 0.9);
+      shark(ctx, eaten ? (age < bite + 4 ? 0.5 * (1 - (age - bite) / 4) : age < fall ? chew : 0) : 0.35 + rise * 0.65, () => {
+        if (eaten) return;
+        ctx.save();
+        ctx.translate(Math.max(12, hinge - water + 3), 0); // czeka na wodzie, aż paszcza do niego dosięgnie
+        ctx.rotate(Math.PI / 2);
+        whole(ctx, bug.team, "scream", Math.sin(age) * 3);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    if (age < down + 6) return;
+    // Najedzony odpływa, a na wodzie zostaje jedno oko.
+    const away = part((age - down - 6) / 12);
+    fin(ctx, bug.x + bug.facing * (16 + (age - down) * 0.75), water + 20 - away * 17 + part((age - 148) / 12) * 20, bug.facing);
+    ctx.save();
+    ctx.translate(bug.x - bug.facing * 8, water - 1 + Math.sin(age * 0.2) * 1.6 + (1 - away) * 12 + part((age - 146) / 14) * 16);
+    ctx.scale(1.35, 1.35);
+    drawChunk(ctx, "eye", bug.team);
+    ctx.restore();
+  },
+
+  macka(ctx, bug, water, age) {
+    const { taps, grab, lift, squeezes, slam, down, wave } = TENTACLE;
+    const side = -bug.facing; // wyłania się za jego plecami
+    const base = [bug.x + side * 28, water + 18];
+    if (age >= down) {
+      redWater(ctx, bug.x, water, 14 + 20 * part((age - down) / 20), 0.7 * (1 - part((age - 145) / 25)));
+      bubbles(ctx, bug.x, water, age, down, down + 16);
+      if (age < wave) return;
+      // Pa, pa.
+      const tall = 46 * part((age - wave) / 8) * (1 - part((age - 160) / 10));
+      const pts = [];
+      for (let i = 0; i <= 16; i++) {
+        const s = i / 16;
+        pts.push([base[0] + Math.sin(age * 0.42) * 12 * s * s + side * 4 * s, base[1] - s * tall, 0]);
+      }
+      return tentacle(ctx, pts, true);
+    }
+    const up = part((age - lift) / 16);
+    const plunge = part((age - slam) / (down - slam)) ** 2;
+    const shake = age > 94 && age < slam ? Math.sin(age * 0.75) * 7 : 0;
+    const x = bug.x + shake;
+    const y = water - 3 - 37 * up * (2 - up) + 74 * plunge + (age < lift ? Math.sin(age * 0.7) * 1.6 : 0);
+    const held = part((age - grab) / 10);
+    const pts = [];
+    const rise = part((age - 26) / 16);
+    const tap = taps.some((at) => Math.abs(age - at) < 4) ? 1 : 0;
+    for (let i = 0; i <= 34 && rise; i++) {
+      const s = i / 34;
+      const curl = Math.max(0, (s - 0.62) / 0.38);
+      const free = [base[0] + Math.sin(s * 3 + age * 0.09) * 5 * s - side * (curl * curl * 13 + tap * s * s * 5), base[1] - s * 50 * rise + curl * curl * (8 + tap * 5)];
+      const wound = Math.max(0, (s - 0.42) / 0.58);
+      const angle = wound * Math.PI * 4.4;
+      const reach = Math.min(1, s / 0.42);
+      const hold = [
+        s < 0.42 ? base[0] + (x + side * 12 - base[0]) * reach + side * Math.sin(reach * Math.PI) * 7 : x + side * Math.cos(angle) * 12,
+        s < 0.42 ? base[1] + (y + 10 - base[1]) * reach : y + 10 - wound * 15 + Math.sin(angle) * 2.4,
+      ];
+      pts.push([free[0] + (hold[0] - free[0]) * held, free[1] + (hold[1] - free[1]) * held, s >= 0.42 && held > 0.4 ? Math.sin(angle) : -1]);
+    }
+    tentacle(ctx, pts, false);
+    const tight = squeezes.some((at) => age >= at && age < at + 6) ? 1 : 0;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(bug.facing, 1);
+    ctx.rotate(Math.sin(age * 0.45) * (age < lift ? 0.25 : 0.1));
+    squash(ctx, 1 - tight * 0.28, 1 + tight * 0.3);
+    whole(ctx, bug.team, age > 12 && age < taps[0] ? "open" : age < grab && age > 12 ? "blink" : "scream", Math.sin(age) * 3);
+    if (age >= squeezes[0]) tint(ctx, BLOOD[0], 0.4);
+    ctx.restore();
+    ctx.lineCap = "round";
+    tentacle(ctx, pts, true);
+  },
+
+  babelki(ctx, bug, water, age) {
+    const { sink, ghost } = BUBBLES;
+    const go = part((age - sink) / 30);
+    const dip = age < sink ? part(Math.sin(age * 0.145 - 0.9) * 1.6) : 0; // dwa razy znika pod wodą i wypływa
+    if (go < 1) {
+      ctx.save();
+      afloat(ctx, bug, water + dip * 15, age, go);
+      whole(ctx, bug.team, dip > 0.5 || go ? "cross" : "scream", Math.sin(age) * 3);
+      ctx.restore();
+    }
+    // Biała flaga na łapce znika ostatnia.
+    const flag = part((age - sink + 8) / 10) * (1 - part((age - 96) / 18));
+    if (flag) {
+      ctx.save();
+      ctx.translate(bug.x + bug.facing * 9, water + 10 - flag * 14);
+      ctx.scale(bug.facing, 1);
+      ctx.rotate(Math.sin(age * 0.28) * 0.35);
+      lines(ctx, INK, 2.2, () => {
+        ctx.moveTo(0, 6);
+        ctx.lineTo(0, -5);
+      });
+      lines(ctx, "#A8713F", 1.4, () => {
+        ctx.moveTo(0, -3);
+        ctx.lineTo(0, -21);
+      });
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.1;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      const flap = Math.sin(age * 0.5) * 1.6;
+      ctx.moveTo(0, -21);
+      ctx.quadraticCurveTo(6, -23 + flap, 13, -20 - flap);
+      ctx.lineTo(13, -12 - flap);
+      ctx.quadraticCurveTo(6, -15 + flap, 0, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    bubbles(ctx, bug.x, water, age, 10, ghost + 14);
+    if (age < ghost) return;
+    // Duszek z aureolą odlatuje do góry.
+    const k = part((age - ghost) / (SINKING.babelki - ghost));
+    const fade = Math.min(1, k * 6, (1 - k) * 3);
+    ctx.save();
+    ctx.translate(bug.x + Math.sin(age * 0.09) * 5, water - 6 - k * 62);
+    ctx.scale(bug.facing, 1);
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = INK;
+    ctx.globalAlpha = 0.8 * fade;
+    for (const lean of [-0.5, 0.2]) {
+      ctx.save();
+      ctx.translate(-5, -5);
+      ctx.rotate(lean + Math.sin(age * 0.5) * 0.35);
+      oval(ctx, -5, -4, 7, 3.4, "#fff");
+      ctx.restore();
+    }
+    whole(ctx, bug.team, "blink", 0);
+    ctx.globalAlpha = 0.5 * fade;
+    oval(ctx, -2.5, -0.5, 9.7, 8.2, "#fff", false);
+    oval(ctx, 5.5, -2.5, 6, 5.8, "#fff", false);
+    ctx.globalAlpha = fade;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.ellipse(5.5, -17, 6.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "#FFD95C";
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+    ctx.restore();
+  },
+
+  lawa(ctx, bug, water, age, time) {
+    const go = part((age - 88) / 42);
+    ctx.save();
+    afloat(ctx, bug, water, age, go);
     flames(ctx, time, 0.9 * (1 - go));
-    const black = part(age / 60);
     if (age < 78) {
       whole(ctx, bug.team, "scream", Math.sin(age) * 3);
-      tint(ctx, "#1A1418", black * 0.93);
+      tint(ctx, "#1A1418", part(age / 60) * 0.93);
     } else {
       // Ostatnie słowo: kościana łapka z kciukiem w górę.
       tube(ctx, BONE, 2, () => {
@@ -639,21 +1007,19 @@ export function drawSinking(ctx, bug, water, time, lava) {
       });
     }
     flames(ctx, time + 400, 0.45 * (1 - go));
-  } else if (age < 46) {
-    whole(ctx, bug.team, "scream", Math.sin(age) * 3);
-    tint(ctx, BLOOD[0], part(age / 46) * 0.7);
-  } else {
-    skeleton(ctx, Math.sin(age * 0.6) * 2.4);
-  }
+    ctx.restore();
+  },
+};
+
+export function drawSinking(ctx, bug, water, time) {
+  const age = SINKING[bug.sink] - bug.sinking;
+  if (age < 0) return; // jeszcze spada
+  ctx.save();
+  ctx.lineWidth = 1.3;
+  ctx.strokeStyle = INK;
+  ctx.lineCap = "round";
+  DRAW_SINK[bug.sink](ctx, bug, water, age, time);
   ctx.restore();
-  if (lava) return;
-  oval(ctx, bug.x, water + 2, 12 + 30 * part(age / 60), 3.4, `rgb(193 18 31 / ${0.75 * (1 - go)})`, false);
-  for (let i = 0; i < 7 && age < 96; i++) {
-    const way = i % 2 ? 1 : -1;
-    const k = ((age + i * 9) % 32) / 32;
-    if (age + i * 9 < 32) continue; // przypływają po kolei
-    piranha(ctx, bug.x + way * (k - 0.5) * (34 + i * 3), water + 5 - Math.sin(k * Math.PI) * (15 + (i % 3) * 5), (k - 0.5) * 1.9, way);
-  }
 }
 
 // ---------- Piła, harpun, walec, kwas ----------

@@ -1016,7 +1016,7 @@ export function draw(ctx, view) {
     fire.addColorStop(1, "rgb(255 90 70 / 0)");
     oval(ctx, ring.x, ring.y, radius, radius, fire, false);
   }
-  for (const bug of s.bugs) if (bug.sinking) drawSinking(ctx, bug, s.water, time, theme.embers);
+  for (const bug of s.bugs) if (bug.sinking) drawSinking(ctx, bug, s.water, time);
   drawWater(ctx, s.water, time, 2, theme.water.front, theme.water.foam);
   if (theme.embers) drawEmbers(ctx, s.water, time);
   for (const t of effects.texts) label(ctx, t.x, t.y, t.text, t.color, 15);

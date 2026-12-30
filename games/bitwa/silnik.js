@@ -94,7 +94,13 @@ export const SAW = { off: 62, end: 150 }; // piła: kroki do przecięcia i do ko
 const RUN = 150;                  // tyle kroków trwa bieg z piłą
 const ROLLER_R = 11;
 const FLAT = 80;                  // tyle kroków rozjechany żuk, który przeżył, wraca do kształtu
-export const SINK = 130;          // scena w wodzie: piranie, w jaskini lawa
+// Śmierć w wodzie: ile kroków trwa każda scena. W jaskini zamiast wody jest lawa.
+export const SINKING = { piranie: 130, rekin: 160, macka: 170, babelki: 178, lawa: 130 };
+const IN_WATER = ["piranie", "rekin", "macka", "babelki"];
+// Najważniejsze chwile tych scen, w krokach od wpadnięcia do wody. Według nich rysuje też smierc.js.
+export const SHARK = { up: 50, bite: 64, fall: 84, down: 100, burp: 134 };
+export const TENTACLE = { taps: [46, 56], grab: 66, lift: 80, squeezes: [102, 112], slam: 118, down: 128, wave: 138 };
+export const BUBBLES = { sink: 74, ghost: 116 };
 
 // Śmierć zależy od tego, co zabrało ostatnie życie. Gdy jest kilka możliwości, losujemy.
 const DEATHS = {
@@ -722,7 +728,10 @@ function drown(t, bug) {
   bug.slump = 0;
   if (t.s.gore && !corpse && bug.x > -80 && bug.x < W + 80) {
     // Za krawędzią mapy przepada jeszcze w powietrzu, więc scena czeka, aż spadnie. Dalej kamera nie sięga.
-    bug.sinking = SINK + (bug.y > t.s.water ? 0 : 40);
+    const kinds = IN_WATER.filter((kind) => kind !== t.s.sink); // dwa razy z rzędu nie ma tej samej
+    bug.sink = MAP[t.s.map]?.lava ? "lawa" : kinds[randomInt(t.s, 0, kinds.length - 1)];
+    t.s.sink = bug.sink;
+    bug.sinking = SINKING[bug.sink] + (bug.y > t.s.water ? 0 : 40);
   }
   t.fx.push({ type: "splash", x: bug.x, y: t.s.water }, { type: "sound", name: "splash" });
   if (bug.id === t.s.activeId) endMove(t);
@@ -1408,18 +1417,66 @@ function fallCorpse(t, bug) {
   return true;
 }
 
-// Piranie obgryzają go do kości (w jaskini robi to lawa).
 function stepSinking(t, bug) {
   bug.sinking -= 1;
-  const age = SINK - bug.sinking;
-  if (age === 0) t.fx.push({ type: "splash", x: bug.x, y: t.s.water }, { type: "sound", name: "splash" });
-  if (age <= 0) return;
-  const lava = MAP[t.s.map]?.lava;
-  if (age % 13 === 6 && age < 85) t.fx.push({ type: "sound", name: lava ? "burn" : "bite" });
-  if (lava) return;
-  if (age > 8 && age < 85 && age % 4 === 0) blood(t, bug.x + (age % 3) * 6 - 6, t.s.water - 1, 0, -2.6, 5);
-  if (age === 30 || age === 55 || age === 75) t.fx.push({ type: "gibs", x: bug.x, y: t.s.water - 3, n: 3, power: 4.5, kinds: ["bone", "meat", "shell"], team: bug.team });
+  const age = SINKING[bug.sink] - bug.sinking;
+  if (age === 0) splash(t, bug.x);
+  if (age > 0) SINK_SCRIPT[bug.sink](t, bug, age);
 }
+
+// wide: duży plusk, szeroki na całego rekina
+function splash(t, x, wide = false) {
+  for (const dx of wide ? [-14, 0, 14] : [0]) t.fx.push({ type: "splash", x: x + dx, y: t.s.water });
+  t.fx.push({ type: "sound", name: "splash" });
+}
+
+// Co dzieje się w kolejnych krokach śmierci w wodzie (age od 1). Wygląd rysuje smierc.js.
+const SINK_SCRIPT = {
+  // Obgryzają go do kości.
+  piranie(t, bug, age) {
+    if (age % 13 === 6 && age < 85) t.fx.push({ type: "sound", name: "bite" });
+    if (age > 8 && age < 85 && age % 4 === 0) blood(t, bug.x + (age % 3) * 6 - 6, t.s.water - 1, 0, -2.6, 5);
+    if (age === 30 || age === 55 || age === 75) gibs(t, { ...bug, y: t.s.water - 1 }, 3, 4.5, ["bone", "meat", "shell"]);
+  },
+  // Płetwa zatacza koło, rekin wyskakuje pionowo i połyka go w całości.
+  rekin(t, bug, age) {
+    if (age === 6 || age === 28) t.fx.push({ type: "sound", name: "shark" });
+    if (age === SHARK.up - 4) t.fx.push({ type: "sound", name: "scream" });
+    if (age === SHARK.up + 4) splash(t, bug.x, true);
+    if (age === SHARK.bite) {
+      blood(t, bug.x, t.s.water - 38, 0, -2.4, 70);
+      gibs(t, { ...bug, y: t.s.water - 36 }, 4, 5, ["leg", "shell", "leg", "meat"]);
+      t.fx.push({ type: "gore" }, { type: "sound", name: "crunch" });
+    }
+    if (age === SHARK.bite + 9 || age === SHARK.bite + 17) t.fx.push({ type: "sound", name: "bite" });
+    if (age === SHARK.down) splash(t, bug.x + bug.facing * 14, true);
+    if (age === SHARK.burp) {
+      t.fx.push({ type: "text", x: bug.x + bug.facing * 38, y: t.s.water - 20, text: "Bek!", team: bug.team }, { type: "sound", name: "burp" });
+    }
+  },
+  // Macka puka go w plecy, owija, ściska i wciąga pod wodę, a na koniec macha na pożegnanie.
+  macka(t, bug, age) {
+    if (age === 26) splash(t, bug.x - bug.facing * 26);
+    if (TENTACLE.taps.includes(age)) t.fx.push({ type: "sound", name: "tap" });
+    if (age === TENTACLE.grab) t.fx.push({ type: "sound", name: "grab" }, { type: "sound", name: "scream" });
+    if (TENTACLE.squeezes.includes(age)) {
+      blood(t, bug.x, t.s.water - 42, 0, -2.6, 26);
+      gibs(t, { ...bug, y: t.s.water - 40 }, 2, 4, ["gut", "eye"]);
+      t.fx.push({ type: "sound", name: "splat" });
+    }
+    if (age === TENTACLE.down) splash(t, bug.x, true);
+    if (age > TENTACLE.down && age < 150 && age % 7 === 0) t.fx.push({ type: "sound", name: "bubble" });
+  },
+  // Dwa razy wypływa, poddaje się, a potem zostają po nim bąbelki i duszek.
+  babelki(t, bug, age) {
+    if (age === 18 || age === 60) t.fx.push({ type: "sound", name: "splash" });
+    if (age % 9 === 4 && age < BUBBLES.ghost) t.fx.push({ type: "sound", name: "bubble" });
+    if (age === BUBBLES.ghost) t.fx.push({ type: "sound", name: "angel" });
+  },
+  lawa(t, bug, age) {
+    if (age % 13 === 6 && age < 85) t.fx.push({ type: "sound", name: "burn" });
+  },
+};
 
 // Cięcie nożem. Napastnik stoi w miejscu, czas tury czeka, a po wszystkim zostaje chwila na ucieczkę.
 function stepCut(t) {
