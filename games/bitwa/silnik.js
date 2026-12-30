@@ -621,12 +621,12 @@ function push(bug, vx, vy) {
   bug.peak = 0;
 }
 
-// cause: klucz z DEATHS
+// cause: klucz z DEATHS. Liczy się cios, który zabrał ostatnie życie, a nie upadek po nim.
 function damage(t, bug, amount, cause = "wybuch") {
   if (bug.dead || amount <= 0) return;
   if (t.s.codes.includes("komar")) amount = 1;
+  if (bug.hp > 0) bug.cause = cause;
   bug.hp = Math.max(0, bug.hp - amount);
-  bug.cause = cause;
   t.fx.push({ type: "text", x: bug.x, y: bug.y - R - 12, text: `-${amount}`, team: bug.team });
   if (bug.id === t.s.activeId) endMove(t);
 }
