@@ -112,7 +112,9 @@ export const DYING = { strzepy: 70, polowy: 100, glowa: 46, szkielet: 130, spalo
 const blast = (t, kind, x, y) => explode(t, x, y, ...BLAST[kind]);
 const FUSED = ["grenade", "cone", "dynamite"]; // wybuchają po czasie
 const HAT = ["rocket", "grenade", "cone", "bottle", "drill", "dynamite", "bomb", "ant", "acid"]; // co może wylecieć po kodzie KAPELUSZ
-const SKULL_CHANCE = 0.25;        // na turę, najwyżej jedna skrzynka z czaszką naraz
+const CRATE_LIMIT = 3;            // tyle zwykłych skrzynek może czekać na mapie
+const SKULL_CHANCE = 0.7;         // na turę, od drugiej tury
+const SKULL_LIMIT = 3;            // tyle skrzynek z czaszką może czekać na mapie, osobno od zwykłych
 const MAX_CRATES = 12;            // więcej skrzynek kod MIKOŁAJ nie zrzuci
 
 const NAMES = {
@@ -1639,8 +1641,9 @@ function passTurn(s, mask) {
   }
   s.wind = rollWind(s);
   if (s.turnNo >= SUDDEN_DEATH_TURN) s.water -= 14;
-  if (s.turnNo >= 2 && s.crates.length < 3 && random(s) < 0.35) dropCrate(s, mask);
-  if (s.gore && s.turnNo >= 2 && !s.crates.some(isSkull) && random(s) < SKULL_CHANCE) dropCrate(s, mask, true, true);
+  const skulls = s.crates.filter(isSkull).length;
+  if (s.turnNo >= 2 && s.crates.length - skulls < CRATE_LIMIT && random(s) < 0.35) dropCrate(s, mask);
+  if (s.gore && skulls < SKULL_LIMIT && random(s) < SKULL_CHANCE) dropCrate(s, mask, true, true);
   return s;
 }
 
