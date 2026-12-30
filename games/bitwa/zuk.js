@@ -2,12 +2,17 @@
 
 import { R } from "./silnik.js";
 
-export const TEAM_COLOR = { a: "#FF8A5B", b: "#3DD6A3" };
+export const TEAM_COLOR = { a: "#FF8A5B", b: "#3DD6A3", c: "#B79CFF", d: "#FFC93C" };
 export const INK = "#120F3D";
 export const BLOOD = ["#C1121F", "#8E0B17", "#E0202E"];
 export const FLESH = "#7A0612";
 export const BONE = "#FFF4D6";
-export const SHELL = { a: ["#FFD0B0", "#FF8A5B", "#B8432A"], b: ["#B6FFE0", "#3DD6A3", "#157A62"] };
+export const SHELL = {
+  a: ["#FFD0B0", "#FF8A5B", "#B8432A"],
+  b: ["#B6FFE0", "#3DD6A3", "#157A62"],
+  c: ["#E6DAFF", "#B79CFF", "#5E3FB8"],
+  d: ["#FFF1BD", "#FFC93C", "#A86E0C"],
+};
 
 export function oval(ctx, x, y, rx, ry, fill, stroke = true) {
   ctx.fillStyle = fill;

@@ -4,7 +4,7 @@ import { mountChat, createOutbox } from "../../assets/js/chat.js";
 import * as S from "./silnik.js";
 import { MAPS, MAP, isMap } from "./mapy.js";
 import { CODES, CODE, findCode } from "./kody.js";
-import { emptyRoom, reduce, isOutdated, RULES } from "./pokoj.js";
+import { emptyRoom, reduce, isOutdated, canJoin, canStart, RULES, MAX_PLAYERS } from "./pokoj.js";
 import { createTerrain, createEffects, addEffect, stepEffects, draw, mapPreview } from "./rysowanie.js";
 import { TEAM_COLOR } from "./zuk.js";
 import { iconSvg } from "./ikony.js";
@@ -16,12 +16,14 @@ const app = document.getElementById("app");
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_KEY = "wieczor-gier:imie";
 const LOCAL_KEY = "bitwa:jeden-telefon";
-const MAP_KEY = "bitwa:mapa";  // mapa wybrana do gry na jednym urządzeniu
-const TEAM_NAME = { a: "Pomarańczowi", b: "Zieloni" };
+const MAP_KEY = "bitwa:mapa";       // mapa wybrana do gry na jednym urządzeniu
+const COUNT_KEY = "bitwa:ile-osob"; // i ile osób w nią gra
+const TEAM_NAME = { a: "Pomarańczowi", b: "Zieloni", c: "Fioletowi", d: "Żółci" };
 const SEND_EVERY = 600;       // jak często wysyłamy nowe sterowanie
 const PING_EVERY = 1000;      // jak często dajemy znać, że tura trwa, gdy nic nie klikamy
 const NOTICE_FOR = 4000;      // jak długo widać napis o rzuconym kodzie (przy kilku kodach dłużej)
 const SKIP_AFTER = 40000;     // po takim czasie bez wieści można pominąć turę przeciwnika
+const SKIP_AWAY = 12000;      // a po takim, gdy poprzednią też przespał
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -53,7 +55,7 @@ function writeJson(storage, key, value) {
 // ---------- Rozgrywka na tym urządzeniu ----------
 // game: { mode: "local" | "online", code, me, room, view, outbox }
 // outbox: wiadomości czatu, których nie ma jeszcze w stanie pokoju (chat.js)
-// view: symulacja bieżącej tury i kamera (null, póki nie ma dwóch graczy)
+// view: symulacja bieżącej tury i kamera (null przed bitwą)
 
 let game = null;
 let syncStatus = { role: "connecting", devices: 1 };
@@ -69,12 +71,16 @@ function openLocal(fresh) {
   const current = { mode: "local", code: null, me: null, view: null };
   game = current;
   let state = fresh ? null : readJson(localStorage, LOCAL_KEY);
-  if (!state?.snapshot || state.snapshot.winner) {
-    state = reduce(emptyRoom(), { t: "join", player: { id: "a", name: TEAM_NAME.a, v: RULES } });
-    state = reduce(state, { t: "map", by: "a", map: localMap() });
+  const old = state?.snapshot && !state.snapshot.winner;
+  if (!old) state = emptyRoom();
+  // W zapisie z poprzedniej wersji gry gracze mają jeszcze tamten numer zasad.
+  for (const id of old ? Object.keys(state.players) : S.TEAMS.slice(0, localCount())) {
+    state = reduce(state, { t: "join", player: { id, name: TEAM_NAME[id], v: RULES } });
   }
-  // W zapisie z poprzedniej wersji gry gracze nie mają jeszcze numeru zasad.
-  for (const id of S.TEAMS) state = reduce(state, { t: "join", player: { id, name: TEAM_NAME[id], v: RULES }, seed: randomSeed() });
+  if (!old) {
+    state = reduce(state, { t: "map", by: "a", map: localMap() });
+    state = reduce(state, { t: "new", by: "a", seed: randomSeed() });
+  }
   current.room = {
     get state() {
       return state;
@@ -94,6 +100,11 @@ function openLocal(fresh) {
 function localMap() {
   const saved = readJson(localStorage, MAP_KEY);
   return isMap(saved) ? saved : "losowa";
+}
+
+function localCount() {
+  const saved = readJson(localStorage, COUNT_KEY);
+  return TOGETHER[saved] ? saved : 2;
 }
 
 function openOnline(code) {
@@ -135,12 +146,13 @@ function saveMe(code, me) {
 function ensureJoined() {
   if (game?.mode !== "online" || !game.room || !game.me || syncStatus.role === "connecting" || syncStatus.role === "locked") return;
   const listed = game.room.state.players[game.me.id];
+  if (!listed && !canJoin(game.room.state)) return; // trwa partia albo jest komplet
   if (listed?.name === game.me.name) {
     // Gospodarz ze starszą wersją gry nie zapisze mojego numeru zasad, więc nie powtarzamy tego w kółko.
     if (!isOutdated(listed) || game.announced) return;
     game.announced = true;
   }
-  game.room.dispatch({ t: "join", player: { ...game.me, v: RULES }, seed: randomSeed() });
+  game.room.dispatch({ t: "join", player: { ...game.me, v: RULES } });
 }
 
 // ---------- Czat ----------
@@ -155,7 +167,7 @@ function updateChat(chat) {
     canWrite: Boolean(seat),
     author: (message) => {
       const from = message ? message.seat : seat;
-      return { name: nameOf(from), color: TEAM_COLOR[from], mine: from === seat };
+      return { name: message?.name ?? nameOf(from), color: TEAM_COLOR[from], mine: from === seat };
     },
   });
 }
@@ -202,6 +214,9 @@ function nameOf(seat) {
 
 // ---------- Ekran startowy ----------
 
+const TOGETHER = { 2: "we dwoje", 3: "we troje", 4: "we czworo" };
+const people = (n) => `${n} osoby`; // od 2 do 4
+
 function renderStart() {
   document.title = "Bitwa – Wieczór Gier";
   const local = readJson(localStorage, LOCAL_KEY);
@@ -210,11 +225,11 @@ function renderStart() {
   app.innerHTML = `
     <section class="start">
       <h1 class="start-title">Bitwa</h1>
-      <p class="start-lede">Dwie drużyny żuków, siedem map i coraz więcej dziur. Na zmianę ruszacie się, celujecie i strzelacie, aż zostanie jedna drużyna.</p>
+      <p class="start-lede">Od dwóch do czterech drużyn żuków, siedem map i coraz więcej dziur. Na zmianę ruszacie się, celujecie i strzelacie, aż zostanie jedna drużyna.</p>
 
-      <section class="mode" aria-labelledby="mode-duo">
-        <h2 id="mode-duo" class="mode-title">Na dwóch telefonach</h2>
-        <p class="mode-text">Jedna osoba zakłada pokój, druga wybiera go z listy. Najwygodniej grać z telefonem poziomo.</p>
+      <section class="mode" aria-labelledby="mode-phones">
+        <h2 id="mode-phones" class="mode-title">Na kilku telefonach</h2>
+        <p class="mode-text">Od dwóch do czterech osób. Jedna zakłada pokój, reszta wybiera go z listy. Najwygodniej grać z telefonem poziomo.</p>
         <div class="lobby-slot"></div>
         <form class="join-code" novalidate>
           <label class="field-label" for="join-code">Masz kod gry?</label>
@@ -228,10 +243,13 @@ function renderStart() {
 
       <section class="mode" aria-labelledby="mode-one">
         <h2 id="mode-one" class="mode-title">Na jednym urządzeniu</h2>
-        <p class="mode-text">Podajecie sobie telefon albo siedzicie przy jednym komputerze.${inProgress ? " Mapa dotyczy nowej gry." : ""}</p>
+        <p class="mode-text">Podajecie sobie telefon albo siedzicie przy jednym komputerze.${inProgress ? " Liczba osób i mapa dotyczą nowej gry." : ""}</p>
+        <div class="counts" role="group" aria-label="Ile osób gra">
+          ${Object.keys(TOGETHER).map((n) => `<button type="button" class="count" data-count="${n}" aria-pressed="${Number(n) === localCount()}">${people(n)}</button>`).join("")}
+        </div>
         ${mapPicker(localMap())}
         <div class="mode-actions">
-          <a class="btn btn-big" href="#razem">${inProgress ? "Wróć do bitwy" : "Graj we dwoje"}</a>
+          <a class="btn btn-big" id="local-start" href="#razem">${inProgress ? "Wróć do bitwy" : `Graj ${TOGETHER[localCount()]}`}</a>
           ${inProgress ? '<a class="btn-quiet" href="#razem-nowa">Nowa gra</a>' : ""}
         </div>
       </section>
@@ -239,22 +257,30 @@ function renderStart() {
       <section class="rules" aria-labelledby="rules-title">
         <h2 id="rules-title">Jak grać</h2>
         <ol>
-          <li>Każda drużyna ma cztery żuki po 100 punktów życia. W turze steruje się jednym, po kolei.</li>
+          <li>Każda osoba ma swoją drużynę: we dwoje po cztery żuki, w trzy i cztery osoby po trzy. Żuk ma ${S.START_HP} punktów życia, a w turze steruje się jednym, po kolei.</li>
           <li>Masz ${S.TURN_SECONDS} sekund: chodź, skacz, wybierz broń, wyceluj i strzel. Po strzale zostają ${S.RETREAT_SECONDS} sekundy na ucieczkę.</li>
           <li>Wybuchy niszczą teren i odrzucają. Upadek z wysoka boli, a woda kończy grę żuka od razu. Jeśli oberwiesz we własnej turze, tracisz resztę ruchu.</li>
-          <li>Zbieraj skrzynki: leczą albo dokładają broń, także taką, której nie ma na początku. Po ${S.SUDDEN_DEATH_TURN} turach woda zaczyna się podnosić.</li>
+          <li>Zbieraj skrzynki: leczą albo dokładają broń, także taką, której nie ma na początku. Po ${S.suddenDeathTurn(2)} turach woda zaczyna się podnosić (we troje po ${S.suddenDeathTurn(3)}, we czworo po ${S.suddenDeathTurn(4)}).</li>
           <li>Sterowanie: przyciski na ekranie albo klawiatura (strzałki, Enter skok, Backspace salto, spacja ogień, Q broń, 1–5 czas lontu, T czat). Dotknij mapy, żeby wycelować, przeciągnij, żeby się rozejrzeć.</li>
-          <li>Na dwóch telefonach możecie do siebie pisać. Czat otwiera dymek z prawej strony, a nowa wiadomość na chwilę pojawia się na mapie.</li>
+          <li>Na kilku telefonach możecie do siebie pisać. Czat otwiera dymek z prawej strony, a nowa wiadomość na chwilę pojawia się na mapie.</li>
         </ol>
         <details class="codes">
           <summary>Magiczne kody</summary>
-          <p>Kod wpisujesz na początku swojej tury, zanim klikniesz „Do boju”. Działa dla obu drużyn do końca partii, a wpisany drugi raz przestaje działać. Dwa ostatnie działają od razu, raz na turę.</p>
+          <p>Kod wpisujesz na początku swojej tury, zanim klikniesz „Do boju”. Działa dla wszystkich drużyn do końca partii, a wpisany drugi raz przestaje działać. Dwa ostatnie działają od razu, raz na turę.</p>
           <dl>${CODES.map((c) => `<div><dt>${c.name}</dt><dd>${c.text}</dd></div>`).join("")}</dl>
         </details>
       </section>
     </section>`;
 
-  mountLobby(app.querySelector(".lobby-slot"), { game: "bitwa", newCode: randomCode, capacity: 2 });
+  mountLobby(app.querySelector(".lobby-slot"), { game: "bitwa", newCode: randomCode, capacity: MAX_PLAYERS });
+  const counts = app.querySelector(".counts");
+  counts.addEventListener("click", (event) => {
+    const count = Number(event.target.closest("[data-count]")?.dataset.count);
+    if (!count) return;
+    writeJson(localStorage, COUNT_KEY, count);
+    for (const button of counts.children) button.setAttribute("aria-pressed", String(Number(button.dataset.count) === count));
+    if (!inProgress) app.querySelector("#local-start").textContent = `Graj ${TOGETHER[count]}`;
+  });
   const maps = app.querySelector(".maps");
   maps.addEventListener("click", (event) => {
     const id = event.target.closest("[data-map]")?.dataset.map;
@@ -299,14 +325,14 @@ function show(key, html, bind) {
 }
 
 function renderJoin() {
-  const others = Object.values(game.room.state.players);
+  const names = Object.values(game.room.state.players).map((p) => p.name);
   document.title = `Dołącz do gry ${game.code} – Bitwa`;
   show(
-    `join:${game.code}:${others.map((p) => p.name).join()}`,
+    `join:${game.code}`,
     `<section class="join">
       <p class="share-code">Gra <span class="code">${game.code}</span></p>
       <h1 class="join-title">Dołącz do bitwy</h1>
-      <p class="intro-line">${others.length ? `Czeka na ciebie: <strong>${escape(others[0].name)}</strong>.` : "Jesteś pierwszy. Po dołączeniu podaj kod drugiej osobie."}</p>
+      <p class="intro-line"></p>
       <form class="join-form" novalidate>
         <label class="field-label" for="player-name">Twoje imię</label>
         <div class="join-row">
@@ -322,7 +348,7 @@ function renderJoin() {
         event.preventDefault();
         const name = event.currentTarget.name.value.trim();
         if (!name) {
-          app.querySelector("#join-form-error").textContent = "Wpisz imię, żeby przeciwnik wiedział, z kim gra.";
+          app.querySelector("#join-form-error").textContent = "Wpisz imię, żeby inni wiedzieli, z kim grają.";
           return;
         }
         unlockSound();
@@ -334,17 +360,69 @@ function renderJoin() {
       });
     },
   );
+  // Osobno, bo ktoś może dołączyć w chwili, gdy ja wpisuję imię.
+  setText(
+    app.querySelector(".intro-line"),
+    names.length ? `${names.length > 1 ? "Czekają" : "Czeka"} na ciebie: ${names.join(", ")}.` : "Na razie nikogo tu nie ma. Po dołączeniu podaj kod pozostałym.",
+  );
 }
 
-function renderLobbyWait() {
+// Komplet w poczekalni, a ja jestem piąty.
+function renderFull() {
+  document.title = `Gra ${game.code} – Bitwa`;
   show(
-    `wait:${game.code}`,
+    `full:${game.code}`,
     `<section class="join">
-      <h1 class="join-title">Czekamy na przeciwnika</h1>
+      <p class="share-code">Gra <span class="code">${game.code}</span></p>
+      <h1 class="join-title">Jest już komplet</h1>
+      <p class="intro-line">W jednej bitwie mieszczą się ${people(MAX_PLAYERS)}. Gdy zaczną, zobaczysz ją tutaj, a jeśli ktoś zrezygnuje, będzie można dołączyć.</p>
+      <a class="btn-quiet" href="#">Wróć do listy pokoi</a>
+      ${statusMarkup()}
+    </section>`,
+  );
+}
+
+function squadMarkup() {
+  const players = Object.entries(game.room.state.players);
+  const rows = S.TEAMS.map((team) => {
+    const player = players.find(([, p]) => p.seat === team);
+    if (!player) return `<li class="is-free" style="--team:${TEAM_COLOR[team]}">Wolne miejsce</li>`;
+    const [id, { name }] = player;
+    const mine = id === game.me.id;
+    return `<li style="--team:${TEAM_COLOR[team]}"><span class="squad-name">${escape(name)}${mine ? " <small>(ty)</small>" : ""}</span>${
+      mine ? "" : `<button type="button" class="btn-quiet btn-small" data-remove="${escape(id)}" aria-label="Usuń z pokoju: ${escape(name)}">Usuń</button>`
+    }</li>`;
+  });
+  return `<ol class="squad">${rows.join("")}</ol>`;
+}
+
+function waitNote() {
+  const { players } = game.room.state;
+  const count = Object.keys(players).length;
+  if (count < 2) return "Potrzebne są co najmniej dwie osoby.";
+  if (!canStart(game.room.state)) {
+    const old = Object.values(players).filter(isOutdated).map((p) => p.name);
+    return `Starszą wersję gry, tylko dla dwóch osób, ma jeszcze: ${escape(old.join(", "))}. Trzeba tam odświeżyć stronę.`;
+  }
+  const squads = `${TOGETHER[count]}, po ${S.bugsPerTeam(count)} żuki w drużynie.`;
+  return `Zacząć może każdy. ${count < MAX_PLAYERS ? `Na razie gracie ${squads} Kto przyjdzie po starcie, będzie oglądać.` : `Gracie ${squads}`}`;
+}
+
+function renderWaiting() {
+  const { players } = game.room.state;
+  const ready = canStart(game.room.state);
+  document.title = `Gra ${game.code} – Bitwa`;
+  show(
+    `wait:${game.code}:${JSON.stringify(players)}`,
+    `<section class="join">
+      <h1 class="join-title">Kto gra?</h1>
+      ${squadMarkup()}
+      <div class="mode-actions"><button type="button" class="btn btn-big" data-action="new" ${ready ? "" : "disabled"}>Zaczynamy</button></div>
+      <p class="squad-note">${waitNote()}</p>
       <aside class="share">
         <div>
           <p class="share-code">Kod gry <span class="code">${game.code}</span></p>
-          <p class="share-text">Druga osoba otwiera Bitwę na swoim telefonie i wybiera pokój z listy albo wpisuje kod.</p>
+          <p class="share-text">Pozostali otwierają Bitwę na swoich telefonach i wybierają pokój z listy albo wpisują kod.</p>
           ${statusMarkup()}
         </div>
         <div class="share-actions"><button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button></div>
@@ -359,6 +437,14 @@ function renderLobbyWait() {
       maps.addEventListener("click", (event) => {
         const id = event.target.closest("[data-map]")?.dataset.map;
         if (id) game.room.dispatch({ t: "map", by: game.me.id, map: id });
+      });
+      app.querySelector('[data-action="new"]').addEventListener("click", () => {
+        unlockSound();
+        game.room.dispatch({ t: "new", by: game.me.id, seed: randomSeed() });
+      });
+      app.querySelector(".squad").addEventListener("click", (event) => {
+        const id = event.target.closest("[data-remove]")?.dataset.remove;
+        if (id) game.room.dispatch({ t: "remove", by: game.me.id, id });
       });
       app.querySelector('[data-action="copy"]').addEventListener("click", async () => {
         const url = `${location.origin}${location.pathname}#gra=${game.code}`;
@@ -381,9 +467,9 @@ const ARENA = `
   <section class="arena">
     <canvas aria-label="Pole bitwy"></canvas>
     <div class="hud">
-      <div class="hud-team" data-team="a"></div>
+      <div class="hud-side"></div>
       <div class="hud-middle"><span class="hud-time"></span><span class="hud-wind"></span></div>
-      <div class="hud-team" data-team="b"></div>
+      <div class="hud-side"></div>
     </div>
     <p class="hud-message" role="status"></p>
     <div class="tools">
@@ -434,7 +520,7 @@ function createView() {
     overlay: "",
     codesOpen: false, // pole na magiczny kod na początku tury
     codeNote: "",     // co zrobił ostatni kod
-    notice: null,     // { text, until }: napis o kodzie, widoczny u obu graczy
+    notice: null,     // { text, until }: napis o kodzie, widoczny u wszystkich graczy
     chat: game.mode === "online" ? mountChat({ root, tools: root.querySelector(".tools"), send: (text) => game.outbox.add(text), onMessage: () => play("message") }) : null,
   };
   bindArena(view);
@@ -448,6 +534,16 @@ function iPlay(view) {
   return !state.snapshot.winner && view.turnNo === state.live.turnNo && mySeat() === state.snapshot.team;
 }
 
+// Paski życia drużyn, w kolejności tur, po połowie z każdej strony ekranu.
+function buildHud(view, teams) {
+  const half = Math.ceil(teams.length / 2);
+  const boxes = (side) => side.map((team) => `<div class="hud-team" data-team="${team}"></div>`).join("");
+  const [left, right] = view.root.querySelectorAll(".hud-side");
+  left.innerHTML = boxes(teams.slice(0, half));
+  right.innerHTML = boxes(teams.slice(half));
+  view.root.classList.toggle("is-crowd", teams.length > 2);
+}
+
 // Ustawia symulację na początek tury `turnNo` ze stanu `snapshot`.
 function loadTurn(view, snapshot, turnNo, match) {
   // Teren po poprzedniej turze jest już właściwy, więc nie budujemy go od nowa.
@@ -458,6 +554,7 @@ function loadTurn(view, snapshot, turnNo, match) {
     view.terrain = createTerrain(view.turn.mask, snapshot.seed, snapshot.map);
     for (const bug of snapshot.bugs) if ((bug.beheaded || (bug.death && bug.death !== "spalony")) && !bug.drowned) view.terrain.pool([bug.x, bug.y + S.R, 18]);
   }
+  if (view.match !== match) buildHud(view, S.teamsOf(snapshot));
   view.match = match;
   view.turnNo = turnNo;
   view.events = [];
@@ -511,7 +608,7 @@ function applyInputs(view, events) {
 
 function showFx(view, loud = true) {
   const turn = view.turn;
-  const spells = []; // do przeciwnika kilka kodów dociera naraz
+  const spells = []; // na inne telefony kilka kodów dociera naraz
   for (const fx of turn.fx) {
     if (fx.type === "boom" || fx.type === "dig" || fx.type === "build") view.terrain.update([fx.x, fx.y, fx.r]);
     if (fx.type === "pool") view.terrain.pool([fx.x, fx.y, fx.r]);
@@ -539,8 +636,8 @@ function command(...parts) {
 
 const codeText = (id, on) => (on ? `${CODE[id].name}! ${CODE[id].text}` : `Kod ${CODE[id].name} przestaje działać.`);
 
-// Magiczny kod wpisany przed ruszeniem czasu. Idzie razem ze sterowaniem tej tury, więc drugi telefon
-// policzy go tak samo. Zwraca, dlaczego nic się nie stało, albo pusty napis.
+// Magiczny kod wpisany przed ruszeniem czasu. Idzie razem ze sterowaniem tej tury, więc inne telefony
+// policzą go tak samo. Zwraca, dlaczego nic się nie stało, albo pusty napis.
 function castCode(view, text) {
   if (!iPlay(view) || view.started) return "";
   const code = findCode(text);
@@ -810,6 +907,8 @@ function bindArena(view) {
       game.room.dispatch({ t: "skip", by: game.me.id, turnNo: view.turnNo });
     } else if (action === "rematch") {
       game.room.dispatch({ t: "new", by: myId(), seed: randomSeed() });
+    } else if (action === "lobby") {
+      game.room.dispatch({ t: "lobby", by: myId() });
     }
   });
 }
@@ -863,10 +962,12 @@ function updateHud(view, now) {
 
   for (const el of root.querySelectorAll(".hud-team")) {
     const team = el.dataset.team;
-    const hp = s.bugs.reduce((sum, b) => sum + (b.team === team && !b.dead ? b.hp : 0), 0);
-    const html = `<span style="color:${TEAM_COLOR[team]}">${escape(nameOf(team))}</span><div class="hud-bar"><i style="width:${Math.min(100, (100 * hp) / (S.PER_TEAM * S.START_HP))}%;background:${TEAM_COLOR[team]}"></i></div>`;
+    const squad = s.bugs.filter((b) => b.team === team);
+    const hp = squad.reduce((sum, b) => sum + (b.dead ? 0 : b.hp), 0);
+    const html = `<span style="color:${TEAM_COLOR[team]}">${escape(nameOf(team))}</span><div class="hud-bar"><i style="width:${Math.min(100, (100 * hp) / (squad.length * S.START_HP))}%;background:${TEAM_COLOR[team]}"></i></div>`;
     if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
     el.classList.toggle("is-turn", team === s.team);
+    el.classList.toggle("is-out", squad.every((b) => b.dead));
   }
 
   const time = root.querySelector(".hud-time");
@@ -910,17 +1011,19 @@ function updateOverlay(view, now, playing) {
   if (s.winner && view.turnNo === state.live.turnNo) {
     const title = s.winner === "remis" ? "Remis!" : `${game.mode === "local" ? "Wygrywają" : "Wygrywa"} ${escape(nameOf(s.winner))}!`;
     html = `<h2>${title}</h2><p>${s.winner === "remis" ? "Nie został ani jeden żuk." : `${TEAM_NAME[s.winner]} zostają na placu boju.`}</p>
-      ${mySeat() ? mapPicker(state.map ?? "losowa") : ""}${outdatedNote()}
-      <div class="mode-actions">${mySeat() ? '<button type="button" class="btn" data-action="rematch">Rewanż</button>' : ""}<a class="btn-quiet" href="#">Menu</a></div>`;
+      ${mySeat() ? mapPicker(state.map ?? "losowa") : '<p class="overlay-note">Dołączysz, gdy gracze wybiorą „Zmień skład”.</p>'}${outdatedNote()}
+      <div class="mode-actions">${mySeat() ? '<button type="button" class="btn" data-action="rematch">Rewanż</button>' : ""}${
+        mySeat() && game.mode === "online" ? '<button type="button" class="btn-quiet" data-action="lobby">Zmień skład</button>' : ""
+      }<a class="btn-quiet" href="#">Menu</a></div>`;
   } else if (playing && !view.started) {
     const bug = s.bugs[s.activeId];
     html = `<h2 style="color:${TEAM_COLOR[s.team]}">${game.mode === "local" ? `${TEAM_NAME[s.team]}, wasza tura` : "Twoja tura"}</h2>
-      <p>${s.turnNo < 2 && s.map ? `Mapa: ${mapName(s.map)}. ` : ""}Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
+      <p>${s.turnNo < S.teamsOf(s).length && s.map ? `Mapa: ${mapName(s.map)}. ` : ""}Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
       ${s.turnNo < 2 ? outdatedNote() : ""}${codesMarkup(view)}
       <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Do boju</button>${
         view.codesOpen || !codesWork() ? "" : '<button type="button" class="btn-quiet" data-action="codes">Magiczny kod</button>'
       }</div>`;
-  } else if (!playing && mySeat() && view.turnNo === state.live.turnNo && now - view.heardAt > SKIP_AFTER) {
+  } else if (!playing && mySeat() && view.turnNo === state.live.turnNo && now - view.heardAt > (state.away?.includes(s.team) ? SKIP_AWAY : SKIP_AFTER)) {
     html = `<p>${escape(nameOf(s.team))} nie daje znaku życia.</p>
       <div class="mode-actions"><button type="button" class="btn" data-action="skip">Pomiń tę turę</button></div>`;
   }
@@ -950,10 +1053,10 @@ function codesMarkup(view) {
 
 // Drugi telefon ma jeszcze poprzednią wersję strony z pamięci (patrz RULES w pokoj.js).
 function outdatedNote() {
-  const { players } = game.room.state;
-  if (game.mode === "local" || !mySeat() || !Object.values(players).some(isOutdated)) return "";
-  const other = nameOf(mySeat() === "a" ? "b" : "a");
-  return `<p class="overlay-note">${escape(other)} ma starszą wersję gry, dlatego nie działają nowe mapy, nowe bronie ani magiczne kody. Niech odświeży stronę, a w następnej partii już będą.</p>`;
+  if (game.mode === "local" || !mySeat()) return "";
+  const other = Object.entries(game.room.state.players).find(([id, player]) => id !== game.me.id && isOutdated(player));
+  if (!other) return "";
+  return `<p class="overlay-note">${escape(other[1].name)} ma starszą wersję gry, dlatego nie działają nowe mapy, nowe bronie ani magiczne kody. Niech odświeży stronę, a w następnej partii już będą.</p>`;
 }
 
 // ---------- Pętla ----------
@@ -1002,14 +1105,14 @@ function update() {
   }
   const state = game.room.state;
   if (game.mode === "online") {
-    const joined = game.me && state.players[game.me.id];
-    const full = Object.keys(state.players).length >= 2;
-    if (!joined && !(full && state.snapshot)) {
+    // Trwającą partię widzi każdy, a do poczekalni wchodzi się z imieniem.
+    if (!state.snapshot) {
       game.view = null;
+      if (state.players[game.me?.id]) return renderWaiting();
+      if (!canJoin(state)) return renderFull();
       if (game.me) return show(`joining:${game.code}`, `<section class="join"><p class="intro-line">Łączenie z grą ${game.code}…</p>${statusMarkup()}</section>`);
       return renderJoin();
     }
-    if (!state.snapshot) return renderLobbyWait();
   }
   document.title = "Bitwa – Wieczór Gier";
   if (!game.view?.root.isConnected) game.view = createView();

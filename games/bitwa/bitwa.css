@@ -18,6 +18,86 @@
   gap: 0.75rem;
 }
 
+/* ---------- Ile osób i kto gra ---------- */
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+
+.count {
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ivory);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.count[aria-pressed="true"] {
+  background: #3dd6a3;
+  box-shadow: 0 0 0 3px var(--ivory);
+}
+
+.squad {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 34rem;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.squad li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.8rem;
+  border-radius: 10px;
+  background: rgb(242 244 255 / 0.08);
+  font-weight: 700;
+}
+
+.squad li::before {
+  content: "";
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--team);
+}
+
+.squad .is-free {
+  color: rgb(242 244 255 / 0.65);
+  font-weight: 500;
+}
+
+.squad .is-free::before {
+  opacity: 0.35;
+}
+
+.squad-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.btn-small {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.squad-note {
+  max-width: 34rem;
+  margin: 0.9rem 0 0;
+}
+
 /* ---------- Wybór mapy ---------- */
 
 .maps {
@@ -125,6 +205,11 @@ body.is-playing .topbar {
   pointer-events: auto;
 }
 
+.hud-side {
+  display: flex;
+  gap: 0.35rem;
+}
+
 .hud-team {
   min-width: 7rem;
   max-width: 30vw;
@@ -162,6 +247,35 @@ body.is-playing .topbar {
   border-color: var(--ivory);
 }
 
+.hud-team.is-out {
+  opacity: 0.45;
+}
+
+/* Trzy i cztery drużyny: na wąskim ekranie paski stoją jeden pod drugim, a reszta zjeżdża niżej. */
+.is-crowd .hud {
+  flex-wrap: nowrap;
+}
+
+.is-crowd .hud-team {
+  min-width: 5.5rem;
+  max-width: 18vw;
+}
+
+@media (max-width: 35rem) {
+  .is-crowd {
+    --hud-more: 2.6rem;
+  }
+
+  .is-crowd .hud-side {
+    flex-direction: column;
+  }
+
+  .is-crowd .hud-team {
+    min-width: 7rem;
+    max-width: 30vw;
+  }
+}
+
 .hud-middle {
   display: flex;
   flex-direction: column;
@@ -188,7 +302,7 @@ body.is-playing .topbar {
 
 .hud-message {
   position: absolute;
-  top: 5.2rem;
+  top: calc(5.2rem + var(--hud-more, 0rem));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
@@ -208,7 +322,7 @@ body.is-playing .topbar {
 
 .tools {
   position: absolute;
-  top: 4.4rem;
+  top: calc(4.4rem + var(--hud-more, 0rem));
   right: max(0.5rem, env(safe-area-inset-right));
   display: flex;
   flex-direction: column;
@@ -484,7 +598,7 @@ body.is-playing .topbar {
 .chat-feed {
   z-index: 2;
   position: absolute;
-  top: 8rem;
+  top: calc(8rem + var(--hud-more, 0rem));
   left: max(0.5rem, env(safe-area-inset-left));
 }
 

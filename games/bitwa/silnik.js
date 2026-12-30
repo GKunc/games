@@ -1,7 +1,7 @@
 // Zasady i fizyka Bitwy, bez rysowania ekranu.
 //
-// Obie strony liczą turę same: telefon gracza, który ma ruch, wysyła tylko swoje sterowanie
-// z numerem kroku, a drugi telefon odtwarza z niego dokładnie tę samą symulację. Dlatego:
+// Każdy telefon liczy turę sam: ten, na którym gra gracz mający ruch, wysyła tylko jego sterowanie
+// z numerem kroku, a pozostałe odtwarzają z niego dokładnie tę samą symulację. Dlatego:
 // - czas płynie w stałych krokach (TPS na sekundę),
 // - liczymy tylko działaniami, które każda przeglądarka wykonuje identycznie (+ - * / i Math.sqrt);
 //   sinus i cosinus są własne (liczby.js), bo Math.sin może się różnić w ostatniej cyfrze,
@@ -17,11 +17,11 @@ import { CODE } from "./kody.js";
 export { W, H };
 export const TPS = 60;
 export const R = 9;               // promień żuka
-export const TEAMS = ["a", "b"];
-export const PER_TEAM = 4;
+export const TEAMS = ["a", "b", "c", "d"]; // każda osoba ma swoją drużynę, gra od dwóch do czterech
+export const bugsPerTeam = (teams) => (teams > 2 ? 3 : 4);
 export const TURN_SECONDS = 45;
 export const RETREAT_SECONDS = 4;
-export const SUDDEN_DEATH_TURN = 24;
+export const suddenDeathTurn = (teams) => 3 * teams * bugsPerTeam(teams); // po trzy tury na żuka
 export const START_HP = 100;
 export const START_WATER = H - 34;
 export const ROPE_MAX = 260;
@@ -126,6 +126,8 @@ const MAX_CRATES = 12;            // więcej skrzynek kod MIKOŁAJ nie zrzuci
 const NAMES = {
   a: ["Bronek", "Kazik", "Halina", "Zdzich"],
   b: ["Grażka", "Mietek", "Tola", "Rysiek"],
+  c: ["Czesiek", "Jadzia", "Wacek"],
+  d: ["Bożena", "Genek", "Lodzia"],
 };
 
 // ---------- Teren ----------
@@ -165,8 +167,13 @@ const grounded = (mask, bug) => blocked(mask, bug.x, bug.y + 1);
 
 // ---------- Stan między turami ----------
 
-// first: tylko to, co było w pierwszej wersji gry (patrz pokoj.js).
-export function newGame(seed, map = "wyspa", first = false) {
+// Drużyny tej partii, w kolejności tur.
+export const teamsOf = (s) => Object.keys(s.ammo);
+
+// count: ile drużyn, first: tylko to, co było w pierwszej wersji gry (patrz pokoj.js).
+export function newGame(seed, map = "wyspa", count = 2, first = false) {
+  const teams = TEAMS.slice(0, count);
+  const perTeam = bugsPerTeam(count);
   const s = {
     seed: seed | 0,
     map,
@@ -175,12 +182,12 @@ export function newGame(seed, map = "wyspa", first = false) {
     bugs: [],
     crates: [],
     mines: [],
-    ammo: { a: startAmmo(map, first), b: startAmmo(map, first) },
+    ammo: Object.fromEntries(teams.map((team) => [team, startAmmo(map, first)])),
     water: START_WATER,
     turnNo: 0,
     team: "a",
     activeId: 0,
-    nextIdx: { a: 0, b: 0 },
+    nextIdx: Object.fromEntries(teams.map((team) => [team, 0])),
     wind: 0,
     winner: null,
     codes: [],            // działające magiczne kody (kody.js)
@@ -188,7 +195,7 @@ export function newGame(seed, map = "wyspa", first = false) {
   };
   const mask = buildMask(s);
   // Żuki stają na przemian w równo rozłożonych miejscach.
-  const slots = PER_TEAM * 2;
+  const slots = perTeam * count;
   const order = [];
   for (let i = 0; i < slots; i++) order.push(i);
   for (let i = slots - 1; i > 0; i--) {
@@ -196,8 +203,8 @@ export function newGame(seed, map = "wyspa", first = false) {
     [order[i], order[j]] = [order[j], order[i]];
   }
   for (let i = 0; i < slots; i++) {
-    const team = i < PER_TEAM ? "a" : "b";
-    const index = i % PER_TEAM;
+    const team = teams[Math.floor(i / perTeam)];
+    const index = i % perTeam;
     const center = 150 + ((order[i] + 0.5) * (W - 300)) / slots;
     const spot = findSpot(s, mask, center, (W - 300) / slots / 2 - 14, s.bugs);
     s.bugs.push({ id: i, team, name: NAMES[team][index], x: spot.x, y: spot.y, hp: START_HP, dead: false, facing: spot.x < W / 2 ? 1 : -1 });
@@ -1681,12 +1688,15 @@ export function nextSnapshot(t) {
 }
 
 function passTurn(s, mask) {
-  const left = TEAMS.filter((team) => alive(s, team).length);
+  const teams = teamsOf(s);
+  const left = teams.filter((team) => alive(s, team).length);
   if (left.length < 2) {
     s.winner = left[0] ?? "remis";
     return s;
   }
-  s.team = s.team === "a" ? "b" : "a";
+  // Kolejna drużyna, która ma jeszcze jakiegoś żuka.
+  do s.team = teams[(teams.indexOf(s.team) + 1) % teams.length];
+  while (!left.includes(s.team));
   const squad = s.bugs.filter((b) => b.team === s.team);
   for (let i = 0; i < squad.length; i++) {
     const index = (s.nextIdx[s.team] + i) % squad.length;
@@ -1697,7 +1707,7 @@ function passTurn(s, mask) {
     }
   }
   s.wind = rollWind(s);
-  if (s.turnNo >= SUDDEN_DEATH_TURN) s.water -= 14;
+  if (s.turnNo >= suddenDeathTurn(teams.length)) s.water -= 14;
   const skulls = s.crates.filter(isSkull).length;
   if (s.turnNo >= 2 && s.crates.length - skulls < CRATE_LIMIT && random(s) < 0.35) dropCrate(s, mask);
   if (s.gore && skulls < SKULL_LIMIT && random(s) < SKULL_CHANCE) dropCrate(s, mask, true, true);
