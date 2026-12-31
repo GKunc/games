@@ -141,6 +141,21 @@ main {
   box-shadow: 1px 1px 0 var(--ink);
 }
 
+/* ---------- Odnośnik do oferty quizu ---------- */
+
+.offer-link {
+  display: inline-block;
+  margin: 0 0 1.5rem;
+  padding: 0.6rem 0;
+  color: var(--chalk);
+  text-decoration-color: rgb(242 244 255 / 0.5);
+  text-underline-offset: 4px;
+}
+
+.offer-link:hover {
+  text-decoration-color: currentColor;
+}
+
 /* ---------- Wyszukiwarka ---------- */
 
 .search {
@@ -387,6 +402,10 @@ a.box:active {
 .footer p {
   margin: 0;
   max-width: 40rem;
+}
+
+.footer p + p {
+  margin-top: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

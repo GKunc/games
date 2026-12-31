@@ -91,6 +91,7 @@ function createLocalState({ initial, reduce, onChange }) {
 export function createRoomGame(config) {
   const { slug, title, reduce, playing, capacity = 0, local } = config;
   const app = document.getElementById("app");
+  const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
   const stateKey = (code) => `${slug}:${code}`;
   const meKey = (code) => `${slug}-ja:${code}`;
 
@@ -173,7 +174,7 @@ export function createRoomGame(config) {
   // ---------- Ekran startowy ----------
 
   function renderStart() {
-    document.title = `${title} – Wieczór Gier`;
+    document.title = START_TITLE;
     config.renderStart(app, {
       lobbySlots: `
         <div class="lobby-slot"></div>

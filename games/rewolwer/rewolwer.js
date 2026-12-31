@@ -4,6 +4,7 @@
 import { WORDS } from "./hasla.js";
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 const STATE_KEY = "rewolwer:stan";
 const SETTINGS_KEY = "rewolwer:ustawienia";
 const TEAM_DEFAULTS = ["Lisy", "Żaby", "Sowy", "Jeże"];
@@ -94,7 +95,7 @@ function drawWord() {
 // ---------- Ustawienia ----------
 
 function renderSetup() {
-  document.title = "Rewolwer – Wieczór Gier";
+  document.title = START_TITLE;
   const teamFields = settings.teams
     .map(
       (name, i) => `

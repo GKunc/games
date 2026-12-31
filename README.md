@@ -40,12 +40,18 @@ assets/js/slownik.js        słownik gier słownych: czy słowo istnieje, przesz
 assets/slownik/             spakowany słownik (opis niżej)
 assets/css/room-game.css    style gier na room-game.js
 assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
+assets/podglad/             obrazki podglądu linków, po jednym na grę (tools/podglad.mjs)
 games/<slug>/               każda gra we własnym folderze
+quiz-na-impreze/            oferta quizu na wesele, panieński i integrację, z formularzem zapytania
+sitemap.xml, robots.txt     dla wyszukiwarek (sitemap.xml tworzy tools/strony.mjs)
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 tools/check-search.mjs      sprawdza, czy wyszukiwarka trafia we właściwe gry
+tools/strony.mjs            wpisuje do HTML podgląd linku, opisy gier i listę gier, tworzy sitemap.xml
+tools/opisy.mjs             treść opisów gier i tytuły stron dla wyszukiwarek
+tools/podglad.mjs           rysuje obrazki podglądu linków
 tools/slownik.mjs           buduje słownik z listy słów SJP.PL
 tools/ule.mjs               wybiera plansze do Ula
-server/                     serwer pokojów gry (Cloudflare Workers), nie jest częścią strony
+server/                     serwer pokojów gry, licznik i zapytania (Cloudflare Workers), nie jest częścią strony
 ```
 
 ## Gry
@@ -92,6 +98,22 @@ Nowa gra na team-rounds.js to tylko talia kart, wygląd karty i przyciski oceny.
 
 Po zmianie słów kluczowych albo wyszukiwarki uruchom `node tools/check-search.mjs`. Lista zapytań i oczekiwanych gier jest w tym pliku.
 
+## Wyszukiwarki i podgląd linków
+
+Ekrany startowe części gier rysuje JavaScript, więc bez opisu ich strony mają w HTML samą nazwę. `node tools/strony.mjs` wpisuje do każdej strony adres kanoniczny i podgląd linku (Open Graph), a grom z listy w `tools/opisy.mjs` także tytuł i opis pod ekranem startowym, niewidoczny w czasie gry. Na ekran wyboru trafia lista gier widoczna bez JavaScriptu, a do `sitemap.xml` wszystkie adresy.
+
+Skrypt zmienia tylko tytuł, listę gier na ekranie wyboru i to, co jest między jego komentarzami. Uruchom go po zmianie katalogu, opisów albo `meta description`. `node tools/strony.mjs --check` sprawdza, czy strony są aktualne. Obrazek nowej gry rysuje `node tools/podglad.mjs` (potrzebny Playwright).
+
+W tytułach i opisach nie używaj nazw handlowych cudzych gier.
+
+## Licznik i zapytania
+
+- **Licznik.** `assets/js/pwa.js` wysyła na serwer nazwę strony i rodzaj zdarzenia: odsłonę albo zagranie (pierwsze dotknięcie gry, najwyżej jedno na pół godziny). Serwer zapisuje same sumy dzienne, bez ciasteczek, adresów IP i identyfikatorów, więc nie wiadomo, ile było osób. Liczy się tylko ruch z `wieczor-gier.pl` i tylko przy połączeniu z internetem. Każde zdarzenie zużywa jedno zapytanie z tego samego dziennego limitu co pokoje gier. Pusty `COUNTER_URL` wyłącza licznik.
+- **Zapytania.** Formularz z `quiz-na-impreze/` działa dopiero po wpisaniu administratora danych i adresu e-mail w `quiz-na-impreze/ustawienia.js`. Zapytania usuwają się same po ok. 90 dniach, a serwer przyjmuje najwyżej 50 na dobę.
+- **Panel.** Statystyki i zapytania są pod adresem serwera z końcówką `/panel`. Hasło ustawia się raz, poleceniem `npx wrangler secret put ADMIN_KEY` w `server/` (co najmniej 20 znaków, np. z `openssl rand -hex 24`). Nazwa użytkownika może być dowolna. Powiadomień o nowych zapytaniach nie ma, trzeba zaglądać do panelu.
+
+Kod jest w `server/src/biuro.js`. Do testów lokalnych wpisz `ADMIN_KEY="..."` w `server/.dev.vars` (plik jest w `.gitignore`).
+
 ## Słownik
 
 Literówka, Plątanina i Ul sprawdzają słowa na urządzeniu, bez serwera. `assets/slownik/` zawiera dwa pliki:
@@ -137,7 +159,7 @@ Wdrożenie (raz, potem po każdej zmianie w `server/`):
    npx wrangler deploy
    ```
 
-3. Wpisz adres pokazany przez `wrangler deploy` w `SERVER_URL` w `assets/js/sync.js`, zamieniając `https://` na `wss://`, np. `wss://wieczor-gier.twoja-nazwa.workers.dev`. Podbij `VERSION` w `sw.js`.
+3. Wpisz adres pokazany przez `wrangler deploy` w `SERVER_URL` w `assets/js/sync.js`, zamieniając `https://` na `wss://`, np. `wss://wieczor-gier.twoja-nazwa.workers.dev`. Ten sam adres, z `https://` i końcówką `/licz`, wpisz w `COUNTER_URL` w `assets/js/pwa.js`. Podbij `VERSION` w `sw.js`.
 
 Jeden obiekt `Lobby` trzyma listę otwartych pokoi wszystkich gier (`GET /rooms?gra=<gra>`). Pokoje same się na niej wpisują i wypisują. Nowa gra trafia na listę, gdy jej `roomId` ma postać `<gra>-<kod>` i ekran startowy wywołuje `mountLobby` z tą samą nazwą gry.
 
@@ -152,6 +174,7 @@ Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany s
 1. Utwórz `games/<slug>/index.html`. Skopiuj nagłówek `<head>` z innej gry (manifest, ikony) i dołącz `../../assets/js/pwa.js`.
 2. W `assets/js/catalog.js` zmień `status` tej gry na `"ready"` i wpisz w `added` dzisiejszą datę, a w `keywords` słowa, pod którymi ktoś mógłby jej szukać. Od tego momentu kafelek na ekranie wyboru staje się linkiem.
 3. Dopisz pliki gry do `FILES` w `sw.js` i podbij `VERSION`. `node tools/check-sw.mjs` pokaże, czego brakuje.
+4. Jeśli ekran startowy rysuje JavaScript, dodaj opis w `tools/opisy.mjs`. Potem uruchom `node tools/podglad.mjs` i `node tools/strony.mjs`.
 
 ## Publikacja na GitHub Pages
 

@@ -110,6 +110,7 @@ async function askForMotion() {
 
 export function startTeamRounds(config) {
   const app = document.getElementById("app");
+  const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
   const stateKey = `${config.gameId}:stan`;
   const settingsKey = `${config.gameId}:ustawienia`;
   const seenKey = `${config.gameId}:widziane`;
@@ -180,7 +181,7 @@ export function startTeamRounds(config) {
   function renderSetup() {
     stopTicker();
     keepScreenOn(false);
-    document.title = `${config.title} – Wieczór Gier`;
+    document.title = START_TITLE;
 
     const teamFields = settings.teams
       .map(

@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Plątanina – Wieczór Gier</title>
+  <title>Plątanina: szukanie słów w siatce liter na czas – Wieczór Gier</title>
   <meta name="description" content="Szukanie słów w siatce liter na czas: łącz palcem sąsiednie litery. Samemu bez internetu albo w kilka osób, każdy na swoim telefonie.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/platanina/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Plątanina: szukanie słów w siatce liter na czas">
+  <meta property="og:description" content="Szukanie słów w siatce liter na czas: łącz palcem sąsiednie litery. Samemu bez internetu albo w kilka osób, każdy na swoim telefonie.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/platanina/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/platanina.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -26,6 +39,20 @@
     <a class="topbar-title" href="./">Plątanina</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Plątanina</h2>
+    <p>Masz siatkę liter i zegar. Łączysz palcem sąsiednie litery, w dowolną stronę i po skosie, i szukasz jak najdłuższych słów. Osiem liter daje dwanaście razy więcej punktów niż trzy.</p>
+    <p>W kilka osób punktują tylko słowa, których nie znalazł nikt inny, dlatego opłaca się szukać nieoczywistych. Po rundzie widać też wszystko, co przeoczyliście.</p>
+    <h3>Czy liczą się odmienione słowa?</h3>
+    <p>Tak. Punkty daje i „kot”, i „kotami”. Słowo musi mieć co najmniej trzy litery.</p>
+    <h3>Ile trwa runda?</h3>
+    <p>Minutę, dwie albo trzy, do wyboru przed grą.</p>
+    <h3>Ile osób może grać?</h3>
+    <p>Od jednej do ośmiu, każdy na swoim telefonie.</p>
+    <p class="about-more">Zobacz też: <a href="../literowka/">Literówka</a>, <a href="../ul/">Ul</a>, <a href="../slowko/">Słówko</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="platanina.js"></script>
 </body>

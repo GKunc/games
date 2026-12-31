@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Saper – Wieczór Gier</title>
+  <title>Saper online: klasyczna gra na telefon i komputer – Wieczór Gier</title>
   <meta name="description" content="Klasyczny saper na trzy poziomy trudności. Odkrywaj pola, omijaj miny, stawiaj flagi przytrzymaniem palca. Działa bez internetu.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/saper/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Saper online: klasyczna gra na telefon i komputer">
+  <meta property="og:description" content="Klasyczny saper na trzy poziomy trudności. Odkrywaj pola, omijaj miny, stawiaj flagi przytrzymaniem palca. Działa bez internetu.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/saper/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/saper.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -25,6 +38,18 @@
     <a class="topbar-title" href="./">Saper</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Saper</h2>
+    <p>Odkrywasz pola i omijasz miny, kierując się liczbami. Na telefonie flagę stawia się przytrzymaniem palca, na komputerze prawym przyciskiem myszy.</p>
+    <p>Są trzy poziomy trudności i rekordy czasu dla każdego z nich. Gra działa też bez internetu.</p>
+    <h3>Czy można trafić na minę pierwszym ruchem?</h3>
+    <p>Nie, pierwsze odkryte pole jest zawsze bezpieczne.</p>
+    <h3>Jak szybciej odkrywać pola?</h3>
+    <p>Dotknij odkrytej liczby, gdy stoi przy niej już tyle flag, ile pokazuje. Reszta sąsiadów odkryje się naraz.</p>
+    <p class="about-more">Zobacz też: <a href="../sudoku/">Sudoku</a>, <a href="../obrazki/">Obrazki logiczne</a>, <a href="../2048/">2048</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <!-- Zwykłe skrypty zamiast modułów: gra działa też otwarta prosto z dysku. -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script src="saper.js" defer></script>

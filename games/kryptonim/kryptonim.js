@@ -259,6 +259,7 @@ function reduce(board, state, action) {
 // ---------- Pomocnicze ----------
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 
 // Bezpieczne wstawianie tekstu do HTML, także do atrybutów (imiona wpisują gracze).
 function escape(text) {
@@ -316,7 +317,7 @@ function paint(html) {
 // ---------- Ekran startowy ----------
 
 function renderStart() {
-  document.title = "Kryptonim – Wieczór Gier";
+  document.title = START_TITLE;
   app.innerHTML = `
     <section class="start">
       <h1 class="start-title">Kryptonim</h1>

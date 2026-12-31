@@ -65,6 +65,7 @@ function saveMe(code, me) {
 // ---------- Pomocnicze ----------
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 
 function escape(text) {
   return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -148,7 +149,7 @@ const bidMarkup = (q, f) =>
 // ---------- Ekran startowy ----------
 
 function renderStart() {
-  document.title = `${TITLE} – Wieczór Gier`;
+  document.title = START_TITLE;
   app.innerHTML = `
     <section class="start">
       <h1 class="start-title">Kości kłamcy</h1>

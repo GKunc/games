@@ -159,6 +159,48 @@
   font-weight: 800;
 }
 
+/* ---------- Opis gry pod ekranem startowym (tools/strony.mjs) ---------- */
+
+.about {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 3vw, 2rem) 4rem;
+}
+
+/* Opis widać tylko razem z ekranem startowym (.home to ekran startowy Nokautu), nie w czasie gry. */
+body:not(:has(#app > :is(.start, .home))) .about {
+  display: none;
+}
+
+.about > * {
+  max-width: 40rem;
+}
+
+.about h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.6rem;
+  line-height: 1.1;
+  font-variation-settings: "opsz" 48, "wdth" 85;
+}
+
+.about h3 {
+  margin: 1.5rem 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.about p {
+  margin: 0 0 0.75rem;
+  color: rgb(242 244 255 / 0.88);
+}
+
+.about a {
+  color: var(--ivory);
+}
+
+.about .about-more {
+  margin-top: 2rem;
+}
+
 /* ---------- Lista pokoi i zakładanie pokoju (lobby.js) ---------- */
 
 .lobby {

@@ -13,7 +13,9 @@ const listed = new Set(
 );
 
 // Pliki, które nie muszą być zapisane offline (server/ to kod serwera pokojów, nie część strony).
+// robots.txt, sitemap.xml i obrazki podglądu linków czytają tylko wyszukiwarki i komunikatory.
 const skip = (path) =>
+  ["CNAME", "robots.txt", "sitemap.xml"].includes(path) || path.startsWith("assets/podglad/") ||
   path === "sw.js" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/") || path.startsWith("server/");
 
 function walk(dir) {
