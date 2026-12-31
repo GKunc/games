@@ -17,6 +17,7 @@
 //     onChange: (stan) => { ... },        // przerysuj ekran
 //     onStatus: ({ role, devices, wrongPassword }) => {}
 //       // role: connecting | host | client | failed | offline | locked (pokój ma hasło)
+//       // items: true, gdy pokój ma schowek na duże dane (niżej)
 //   });
 //   room.dispatch({ ... });
 //   room.unlock(hasło);   // po role "locked": ponowna próba z hasłem
@@ -27,6 +28,12 @@
 // z symulacją na żywo. Woła je tylko to jedno urządzenie, gdy onStatus poda mu role: "client".
 // Gdyby robiły to dwa naraz, odbierałyby sobie rolę bez końca. Ruch innego gracza wysłany
 // dokładnie w chwili przejęcia może przepaść.
+//
+// Schowek pokoju (tylko przez serwer) jest na dane za duże do wspólnego stanu, np. rysunki. Telefon wysyła
+// wpis raz, pod kluczem, a pozostałe pobierają go, gdy mają go pokazać. We wspólnym stanie jest sam klucz.
+//   await room.putItem("klucz", "tekst")  // błąd, gdy schowka nie ma, wpis jest za duży albo nie ma połączenia
+//   await room.getItem("klucz")           // tekst albo null, gdy nie ma takiego wpisu
+//   room.clearItems("gra2-")              // gospodarz usuwa wszystko, czego klucz nie zaczyna się od gra2-
 //
 // Lista pokoi (tylko przez serwer):
 //   await prepareRoom("nazwa-gry-KOD", { name, password })  // przed wejściem do nowego pokoju
@@ -73,6 +80,10 @@ const SILENCE_LIMIT = 7000;
 // (żeby zdążyły dojść ostatnie wiadomości), a pozostałe urządzenia tyle czekają, aż zajmie go następca.
 const HANDOVER_FLUSH = 300;
 const HANDOVER_WAIT = 4000;
+// Tyle czekamy na odpowiedź schowka. Zerwane połączenie nie przerywa czekania: prośba idzie wtedy jeszcze raz.
+const ITEM_TIMEOUT = 20000;
+// Serwer zamyka połączenie po wiadomości dłuższej niż 64 tys. znaków, więc większych wpisów nie wysyłamy.
+const MAX_ITEM = 60000;
 
 // Nazwa i klucz hasła pokoi, do których to urządzenie wchodziło (localStorage, żeby po
 // zamknięciu karty nie trzeba było znów wpisywać hasła). Samo hasło nie jest zapisywane.
@@ -172,6 +183,9 @@ export function createSharedState(options) {
     },
     unlock: (password) => inner.unlock(password),
     takeHost: () => inner.takeHost(),
+    putItem: (key, value) => inner.putItem(key, value),
+    getItem: (key) => inner.getItem(key),
+    clearItems: (keep) => inner.clearItems(keep),
     leave() {
       closed = true;
       inner.leave();
@@ -202,8 +216,10 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
   let retryTimer = null;
   let connectTimer = null;
   let wrongPassword = false; // odmowa mimo podanego hasła
+  let items = false;         // czy serwer ma schowek pokoju (starszy, jeszcze niewdrożony, go nie zna)
+  const requests = new Map(); // prośby do schowka czekające na odpowiedź: "put klucz" -> { message, promise, … }
 
-  const report = () => onStatus({ role, devices, wrongPassword });
+  const report = () => onStatus({ role, devices, wrongPassword, items });
   const isOpen = () => socket?.readyState === WebSocket.OPEN;
   const send = (message) => isOpen() && socket.send(JSON.stringify(message));
 
@@ -235,6 +251,35 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
     if (role === "client") send({ type: "host" });
   }
 
+  function request(message) {
+    if (!items) return Promise.reject(new Error("Pokój nie ma schowka."));
+    if (message.value?.length > MAX_ITEM) return Promise.reject(new Error("Za duży wpis."));
+    const id = `${message.type} ${message.key}`;
+    const waiting = requests.get(id);
+    // Ten sam rysunek wysłany drugi raz (np. po poprawce) zastępuje poprzednią prośbę.
+    if (waiting && waiting.message.value === message.value) return waiting.promise;
+    waiting?.resolve(null);
+    const entry = { message };
+    entry.promise = new Promise((resolve, reject) => {
+      entry.resolve = resolve;
+      entry.timer = setTimeout(() => settle(id, entry, () => reject(new Error("Schowek nie odpowiada."))), ITEM_TIMEOUT);
+    });
+    requests.set(id, entry);
+    send(message);
+    return entry.promise;
+  }
+
+  function settle(id, entry, finish) {
+    if (requests.get(id) === entry) requests.delete(id);
+    clearTimeout(entry?.timer);
+    finish();
+  }
+
+  function answered(id, value) {
+    const entry = requests.get(id);
+    if (entry) settle(id, entry, () => entry.resolve(value));
+  }
+
   // Pokój ma hasło, a to urządzenie go nie zna (albo zna złe). Czekamy na unlock().
   function refuse() {
     drop();
@@ -263,7 +308,10 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
       // Serwer pamięta stan nowszy niż nasz, chyba że pokój był pusty.
       if (message.state !== undefined) adopt(message.state);
       role = message.role === "host" ? "host" : "client";
+      items = message.items === true;
       if (role === "host") send({ type: "state", state });
+      // Prośby do schowka wysłane przed zerwaniem połączenia mogły przepaść.
+      for (const entry of requests.values()) send(entry.message);
       report();
     } else if (message?.type === "state" && role === "client") {
       adopt(message.state);
@@ -272,6 +320,10 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
     } else if (message?.type === "devices") {
       devices = message.devices ?? devices;
       report();
+    } else if (message?.type === "stored") {
+      answered(`put ${message.key}`, true);
+    } else if (message?.type === "item") {
+      answered(`get ${message.key}`, message.value ?? null);
     }
   }
 
@@ -378,6 +430,11 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
     },
     unlock,
     takeHost,
+    putItem: (key, value) => request({ type: "put", key, value }),
+    getItem: (key) => request({ type: "get", key }),
+    clearItems(keep) {
+      if (role === "host") send({ type: "clear", keep });
+    },
     leave,
   };
 }
@@ -627,6 +684,10 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
     // Połączenie bezpośrednie nie zna haseł: pokój jest otwarty.
     unlock() {},
     takeHost,
+    // Schowek jest tylko na serwerze.
+    putItem: () => Promise.reject(new Error("Połączenie bezpośrednie nie ma schowka.")),
+    getItem: () => Promise.reject(new Error("Połączenie bezpośrednie nie ma schowka.")),
+    clearItems() {},
     leave() {
       closed = true;
       clearInterval(heartbeat);

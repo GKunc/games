@@ -1,0 +1,390 @@
+/* ---------- Poczekalnia ---------- */
+
+.pm-cats .pill span {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.98rem;
+}
+
+.pm-cats .pill input:disabled:not(:checked) + span {
+  opacity: 0.45;
+}
+
+#own {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+/* ---------- Litera: płytka jak na okładce strony ---------- */
+
+.pm-letter {
+  display: grid;
+  place-items: center;
+  width: min(60vw, 15rem);
+  aspect-ratio: 1;
+  margin: 0;
+  border: 3px solid var(--ink);
+  border-radius: 18%;
+  background: var(--ivory);
+  box-shadow: inset 0 -0.7rem 0 var(--ivory-edge), 6px 6px 0 var(--ink);
+  color: var(--ink);
+  font-size: min(42vw, 10.5rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variation-settings: "opsz" 96, "wdth" 85;
+}
+
+.pm-letter span {
+  translate: 0 -0.05em;
+}
+
+.pm-letter.is-rolling {
+  color: rgb(18 15 61 / 0.55);
+}
+
+.pm-letter:not(.is-rolling, .is-small) {
+  animation: pm-pop 0.35s ease-out;
+}
+
+@keyframes pm-pop {
+  40% { transform: scale(1.12) rotate(-3deg); }
+}
+
+.pm-letter.is-small {
+  flex: none;
+  width: 4.4rem;
+  border-width: 2px;
+  box-shadow: inset 0 -0.3rem 0 var(--ivory-edge), 3px 3px 0 var(--ink);
+  font-size: 3rem;
+}
+
+.pm-draw {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  padding-top: clamp(1rem, 10vh, 6rem);
+}
+
+.pm-round,
+.pm-draw-note {
+  margin: 0;
+  font-weight: 600;
+  color: rgb(242 244 255 / 0.85);
+}
+
+/* ---------- Pisanie ---------- */
+
+.pm-play,
+.pm-review {
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.pm-top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 -0.5rem;
+  padding: 0.5rem;
+  background: var(--table);
+}
+
+.pm-timer {
+  flex: 1;
+}
+
+.pm-clock {
+  margin: 0 0 0.35rem;
+}
+
+.pm-time {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-track {
+  height: 0.8rem;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--table-deep);
+}
+
+.pm-fill {
+  height: 100%;
+  background: var(--team-b);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+.is-low .pm-fill {
+  background: var(--team-a);
+}
+
+.is-low .pm-time {
+  color: #FFC2A8;
+}
+
+.pm-alert,
+.pm-hint {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--team-d);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pm-form {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.pm-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+
+.pm-field .field-label {
+  margin-bottom: 0.25rem;
+}
+
+.pm-input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.pm-input.is-wrong {
+  box-shadow: inset 0 0 0 2px #D6262F;
+}
+
+.pm-input:read-only {
+  background: var(--ivory-edge);
+}
+
+.pm-flag {
+  order: -1;
+  grid-area: 1 / 2;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #FFC2A8;
+}
+
+.pm-stop {
+  margin-top: 0.5rem;
+  background: var(--team-a);
+  font-size: 1.4rem;
+}
+
+.pm-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Przegląd ---------- */
+
+.pm-review-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.pm-cat {
+  margin: 0;
+  font-size: clamp(1.9rem, 8vw, 3rem);
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  font-variation-settings: "opsz" 96, "wdth" 80;
+}
+
+.pm-answers {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pm-answer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--ivory);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+}
+
+.pm-answer.is-zero {
+  background: var(--ivory-edge);
+}
+
+.pm-answer.is-picked {
+  outline: 3px solid var(--team-d);
+  outline-offset: 2px;
+}
+
+.pm-text,
+.pm-who,
+.pm-vote p {
+  margin: 0;
+}
+
+.pm-text {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.is-zero:has(.pm-points) .pm-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.pm-who {
+  font-size: 0.98rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pm-points {
+  margin: 0;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.pm-actions,
+.pm-vote {
+  grid-column: 1 / -1;
+}
+
+.pm-actions,
+.pm-vote-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pm-vote {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+  padding-top: 0.6rem;
+  border-top: 2px dashed rgb(18 15 61 / 0.35);
+}
+
+.pm-answer .btn-quiet {
+  border-color: rgb(18 15 61 / 0.45);
+  color: var(--ink);
+}
+
+.pm-answer .btn-quiet.is-on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.pm-empty {
+  margin: 1rem 0 0;
+  color: rgb(242 244 255 / 0.85);
+}
+
+/* ---------- Punkty ---------- */
+
+.pm-plus {
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.pm-sub {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.35rem;
+}
+
+.pm-scroll {
+  overflow-x: auto;
+}
+
+.pm-grid {
+  border-collapse: collapse;
+  font-size: 0.98rem;
+}
+
+.pm-grid th,
+.pm-grid td {
+  min-width: 7rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgb(242 244 255 / 0.25);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.pm-grid td.is-zero {
+  color: rgb(242 244 255 / 0.65);
+}
+
+/* ---------- Wspólny ekran ---------- */
+
+.pm-screen-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
+
+.pm-screen-cats li {
+  padding: 0.1rem 0.8rem 0.2rem;
+  border-radius: 10px;
+  background: rgb(242 244 255 / 0.12);
+}
+
+@media (min-width: 52rem) {
+  .pm-play.is-screen,
+  .pm-review.is-screen {
+    max-width: 56rem;
+  }
+
+  .is-screen .pm-letter.is-small {
+    width: 11rem;
+    font-size: 7.5rem;
+  }
+
+  .is-screen .pm-time {
+    font-size: 4rem;
+  }
+
+  .is-screen .pm-progress {
+    font-size: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-fill {
+    transition: none;
+  }
+
+  .pm-letter {
+    animation: none !important;
+  }
+}
