@@ -8,6 +8,7 @@ import { KATEGORIE } from "../quiz/pytania.js";
 import { escape } from "./wspolne.js";
 import { screenView } from "./ekran.js";
 import { phoneView } from "./telefon.js";
+import { MUSIC } from "./muzyka.js";
 import { qrSvg } from "../../assets/js/qr.js";
 import { createSharedState, describeStatus } from "../../assets/js/sync.js";
 import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
@@ -185,6 +186,7 @@ function openSession(code) {
 function closeSession() {
   if (!session) return;
   unmount();
+  MUSIC.stop();
   if (isScreen()) send({ t: "ekran-koniec" });
   session.room.leave();
   session = null;
@@ -287,7 +289,9 @@ function showTime(state) {
     if (num.textContent !== text) num.textContent = text;
     app.querySelector(".timer").classList.toggle("is-low", shown <= 5000);
   }
-  if (!Z.isPaused(state)) mounted?.tick?.(left);
+  if (Z.isPaused(state)) return;
+  mounted?.tick?.(left);
+  if (isScreen() && (state.phase === "question" || state.phase === "challenge")) MUSIC.tick(Math.ceil(left / 1000));
 }
 setInterval(beat, 100);
 
@@ -330,6 +334,7 @@ function render() {
   document.body.classList.toggle("is-tv", inGame && screen);
   document.body.classList.toggle("is-phone", inGame && !screen);
   showOverlay(inGame && !screen);
+  if (!inGame || !screen) MUSIC.stop();
 
   if (syncStatus.role === "locked") {
     show({
@@ -347,10 +352,18 @@ function render() {
     });
   } else if (screen) {
     show(screenView(state, { code, link: roomLink() }));
+    MUSIC.follow(state);
+    showMusicButton();
   } else {
     show(phoneView(state, { code, id: me.id, act, send, acted: pending() }));
   }
 }
+
+function showMusicButton() {
+  const button = app.querySelector("[data-music]");
+  if (button && button.textContent !== MUSIC.label) button.textContent = MUSIC.label;
+}
+MUSIC.onChange = showMusicButton;
 
 function showStatus(root = app) {
   const el = root.querySelector(".sync-status");
@@ -538,8 +551,11 @@ menu.addEventListener("click", async (event) => {
 
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
+  // Każde dotknięcie ekranu odblokowuje dźwięk; przycisk muzyki robi to sam.
+  if (session?.me && isScreen() && !(button && "music" in button.dataset)) MUSIC.unlock();
   if (!button || !session || menu.contains(button)) return;
   const { dataset } = button;
+  if ("music" in dataset) MUSIC.toggle();
   if ("menu" in dataset) openMenu();
   if ("copy" in dataset) copyLink(app);
   if ("start" in dataset) send({ t: "start" });
@@ -585,7 +601,7 @@ function renderStart() {
       <section class="rules" aria-labelledby="rules-title">
         <h2 id="rules-title">Jak grać</h2>
         <ol>
-          <li>Załóżcie pokój i otwórzcie go na telewizorze albo laptopie jako ekran. Ekran pokazuje pytania i wyniki, ale nie gra. Pozostali dołączają na telefonach, najszybciej skanując z ekranu kod QR.</li>
+          <li>Załóżcie pokój i otwórzcie go na telewizorze albo laptopie jako ekran. Ekran pokazuje pytania i wyniki, ale nie gra. Pozostali dołączają na telefonach, najszybciej skanując z ekranu kod QR. Z ekranu gra też muzyka, którą można wyciszyć.</li>
           <li>Przed każdym pytaniem głosujecie na jedną z czterech kategorii, a potem wybieracie zagrywkę i osobę, której ma utrudnić odpowiedź.</li>
           <li>Pytanie jest na ekranie, odpowiedzi na telefonach. Dobra odpowiedź daje od ${Z.MIN_POINTS} do ${Z.MAX_POINTS} punktów: im szybciej, tym więcej.</li>
           <li>Dwa razy w partii czeka was wyzwanie na czas: Pary, Sortowanie, Uzupełnianie luk albo Co nie pasuje.</li>
