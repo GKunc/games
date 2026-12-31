@@ -8,6 +8,7 @@ import { KATEGORIE } from "../quiz/pytania.js";
 import { escape } from "./wspolne.js";
 import { screenView } from "./ekran.js";
 import { phoneView } from "./telefon.js";
+import { qrSvg } from "../../assets/js/qr.js";
 import { createSharedState, describeStatus } from "../../assets/js/sync.js";
 import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
 
@@ -345,7 +346,7 @@ function render() {
       update: showStatus,
     });
   } else if (screen) {
-    show(screenView(state, { code }));
+    show(screenView(state, { code, link: roomLink() }));
   } else {
     show(phoneView(state, { code, id: me.id, act, send, acted: pending() }));
   }
@@ -482,6 +483,7 @@ function openMenu() {
   menu.innerHTML = `
     <h2>Menu</h2>
     <p>Kod pokoju <span class="code">${session.code}</span></p>
+    <div class="menu-qr">${qrSvg(roomLink(), "Kod QR z linkiem do pokoju")}<p>Kto chce dołączyć, skanuje ten kod aparatem telefonu.</p></div>
     ${statusMarkup()}
     <div class="menu-actions">
       ${screen && document.fullscreenEnabled ? `<button type="button" class="btn-quiet" data-full>${document.fullscreenElement ? "Zamknij pełny ekran" : "Pełny ekran"}</button>` : ""}
@@ -497,8 +499,10 @@ function openMenu() {
   menu.showModal();
 }
 
+const roomLink = () => `${location.origin}${location.pathname}#gra=${session.code}`;
+
 async function copyLink(root) {
-  const url = `${location.origin}${location.pathname}#gra=${session.code}`;
+  const url = roomLink();
   const feedback = root.querySelector(".share-feedback");
   try {
     await navigator.clipboard.writeText(url);
@@ -581,7 +585,7 @@ function renderStart() {
       <section class="rules" aria-labelledby="rules-title">
         <h2 id="rules-title">Jak grać</h2>
         <ol>
-          <li>Załóżcie pokój i otwórzcie go na telewizorze albo laptopie jako ekran. Ekran pokazuje pytania i wyniki, ale nie gra. Pozostali dołączają na telefonach.</li>
+          <li>Załóżcie pokój i otwórzcie go na telewizorze albo laptopie jako ekran. Ekran pokazuje pytania i wyniki, ale nie gra. Pozostali dołączają na telefonach, najszybciej skanując z ekranu kod QR.</li>
           <li>Przed każdym pytaniem głosujecie na jedną z czterech kategorii, a potem wybieracie zagrywkę i osobę, której ma utrudnić odpowiedź.</li>
           <li>Pytanie jest na ekranie, odpowiedzi na telefonach. Dobra odpowiedź daje od ${Z.MIN_POINTS} do ${Z.MAX_POINTS} punktów: im szybciej, tym więcej.</li>
           <li>Dwa razy w partii czeka was wyzwanie na czas: Pary, Sortowanie, Uzupełnianie luk albo Co nie pasuje.</li>

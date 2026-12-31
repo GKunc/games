@@ -5,6 +5,7 @@
 import * as Z from "./zasady.js";
 import { LETTERS, escape, fmt, pts, steps, mark, badge, icon, trail, timer } from "./wspolne.js";
 import { mountain, place, climb } from "./gora.js";
+import { qrSvg } from "../../assets/js/qr.js";
 
 const person = (state, id) => state.players[id] ?? { name: "ktoś", color: 0 };
 const tag = (p) => `${badge(p)}<span>${escape(p.name)}</span>`;
@@ -43,7 +44,7 @@ function frame(state, code, body, { withTimer = true, withCrew = true, cls = "" 
 
 // ---------- Poczekalnia i plan ----------
 
-function lobby(state, { code }) {
+function lobby(state, { code, link }) {
   const address = `${location.host}${location.pathname}`.replace(/index\.html$/, "").replace(/\/$/, "");
   return {
     key: "tv-lobby",
@@ -53,10 +54,16 @@ function lobby(state, { code }) {
       `<div class="tv-lobby">
         <div>
           <h1 class="tv-huge">Na szczyt</h1>
-          <p class="tv-lead">Otwórzcie na telefonach</p>
-          <p class="tv-address">${escape(address)}</p>
-          <p class="tv-lead">i wybierzcie pokój z listy albo wpiszcie kod</p>
-          <p class="tv-bigcode">${code}</p>
+          <div class="tv-join">
+            ${qrSvg(link, "Kod QR z linkiem do pokoju")}
+            <div>
+              <p class="tv-lead">Zeskanujcie kod aparatem telefonu</p>
+              <p class="tv-lead">albo otwórzcie</p>
+              <p class="tv-address">${escape(address).replaceAll("/", "/<wbr>")}</p>
+              <p class="tv-lead">i wpiszcie</p>
+              <p class="tv-bigcode">${code}</p>
+            </div>
+          </div>
         </div>
         <div class="tv-team">
           <h2>Wyprawa <span class="team-count"></span></h2>

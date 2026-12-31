@@ -134,10 +134,13 @@ body { min-height: 100dvh; background: linear-gradient(#1B6179, var(--table) 55%
 .tv-theme { font-size: 2em; font-weight: 800; }
 .tv-note { min-height: 1.4em; font-size: 1.15em; font-weight: 600; }
 
-.tv-lobby { align-self: center; display: grid; grid-template-columns: 1.15fr 1fr; gap: 4em; align-items: center; }
-.tv-lobby .tv-lead { margin-top: 1em; }
-.tv-address { font-size: 1.7em; font-weight: 800; overflow-wrap: anywhere; }
-.tv-bigcode { width: fit-content; margin-top: 0.2em !important; padding: 0 0.25em 0 0.35em !important; border-radius: 0.12em; background: var(--ivory); color: var(--ink); font-size: 5em; font-weight: 800; letter-spacing: 0.1em; line-height: 1.15; }
+.tv-lobby { align-self: center; display: grid; grid-template-columns: 1.3fr 1fr; gap: 3em; align-items: center; }
+.tv-join { display: flex; align-items: center; gap: 1.6em; margin-top: 1.4em; }
+.qr { display: block; flex: none; border-radius: 0.5rem; }
+.tv-join .qr { width: 15em; }
+.tv-join .tv-lead { margin-top: 0.35em; }
+.tv-address { font-size: 1.35em; font-weight: 800; line-height: 1.2; }
+.tv-bigcode { width: fit-content; margin-top: 0.2em !important; padding: 0 0.25em 0 0.35em !important; border-radius: 0.12em; background: var(--ivory); color: var(--ink); font-size: 3.4em; font-weight: 800; letter-spacing: 0.1em; line-height: 1.15; }
 .tv-team { padding: 1.4em; border-radius: 0.8em; background: var(--table-deep); }
 .tv-team h2 { display: flex; justify-content: space-between; font-size: 1.5em; }
 .team { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em 1em; margin: 1em 0 1.4em !important; font-size: 1.2em; font-weight: 700; }
@@ -356,6 +359,9 @@ body { min-height: 100dvh; background: linear-gradient(#1B6179, var(--table) 55%
 .menu { width: min(32rem, calc(100vw - 2rem)); padding: 1.25rem; border: 2px solid var(--ink); border-radius: 16px; background: var(--table-deep); color: var(--chalk); }
 .menu::backdrop { background: rgb(5 25 33 / 0.7); }
 .menu h2 { margin: 0; }
+.menu-qr { display: flex; align-items: center; gap: 1rem; }
+.menu-qr .qr { width: 9.5rem; }
+.menu-qr p { margin: 0; }
 .menu h3 { margin: 1rem 0 0.5rem; font-size: 1rem; }
 .menu-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
 .menu h3 + .menu-actions { margin-top: 0; }

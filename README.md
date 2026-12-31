@@ -32,6 +32,7 @@ assets/js/search.js         wyszukiwarka gier (opis niżej)
 assets/js/pwa.js            rejestracja service workera i liczenie, w co się gra, dołączane do każdej strony
 assets/js/sync.js           wspólny stan gry między urządzeniami (serwer pokojów, zapasowo PeerJS)
 assets/js/lobby.js          lista otwartych pokoi, zakładanie pokoju z hasłem lub bez, formularz hasła
+assets/js/qr.js             kod QR z linkiem do pokoju, rysowany na urządzeniu (Na szczyt)
 assets/js/chat.js           czat w pokoju gry na kilku telefonach (Bitwa, Statki, Rębajły)
 assets/css/chat.css         wygląd czatu
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
