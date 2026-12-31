@@ -1,0 +1,204 @@
+.tm {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.tm > * {
+  min-width: 0;
+  margin: 0;
+}
+
+/* ---------- Karty odsłaniane przytrzymaniem ---------- */
+
+.tm-card {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 15rem;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: repeating-linear-gradient(135deg, #2B2360 0 14px, #352C74 14px 28px);
+  box-shadow: 5px 5px 0 var(--ink);
+  color: var(--chalk);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tm-card.is-small {
+  min-height: 7.5rem;
+}
+
+.tm-card > span {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1rem 1.25rem;
+}
+
+.tm-card-back strong {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variation-settings: "opsz" 96, "wdth" 85;
+}
+
+.is-small .tm-card-back strong {
+  font-size: 1.4rem;
+}
+
+.tm-card-front {
+  background: var(--ivory);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tm-target {
+  font-size: clamp(1.9rem, 9vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.tm-mission {
+  max-width: 24rem;
+  margin-top: 0.35rem;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.tm-worth {
+  margin-top: 0.35rem;
+  padding: 0.05rem 0.7rem 0.15rem;
+  border-radius: 999px;
+  background: var(--team-d);
+  font-weight: 700;
+}
+
+.tm-code {
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  margin-right: -0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-code-input {
+  width: 7.5rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-code-input:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- Komunikaty ---------- */
+
+.tm-news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--team-d);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tm-news.is-good { background: var(--team-b); }
+.tm-news.is-bad { background: var(--team-a); }
+
+.tm-news p {
+  margin: 0;
+}
+
+.tm-news .btn-quiet {
+  flex: none;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.tm-offline {
+  font-weight: 700;
+  color: #FFC2A8;
+}
+
+.tm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.tm-sub {
+  margin-top: 1rem;
+  font-size: 1.35rem;
+}
+
+.tm-until {
+  color: rgb(242 244 255 / 0.85);
+}
+
+/* ---------- Powrót z innego telefonu ---------- */
+
+.tm-back {
+  margin: 1.5rem 0 0;
+}
+
+.tm-back summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tm-back-form {
+  margin-top: 1rem;
+}
+
+.tm-back-form select {
+  width: min(100%, 20rem);
+  margin-bottom: 1rem;
+}
+
+/* ---------- Kto kogo złapał ---------- */
+
+.tm-log {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tm-log li {
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background: rgb(242 244 255 / 0.08);
+}
+
+.tm-log p {
+  margin: 0;
+}
+
+.tm-log-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}

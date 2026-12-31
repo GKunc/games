@@ -233,6 +233,10 @@ export function createRoomGame(config) {
     get code() {
       return session.code;
     },
+    // Czy trwa sesja, czyli czy można pytać o stan (dla zegarów działających także na ekranie startowym).
+    get active() {
+      return Boolean(session?.room);
+    },
     get isLocal() {
       return session.code === null;
     },
