@@ -1,5 +1,5 @@
 import { createSharedState, describeStatus } from "../../assets/js/sync.js";
-import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt, qrTile } from "../../assets/js/lobby.js";
 import { mountChat, createOutbox } from "../../assets/js/chat.js";
 import * as S from "./silnik.js";
 import { MAPS, MAP, isMap } from "./mapy.js";
@@ -421,6 +421,7 @@ function renderWaiting() {
       <div class="mode-actions"><button type="button" class="btn btn-big" data-action="new" ${ready ? "" : "disabled"}>Zaczynamy</button></div>
       <p class="squad-note">${waitNote()}</p>
       <aside class="share">
+        ${qrTile(game.code)}
         <div>
           <p class="share-code">Kod gry <span class="code">${game.code}</span></p>
           <p class="share-text">Pozostali otwierają Bitwę na swoich telefonach i wybierają pokój z listy albo wpisują kod.</p>

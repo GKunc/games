@@ -18,7 +18,7 @@
 // Stan lokalny gry (podniesiona płytka, szkic ruchu) trzyma table.ui: pusty obiekt na każdą sesję.
 
 import { createSharedState, describeStatus } from "./sync.js";
-import { mountLobby, passwordPrompt, bindPasswordPrompt } from "./lobby.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt, qrTile, qrButton } from "./lobby.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // bez I, O, 0, 1
 const CODE_LENGTH = 4;
@@ -353,7 +353,8 @@ export function createRoomGame(config) {
 
   // ---------- Kod gry, link i osoby, które wyszły ----------
 
-  function shareBox() {
+  // waiting: gra czeka na graczy, więc kod QR widać od razu.
+  function shareBox({ waiting = false } = {}) {
     if (table.isLocal) return "";
     const { code, me, room } = session;
     const others = Object.keys(room.state.players).filter((id) => id !== me.id && playing(room.state, id));
@@ -368,7 +369,8 @@ export function createRoomGame(config) {
           </details>`
         : "";
     return `
-      <aside class="share">
+      <aside class="share${waiting && table.isScreen ? " is-screen" : ""}">
+        ${waiting ? qrTile(code) : ""}
         <div>
           <p class="share-code">Kod gry <span class="code">${code}</span></p>
           <p class="share-text">Pozostali otwierają tę stronę na swoich telefonach i wybierają pokój z listy albo wpisują kod.</p>
@@ -377,6 +379,7 @@ export function createRoomGame(config) {
         </div>
         <div class="share-actions">
           <button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button>
+          ${waiting ? "" : qrButton(code)}
           <button type="button" class="btn-quiet" data-action="rename">${table.isScreen ? "Dołącz jako gracz" : "Zmień imię"}</button>
         </div>
         ${removal}

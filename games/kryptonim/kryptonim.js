@@ -1,6 +1,6 @@
 import { WORDS } from "./words.js";
 import { createSharedState, describeStatus, copyRoomAccess } from "../../assets/js/sync.js";
-import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt, qrTile, qrButton } from "../../assets/js/lobby.js";
 
 // ---------- Drużyny i role ----------
 
@@ -717,6 +717,10 @@ function renderGame() {
     ? "To urządzenie jest wspólnym ekranem."
     : `Grasz jako <strong>${escape(me.name)}</strong>: ${TEAMS[me.team].name}, ${PLAYER_ROLES[me.role]}.`;
 
+  // Kod QR widać od razu, dopóki w którejś drużynie brakuje kapitana albo agenta.
+  const hasRole = (team, role) => roster.some(([, p]) => p.team === team && p.role === role);
+  const waiting = !events.length && !["a", "b"].every((team) => hasRole(team, "captain") && hasRole(team, "agent"));
+
   paint(`
     <section class="play ${isCaptain ? "is-captain" : ""}">
       ${isCaptain ? '<p class="key-warning">Widok kapitana: widzisz kolory kart. Trzymaj telefon tak, żeby drużyna go nie zobaczyła.</p>' : ""}
@@ -736,7 +740,8 @@ function renderGame() {
 
       <div class="teams">${teamPanel("a")}${teamPanel("b")}</div>
 
-      <aside class="share">
+      <aside class="share${waiting && isScreen ? " is-screen" : ""}">
+        ${waiting ? qrTile(code) : ""}
         <div>
           <p class="share-code">Kod gry <span class="code">${code}</span></p>
           <p class="share-text">Pozostali gracze otwierają tę stronę na swoich telefonach, wpisują kod i wybierają drużynę.</p>
@@ -745,6 +750,7 @@ function renderGame() {
         </div>
         <div class="share-actions">
           <button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button>
+          ${waiting ? "" : qrButton(code)}
           <button type="button" class="btn-quiet" data-action="switch">Zmień drużynę lub rolę</button>
           ${over ? "" : '<button type="button" class="btn-quiet" data-action="new">Nowa gra</button>'}
         </div>

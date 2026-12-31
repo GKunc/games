@@ -141,7 +141,7 @@ function renderSetup() {
         }
         <p class="start-note" role="status">${table.isScreen ? "" : note}</p>
       </div>
-      ${table.shareBox()}
+      ${table.shareBox({ waiting: true })}
     </section>`);
   table.bindShare();
 
