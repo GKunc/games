@@ -35,6 +35,7 @@ function frame(state, code, body, { withTimer = true, withCrew = true, cls = "" 
         <p class="tv-title">Na szczyt</p>
         ${state.game ? trail(state.game.round) : ""}
         <p class="tv-code">Kod <strong>${code}</strong></p>
+        <button type="button" class="btn-quiet tv-menu" data-music></button>
         <button type="button" class="btn-quiet tv-menu" data-menu>Menu</button>
       </header>
       <div class="tv-body">${body}</div>
@@ -380,7 +381,7 @@ function climbing(state, { code }) {
     ),
     bind(root) {
       const to = standing(state);
-      return { destroy: climb(root.querySelector(".mountain"), { ...to, ...from }, to, 2000) };
+      return { destroy: climb(root.querySelector(".mountain"), { ...to, ...from }, to, 1200) };
     },
   };
 }

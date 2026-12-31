@@ -28,18 +28,18 @@ export const ANSWER_TIME = 15000;
 
 // Czas etapów w milisekundach. Czas wyzwania zależy od jego rodzaju (CHALLENGES).
 export const TIMES = {
-  start: 9000,        // plan wyprawy
+  start: 7000,        // plan wyprawy
   vote: 10000,        // głosowanie na kategorię
-  voted: 3500,        // wybrana kategoria
+  voted: 2200,        // wybrana kategoria
   tricks: 12000,      // wybór zagrywki
   question: READ_TIME + ANSWER_TIME,
-  reveal: 7000,       // rozwiązanie
-  scores: 6000,       // tabela
-  brief: 12000,       // zasady wyzwania
-  result: 9000,       // wyniki wyzwania
-  finalBrief: 12000,  // miejsca startowe na górze
+  reveal: 5000,       // rozwiązanie
+  scores: 4000,       // tabela
+  brief: 9000,        // zasady wyzwania
+  result: 6000,       // wyniki wyzwania
+  finalBrief: 9000,   // miejsca startowe na górze
   finalTricks: 10000, // zagrywki ze schronisk
-  climb: 9000,        // rozwiązanie i wspinaczka
+  climb: 7000,        // rozwiązanie i wspinaczka
 };
 
 export const TRICKS = {
