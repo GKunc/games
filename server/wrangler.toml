@@ -24,11 +24,13 @@ class_name = "Lobby"
 name = "STATS"
 class_name = "Stats"
 
+# Hasło do panelu ze statystykami (/panel) nie jest w tym pliku: npx wrangler secret put ADMIN_KEY
+
+# OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
 # Zapytania ze strony quiz-na-impreze/: jeden obiekt na cały serwer.
-# Hasło do panelu (/panel) nie jest w tym pliku: npx wrangler secret put ADMIN_KEY
-[[durable_objects.bindings]]
-name = "INBOX"
-class_name = "Inbox"
+# [[durable_objects.bindings]]
+# name = "INBOX"
+# class_name = "Inbox"
 
 # Darmowy plan Cloudflare obsługuje tylko Durable Objects z bazą SQLite.
 [[migrations]]
@@ -40,7 +42,12 @@ new_sqlite_classes = ["Room"]
 tag = "v2"
 new_sqlite_classes = ["Lobby"]
 
-# Licznik i zapytania.
+# Licznik odsłon i zagrań.
 [[migrations]]
 tag = "v3"
-new_sqlite_classes = ["Stats", "Inbox"]
+new_sqlite_classes = ["Stats"]
+
+# OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+# [[migrations]]
+# tag = "v4"
+# new_sqlite_classes = ["Inbox"]

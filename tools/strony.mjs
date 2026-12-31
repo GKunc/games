@@ -88,7 +88,8 @@ page("index.html", { url: SITE, image: "assets/podglad/wieczor-gier.png" }, (htm
   html.replace(/(<ul class="shelf" id="shelf">)[\s\S]*?(<\/ul>)/, (_, open, close) => `${open}\n${ready.map(card).join("\n")}\n    ${close}`),
 );
 
-page("quiz-na-impreze/index.html", { url: `${SITE}quiz-na-impreze/`, image: "assets/podglad/quiz-na-impreze.png" });
+// OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+// page("quiz-na-impreze/index.html", { url: `${SITE}quiz-na-impreze/`, image: "assets/podglad/quiz-na-impreze.png" });
 
 for (const game of ready) {
   const file = `games/${game.slug}/index.html`;
@@ -101,7 +102,8 @@ for (const game of ready) {
   });
 }
 
-const urls = [SITE, `${SITE}quiz-na-impreze/`, ...ready.map((game) => `${SITE}games/${game.slug}/`)];
+// OFERTA WYŁĄCZONA: po włączeniu dopisz tu `${SITE}quiz-na-impreze/`.
+const urls = [SITE, ...ready.map((game) => `${SITE}games/${game.slug}/`)];
 save(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>

@@ -1,5 +1,5 @@
 // Rysuje obrazki podglądu linków (1200×630), które pokazują Messenger, WhatsApp i Facebook:
-// assets/podglad/<slug>.png dla każdej gry, a do tego ekran wyboru i quiz-na-impreze.
+// assets/podglad/<slug>.png dla każdej gry i dla ekranu wyboru.
 //
 //   node tools/podglad.mjs            tylko brakujące
 //   node tools/podglad.mjs quiz ul    wybrane, od nowa
@@ -26,12 +26,13 @@ function inkOn(color) {
 
 const cards = [
   { slug: "wieczor-gier", name: "", color: "#FFC93C", note: "W przeglądarce, bez instalowania" },
-  { slug: "quiz-na-impreze", name: "Quiz o was", color: "#FFB3D9", note: "Na wesele, panieński i integrację" },
+  // OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+  // { slug: "quiz-na-impreze", name: "Quiz o was", color: "#FFB3D9", note: "Na wesele, panieński i integrację" },
   ...games
     .filter((game) => game.status === "ready")
     .map((game) => ({ slug: game.slug, name: game.name, color: game.color, note: note(game) })),
 ];
-cards[0].name = `${Math.floor((cards.length - 2) / 10) * 10} gier na wieczór ze znajomymi`;
+cards[0].name = `${Math.floor((cards.length - 1) / 10) * 10} gier na wieczór ze znajomymi`;
 
 const args = process.argv.slice(2);
 const wanted = cards.filter(({ slug }) =>

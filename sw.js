@@ -36,11 +36,12 @@ const FILES = [
   "assets/js/sync.js",
   "assets/js/team-rounds.js",
 
-  "quiz-na-impreze/",
-  "quiz-na-impreze/index.html",
-  "quiz-na-impreze/oferta.css",
-  "quiz-na-impreze/ustawienia.js",
-  "quiz-na-impreze/zapytanie.js",
+  // OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+  // "quiz-na-impreze/",
+  // "quiz-na-impreze/index.html",
+  // "quiz-na-impreze/oferta.css",
+  // "quiz-na-impreze/ustawienia.js",
+  // "quiz-na-impreze/zapytanie.js",
 
   "games/2048/",
   "games/2048/index.html",

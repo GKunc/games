@@ -4,6 +4,9 @@
 //   GET  /panel       statystyki i zapytania dla właściciela strony (hasło w sekrecie ADMIN_KEY)
 //   POST /panel/usun  usuwa jedno zapytanie
 //
+// Zapytania są teraz wyłączone razem z ofertą (README, „Oferta quizu na imprezy”). Panel pokazuje je
+// tylko wtedy, gdy serwer ma skrzynkę INBOX z wrangler.toml.
+//
 // Licznik zapisuje tylko sumy: dzień, strona, rodzaj zdarzenia, liczba. Nie zapisuje adresu IP,
 // przeglądarki ani identyfikatora, więc nie wie, ile było osób, tylko ile odsłon i zagrań.
 // Zapytania zawierają dane kontaktowe, dlatego znikają same po KEEP_DAYS dniach.
@@ -181,7 +184,7 @@ export async function panel(request, env, url) {
     });
   }
 
-  if (url.pathname === "/panel/usun" && request.method === "POST") {
+  if (env.INBOX && url.pathname === "/panel/usun" && request.method === "POST") {
     // Przeglądarka sama dokłada hasło, więc sprawdzamy, że przycisk naciśnięto w panelu, a nie na obcej stronie.
     if (request.headers.get("Origin") !== url.origin) return plain(403, "Zapytania usuwa się tylko z panelu.");
     await inboxOf(env).remove(String((await request.formData()).get("id") ?? ""));
@@ -193,7 +196,7 @@ export async function panel(request, env, url) {
   const [week, month, inquiries] = await Promise.all([
     statsOf(env).report(dayOf(now - 6 * DAY)),
     statsOf(env).report(dayOf(now - 29 * DAY)),
-    inboxOf(env).list(),
+    env.INBOX ? inboxOf(env).list() : null,
   ]);
   return new Response(panelHtml(week, month, inquiries), {
     headers: {
@@ -214,7 +217,7 @@ function table(caption, rows) {
 
 function panelHtml(week, month, inquiries) {
   const labels = { okazja: "Okazja", termin: "Termin", osoby: "Liczba osób", imie: "Imię", kontakt: "Kontakt", wiadomosc: "Wiadomość" };
-  const list = inquiries
+  const list = (inquiries ?? [])
     .map(
       (inquiry) => `<article>
         <h3>${escape(timeFormat.format(inquiry.at))}</h3>
@@ -237,8 +240,7 @@ function panelHtml(week, month, inquiries) {
   dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; margin: 0 0 .75rem; } dt { font-weight: 700; } dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style></head><body>
 <h1>Wieczór Gier</h1>
-<h2>Zapytania (${inquiries.length})</h2>
-${list || "<p>Nie ma jeszcze zapytań.</p>"}
+${inquiries ? `<h2>Zapytania (${inquiries.length})</h2>${list || "<p>Nie ma jeszcze zapytań.</p>"}` : ""}
 <h2>Ruch</h2>
 <p>Zagranie to pierwsze dotknięcie gry, najwyżej jedno na pół godziny na urządzeniu. Gra bez internetu się nie liczy.</p>
 <div class="tables">${table("Strony, 7 dni", week.pages)}${table("Strony, 30 dni", month.pages)}${table("Dni", month.days)}</div>

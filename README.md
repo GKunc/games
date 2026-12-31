@@ -42,7 +42,7 @@ assets/css/room-game.css    style gier na room-game.js
 assets/js/solo.js           pomocniki gier jednoosobowych (window.Solo): zapis, rekordy, płótno, przesunięcia palcem
 assets/podglad/             obrazki podglądu linków, po jednym na grę (tools/podglad.mjs)
 games/<slug>/               każda gra we własnym folderze
-quiz-na-impreze/            oferta quizu na wesele, panieński i integrację, z formularzem zapytania
+quiz-na-impreze/            wyłączona oferta quizu na wesele, panieński i integrację (opis niżej)
 sitemap.xml, robots.txt     dla wyszukiwarek (sitemap.xml tworzy tools/strony.mjs)
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 tools/check-search.mjs      sprawdza, czy wyszukiwarka trafia we właściwe gry
@@ -51,7 +51,7 @@ tools/opisy.mjs             treść opisów gier i tytuły stron dla wyszukiware
 tools/podglad.mjs           rysuje obrazki podglądu linków
 tools/slownik.mjs           buduje słownik z listy słów SJP.PL
 tools/ule.mjs               wybiera plansze do Ula
-server/                     serwer pokojów gry, licznik i zapytania (Cloudflare Workers), nie jest częścią strony
+server/                     serwer pokojów gry i licznik odsłon (Cloudflare Workers), nie jest częścią strony
 ```
 
 ## Gry
@@ -106,13 +106,25 @@ Skrypt zmienia tylko tytuł, listę gier na ekranie wyboru i to, co jest między
 
 W tytułach i opisach nie używaj nazw handlowych cudzych gier.
 
-## Licznik i zapytania
+## Licznik i panel
 
 - **Licznik.** `assets/js/pwa.js` wysyła na serwer nazwę strony i rodzaj zdarzenia: odsłonę albo zagranie (pierwsze dotknięcie gry, najwyżej jedno na pół godziny). Serwer zapisuje same sumy dzienne, bez ciasteczek, adresów IP i identyfikatorów, więc nie wiadomo, ile było osób. Liczy się tylko ruch z `wieczor-gier.pl` i tylko przy połączeniu z internetem. Każde zdarzenie zużywa jedno zapytanie z tego samego dziennego limitu co pokoje gier. Pusty `COUNTER_URL` wyłącza licznik.
-- **Zapytania.** Formularz z `quiz-na-impreze/` działa dopiero po wpisaniu administratora danych i adresu e-mail w `quiz-na-impreze/ustawienia.js`. Zapytania usuwają się same po ok. 90 dniach, a serwer przyjmuje najwyżej 50 na dobę.
-- **Panel.** Statystyki i zapytania są pod adresem serwera z końcówką `/panel`. Hasło ustawia się raz, poleceniem `npx wrangler secret put ADMIN_KEY` w `server/` (co najmniej 20 znaków, np. z `openssl rand -hex 24`). Nazwa użytkownika może być dowolna. Powiadomień o nowych zapytaniach nie ma, trzeba zaglądać do panelu.
+- **Panel.** Statystyki są pod adresem serwera z końcówką `/panel`. Hasło ustawia się raz, poleceniem `npx wrangler secret put ADMIN_KEY` w `server/` (co najmniej 20 znaków, np. z `openssl rand -hex 24`). Nazwa użytkownika może być dowolna.
 
 Kod jest w `server/src/biuro.js`. Do testów lokalnych wpisz `ADMIN_KEY="..."` w `server/.dev.vars` (plik jest w `.gitignore`).
+
+### Oferta quizu na imprezy (wyłączona)
+
+Folder `quiz-na-impreze/` to gotowa, ale wyłączona strona z płatną ofertą i formularzem zapytania. Nie prowadzi do niej żaden link, nie ma jej w `sitemap.xml`, adres `/quiz-na-impreze/` nie działa, a serwer nie przyjmuje zapytań.
+
+Żeby ją włączyć:
+
+1. Zmień nazwę `quiz-na-impreze/oferta-wylaczona.html` na `index.html`.
+2. Odkomentuj miejsca, które pokaże `grep -rn "OFERTA WYŁĄCZONA" . --exclude-dir=node_modules`, a w `tools/check-sw.mjs` usuń wskazaną linię.
+3. Wpisz administratora danych i publiczny adres e-mail w `quiz-na-impreze/ustawienia.js`. Bez nich formularz się nie pokaże.
+4. Podbij `VERSION` w `sw.js`, uruchom `node tools/strony.mjs` i wdróż serwer.
+
+Zapytania widać potem w panelu. Usuwają się same po ok. 90 dniach, a serwer przyjmuje najwyżej 50 na dobę. Powiadomień o nowych nie ma.
 
 ## Słownik
 

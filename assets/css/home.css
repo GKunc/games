@@ -141,7 +141,7 @@ main {
   box-shadow: 1px 1px 0 var(--ink);
 }
 
-/* ---------- Odnośnik do oferty quizu ---------- */
+/* OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”): odnośnik na ekranie wyboru
 
 .offer-link {
   display: inline-block;
@@ -155,6 +155,8 @@ main {
 .offer-link:hover {
   text-decoration-color: currentColor;
 }
+
+*/
 
 /* ---------- Wyszukiwarka ---------- */
 
