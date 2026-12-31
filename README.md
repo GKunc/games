@@ -141,7 +141,7 @@ Wdrożenie (raz, potem po każdej zmianie w `server/`):
 
 Jeden obiekt `Lobby` trzyma listę otwartych pokoi wszystkich gier (`GET /rooms?gra=<gra>`). Pokoje same się na niej wpisują i wypisują. Nowa gra trafia na listę, gdy jej `roomId` ma postać `<gra>-<kod>` i ekran startowy wywołuje `mountLobby` z tą samą nazwą gry.
 
-Serwer przyjmuje połączenia tylko ze stron z `ALLOWED_ORIGINS` w `server/wrangler.toml` (teraz `https://gkunc.github.io`) i z `localhost`. Przy własnej domenie dopisz ją tam i wdróż ponownie.
+Serwer przyjmuje połączenia tylko ze stron z `ALLOWED_ORIGINS` w `server/wrangler.toml` (teraz `https://wieczor-gier.pl` i `https://gkunc.github.io`) i z `localhost`. Przy zmianie domeny dopisz ją tam i wdróż ponownie.
 
 Do testów lokalnych: `npm run dev` w `server/` uruchamia serwer pod `ws://localhost:8787`.
 
@@ -156,6 +156,24 @@ Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany s
 ## Publikacja na GitHub Pages
 
 W ustawieniach repozytorium: **Settings → Pages → Deploy from a branch**, gałąź `main`, folder `/ (root)`.
+
+### Domena wieczor-gier.pl
+
+1. Wdróż serwer pokojów z nową domeną w `ALLOWED_ORIGINS` (`npx wrangler deploy` w `server/`). Bez tego gry na kilku telefonach nie połączą się z serwerem.
+2. W **Settings → Pages → Custom domain** wpisz `wieczor-gier.pl` i zapisz. GitHub sam doda do gałęzi `main` plik `CNAME`: nie usuwaj go. Błąd sprawdzania DNS jest na tym etapie normalny.
+3. Od razu potem u rejestratora domeny usuń domyślne rekordy `A`, `AAAA` i `CNAME` dla `@` i `www`, a potem dodaj te poniżej. Dopóki nie zaczną działać, strona może być niedostępna także pod starym adresem. Odwrotna kolejność (najpierw DNS) pozwoliłaby komuś innemu podpiąć domenę pod swoją stronę na GitHubie.
+
+   | Typ | Nazwa | Wartość |
+   |---|---|---|
+   | A | `@` | `185.199.108.153` |
+   | A | `@` | `185.199.109.153` |
+   | A | `@` | `185.199.110.153` |
+   | A | `@` | `185.199.111.153` |
+   | CNAME | `www` | `gkunc.github.io` |
+
+4. Gdy GitHub wystawi certyfikat (do 24 godzin), zaznacz **Enforce HTTPS**.
+
+Stary adres przekierowuje na nowy razem ze ścieżką. Rekordy, zapisane gry i skróty do najczęstszych gier są w przeglądarce osobno dla każdej domeny, więc pod nowym adresem zaczynają się od zera.
 
 ## Uwaga prawna
 
