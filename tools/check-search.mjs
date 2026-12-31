@@ -18,6 +18,8 @@ const first = {
   wordle: "slowko", maze: "labirynt", "same game": "zbijak", "candy crush": "zbijak", "pipe mania": "rury", sokoban: "magazynier",
   mancala: "kalaha", "knight's tour": "skoczek", stroop: "kolory", "doodle jump": "hop", gomoku: "piatka",
   "kółko i krzyżyk": "piatka", worms: "bitwa", toribash: "rebajly", tekken: "nokaut", "mortal kombat": "nokaut",
+  "gartic phone": "gluchy-rysunek", telestrations: "gluchy-rysunek", scattergories: "panstwa-miasta", assassin: "tajne-misje", wavelength: "na-skali",
+  "achtung die kurve": "kreski", "curve fever": "kreski", "keep talking and nobody explodes": "rozbrajanie", splendor: "pierogarnia",
   // literówki, brak polskich znaków, pisownia łączna i rozdzielna
   scrable: "literowka", tetirs: "klocki", sapper: "saper", kodenames: "kryptonim", "majster mind": "szyfr", "flapy bird": "ptaszek",
   "zgas swiatlo": "zgas-swiatlo", "code names": "kryptonim", flappybird: "ptaszek", connect4: "czworki", kolkoikrzyzyk: "piatka",
@@ -25,6 +27,8 @@ const first = {
   "podobne do tetrisa": "klocki", "gra w statki": "statki", "gra z bombami": "saper", "gra z wężem": "waz", szachy: "skoczek",
   matematyka: "rachmistrz", rycerze: "rebajly", "gry karciane": "pasjans", "gra podobna do scrabble na 4 osoby": "literowka",
   na: "na-czole", "quiz na telewizorze": "na-szczyt", wspinaczka: "na-szczyt",
+  "panstwa miasta": "panstwa-miasta", inteligencja: "panstwa-miasta", "gra w tle na wesele": "tajne-misje",
+  telepatia: "na-skali", "telefon jako pad": "kreski", "rozbrajanie bomby": "rozbrajanie", "escape room": "rozbrajanie", pierogi: "pierogarnia", restauracja: "pierogarnia",
 };
 
 // Zapytanie o rodzaj albo liczbę graczy: wszystkie znalezione gry mają spełniać warunek.

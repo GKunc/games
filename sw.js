@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v67";
+const VERSION = "wieczor-gier-v68";
 const EXTERNAL = "wieczor-gier-external";
 
 // Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
@@ -27,6 +27,7 @@ const FILES = [
   "assets/js/catalog.js",
   "assets/js/chat.js",
   "assets/js/lobby.js",
+  "assets/js/losowe.js",
   "assets/js/qr.js",
   "assets/js/home.js",
   "assets/js/pwa.js",
@@ -36,6 +37,7 @@ const FILES = [
   "assets/js/solo.js",
   "assets/js/sync.js",
   "assets/js/team-rounds.js",
+  "assets/js/zegar.js",
 
   // OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
   // "quiz-na-impreze/",
@@ -348,6 +350,63 @@ const FILES = [
   "games/nokaut/figury.js",
   "games/nokaut/areny.js",
   "games/nokaut/dzwieki.js",
+
+  "games/gluchy-rysunek/",
+  "games/gluchy-rysunek/index.html",
+  "games/gluchy-rysunek/gluchy-rysunek.css",
+  "games/gluchy-rysunek/gluchy-rysunek.js",
+  "games/gluchy-rysunek/plotno.js",
+  "games/gluchy-rysunek/rysunek.js",
+  "games/gluchy-rysunek/zasady.js",
+  "games/gluchy-rysunek/zdania.js",
+
+  "games/kreski/",
+  "games/kreski/index.html",
+  "games/kreski/kreski.css",
+  "games/kreski/kreski.js",
+  "games/kreski/arena.js",
+  "games/kreski/symulacja.js",
+  "games/kreski/zasady.js",
+
+  "games/na-skali/",
+  "games/na-skali/index.html",
+  "games/na-skali/na-skali.css",
+  "games/na-skali/na-skali.js",
+  "games/na-skali/skale.js",
+  "games/na-skali/tarcza.js",
+  "games/na-skali/zasady.js",
+
+  "games/panstwa-miasta/",
+  "games/panstwa-miasta/index.html",
+  "games/panstwa-miasta/panstwa-miasta.css",
+  "games/panstwa-miasta/panstwa-miasta.js",
+  "games/panstwa-miasta/zasady.js",
+
+  "games/pierogarnia/",
+  "games/pierogarnia/index.html",
+  "games/pierogarnia/pierogarnia.css",
+  "games/pierogarnia/pierogarnia.js",
+  "games/pierogarnia/przepisy.js",
+  "games/pierogarnia/rysunki.js",
+  "games/pierogarnia/zasady.js",
+
+  "games/rozbrajanie/",
+  "games/rozbrajanie/index.html",
+  "games/rozbrajanie/rozbrajanie.css",
+  "games/rozbrajanie/rozbrajanie.js",
+  "games/rozbrajanie/bomba.js",
+  "games/rozbrajanie/dzwieki.js",
+  "games/rozbrajanie/instrukcja.js",
+  "games/rozbrajanie/moduly.js",
+  "games/rozbrajanie/zasady.js",
+  "games/rozbrajanie/znaki.js",
+
+  "games/tajne-misje/",
+  "games/tajne-misje/index.html",
+  "games/tajne-misje/tajne-misje.css",
+  "games/tajne-misje/tajne-misje.js",
+  "games/tajne-misje/misje.js",
+  "games/tajne-misje/zasady.js",
 ];
 
 // Zewnętrzne pliki, które warto mieć pod ręką offline: czcionka i biblioteka PeerJS.

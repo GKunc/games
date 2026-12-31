@@ -246,6 +246,104 @@ export const DESCRIPTIONS = {
     related: ["rebajly", "bitwa", "statki"],
   },
 
+  "gluchy-rysunek": {
+    title: "Głuchy rysunek: głuchy telefon z rysowaniem, online",
+    text: [
+      "Głuchy telefon, tylko że co drugie ogniwo to rysunek. Ania pisze: „Pingwin naprawia pralkę”. Bartek to rysuje, Celina widzi już tylko rysunek i opisuje, co na nim jest, a Darek rysuje jej opis. Po kilku takich krokach z pingwina zostaje ksiądz przy kuchence.",
+      "Każda osoba gra na swoim telefonie i ma w ręku inny łańcuch, więc nikt nie czeka na swoją kolej. W finale łańcuchy odtwarzają się wszystkim naraz, kreska po kresce. Kto nie ma pomysłu na początek, losuje jedno z ponad 150 gotowych zdań.",
+    ],
+    faq: [
+      ["Ile osób może grać?", "Od czterech do dziesięciu, każda ze swoim telefonem. Im więcej osób, tym dłuższe łańcuchy."],
+      ["Czy trzeba umieć rysować?", "Nie. Najlepsze łańcuchy powstają wtedy, gdy nikt nie umie."],
+      ["Co się dzieje, gdy ktoś nie zdąży?", "Dalej idzie to, co jest na ekranie, a jeśli nie ma nic, pusta kartka. Uśpiony telefon nie zatrzymuje gry."],
+    ],
+    related: ["kalambury", "na-skali", "quiz"],
+  },
+
+  "panstwa-miasta": {
+    title: "Państwa-miasta online na kilka telefonów, z punktacją",
+    text: [
+      "Gra z zeszytów w kratkę, tylko bez zeszytów. Telefon losuje literę, a każda osoba wpisuje u siebie państwo, miasto, rzekę i resztę kategorii. Punkty dodają się same.",
+      "Do wyboru jest prawie trzydzieści kategorii, a własne można dopisać, na przykład „wymówka na spóźnienie”. Sporne odpowiedzi rozstrzyga głosowanie, więc nie trzeba się kłócić, czy Kopydłowo to miasto. Chociaż można.",
+    ],
+    faq: [
+      ["Jak liczą się punkty?", "15 punktów za jedyną odpowiedź w kategorii, 10 za taką, której nie ma nikt inny, i 5 za powtórzoną."],
+      ["Ile trwa runda?", "Od minuty do trzech, jak ustawicie. Kto wypełni wszystko, może nacisnąć „Stop” i zostawić reszcie 10 sekund."],
+      ["Czy telefon sprawdza, czy odpowiedź jest prawdziwa?", "Nie, sprawdza tylko pierwszą literę. O reszcie decydujecie wy: na każdą odpowiedź można zgłosić sprzeciw."],
+    ],
+    related: ["literowka", "quiz", "platanina"],
+  },
+
+  "tajne-misje": {
+    title: "Tajne misje: gra integracyjna w tle na wesele i imprezę",
+    text: [
+      "Gra, która toczy się obok imprezy. Telefon losuje każdej osobie cel i zadanie, na przykład skłonić kogoś do pokazania zdjęcia z wakacji. W tym samym czasie ktoś inny próbuje podejść ciebie i nie wiadomo kto.",
+      "Nadaje się na wesele, urodziny, wyjazd integracyjny albo długi weekend. Misji jest ponad 100, wszystkie da się wykonać w zwykłej rozmowie. Nikt nie odpada, a spóźnieni dołączają w dowolnej chwili.",
+    ],
+    faq: [
+      ["Ile osób może grać?", "Od czterech do dwudziestu. Każda potrzebuje telefonu, ale tylko na chwilę."],
+      ["Skąd wiadomo, że misja się udała?", "Złapana osoba podaje swój czterocyfrowy kod, a ty wpisujesz go u siebie. Potem obie osoby dostają nowe zadania."],
+      ["Jak długo trwa gra?", "Tyle, ile impreza. Można ustawić godzinę końca albo zakończyć grę ręcznie."],
+    ],
+    related: ["szpieg", "gluchy-rysunek", "quiz"],
+  },
+
+  "na-skali": {
+    title: "Na skali: gra w skojarzenia dla dwóch drużyn",
+    text: [
+      "Między „zimne” a „gorące” jest ukryty punkt. Jedna osoba go widzi i ma podać jedno hasło, które leży dokładnie w tym miejscu. Letnia herbata? Piasek w lipcu? Drużyna przesuwa wskazówkę i kłóci się, co autor miał na myśli.",
+      "Skal jest 140, od „zimne i gorące” po „przereklamowane i niedoceniane”, a wskazówkę widać na wszystkich telefonach naraz. Gra się na głos, w jednym pokoju albo w czasie rozmowy wideo.",
+    ],
+    faq: [
+      ["Ile osób może grać?", "Najlepiej od czterech do dwunastu, w dwóch drużynach po co najmniej dwie osoby."],
+      ["Co robi druga drużyna?", "Obstawia, czy cel leży na lewo, czy na prawo od wskazówki, i może zdobyć punkt w cudzej rundzie."],
+      ["Ile to trwa?", "Około dwudziestu minut. Gra się do dziesięciu punktów."],
+    ],
+    related: ["rewolwer", "kryptonim", "gluchy-rysunek"],
+  },
+
+  kreski: {
+    title: "Kreski: gra na telewizor, a telefony to pady",
+    text: [
+      "Na telewizorze albo laptopie jest arena, a na niej do ośmiu kresek, które bez przerwy rosną. Telefon ma tylko dwa przyciski: w lewo i w prawo. Kto wjedzie w ścianę, w cudzą albo we własną kreskę, odpada.",
+      "Runda trwa kilkanaście sekund, więc nikt długo nie czeka. Za każdą osobę, którą się przetrwa, jest punkt. We dwoje, w trzy albo cztery osoby można też grać na jednej klawiaturze, bez telefonów i bez internetu.",
+    ],
+    faq: [
+      ["Co jest potrzebne?", "Telewizor z przeglądarką, laptop albo tablet jako wspólny ekran i po jednym telefonie na osobę. Telefony dołączają kodem QR."],
+      ["Czy trzeba coś instalować?", "Nie. Wszystko działa w przeglądarce, na telefonach i na ekranie."],
+      ["Co, jeśli sterowanie się spóźnia?", "Przed grą można sprawdzić opóźnienie i wybrać spokojniejsze tempo. Najlepiej, żeby telefony i ekran miały dobre Wi-Fi."],
+    ],
+    related: ["na-szczyt", "bitwa", "waz"],
+  },
+
+  rozbrajanie: {
+    title: "Rozbrajanie: kooperacyjna gra w rozbrajanie bomby",
+    text: [
+      "Saper widzi bombę: kable, dziwne symbole, migające światła. Reszta, czyli centrala, ma instrukcję, ale nie widzi bomby. Zostało pięć minut, a jedyne, co wolno, to rozmawiać.",
+      "Każda osoba w centrali dostaje inne strony instrukcji, więc trzeba słuchać siebie nawzajem. Bomba i instrukcja są za każdym razem inne, więc nie da się nauczyć rozwiązań na pamięć. Gra działa też na odległość, w czasie rozmowy telefonicznej albo wideo.",
+    ],
+    faq: [
+      ["Ile osób może grać?", "Od dwóch do sześciu. Już we dwoje jest nerwowo."],
+      ["Ile błędów można zrobić?", "Dwa. Trzeci kończy grę wybuchem."],
+      ["Czy są poziomy trudności?", "Tak, trzy: od trzech modułów w bombie do sześciu. Czasu jest zawsze tyle samo."],
+    ],
+    related: ["szpieg", "saper", "szyfr"],
+  },
+
+  pierogarnia: {
+    title: "Pierogarnia: gra planszowa online o zbieraniu kart",
+    text: [
+      "Prowadzicie konkurencyjne pierogarnie. Zbierasz składniki, kupujesz za nie przepisy, a każdy kupiony przepis obniża cenę następnych. Na początku nie stać cię na nic, a pod koniec bierzesz najlepsze dania prawie za darmo.",
+      "Zasady mieszczą się w kilku zdaniach, a decyzji nie brakuje: zbierać na drogi przepis, podebrać komuś tani czy ściągnąć do lokalu wymagających gości? Karty, żetony i liczenie są po stronie telefonów.",
+    ],
+    faq: [
+      ["Ile osób może grać i jak długo?", "Od dwóch do czterech osób, około pół godziny."],
+      ["Kiedy kończy się gra?", "Gdy ktoś zdobędzie 15 gwiazdek, dogrywacie rundę, żeby każda osoba miała tyle samo tur."],
+      ["Czy trzeba mieć planszę?", "Nie. Stół widać na każdym telefonie, a laptop albo telewizor może go pokazywać wszystkim."],
+    ],
+    related: ["literowka", "kosci-klamcy", "bitwa"],
+  },
+
   sudoku: {
     title: "Sudoku online po polsku, cztery poziomy trudności",
     text: [

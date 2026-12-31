@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rozbrajanie – Wieczór Gier</title>
+  <title>Rozbrajanie: kooperacyjna gra w rozbrajanie bomby – Wieczór Gier</title>
   <meta name="description" content="Kooperacyjna gra na telefony: jedna osoba widzi bombę, reszta ma instrukcję, a zegar tyka. Rozbroicie ją tylko rozmową.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/rozbrajanie/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Rozbrajanie: kooperacyjna gra w rozbrajanie bomby">
+  <meta property="og:description" content="Kooperacyjna gra na telefony: jedna osoba widzi bombę, reszta ma instrukcję, a zegar tyka. Rozbroicie ją tylko rozmową.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/rozbrajanie/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/rozbrajanie.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -26,6 +39,20 @@
     <a class="topbar-title" href="./">Rozbrajanie</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Rozbrajanie</h2>
+    <p>Saper widzi bombę: kable, dziwne symbole, migające światła. Reszta, czyli centrala, ma instrukcję, ale nie widzi bomby. Zostało pięć minut, a jedyne, co wolno, to rozmawiać.</p>
+    <p>Każda osoba w centrali dostaje inne strony instrukcji, więc trzeba słuchać siebie nawzajem. Bomba i instrukcja są za każdym razem inne, więc nie da się nauczyć rozwiązań na pamięć. Gra działa też na odległość, w czasie rozmowy telefonicznej albo wideo.</p>
+    <h3>Ile osób może grać?</h3>
+    <p>Od dwóch do sześciu. Już we dwoje jest nerwowo.</p>
+    <h3>Ile błędów można zrobić?</h3>
+    <p>Dwa. Trzeci kończy grę wybuchem.</p>
+    <h3>Czy są poziomy trudności?</h3>
+    <p>Tak, trzy: od trzech modułów w bombie do sześciu. Czasu jest zawsze tyle samo.</p>
+    <p class="about-more">Zobacz też: <a href="../szpieg/">Szpieg</a>, <a href="../saper/">Saper</a>, <a href="../szyfr/">Szyfr</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="rozbrajanie.js"></script>
 </body>

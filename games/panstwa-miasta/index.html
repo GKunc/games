@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Państwa-miasta – Wieczór Gier</title>
+  <title>Państwa-miasta online na kilka telefonów, z punktacją – Wieczór Gier</title>
   <meta name="description" content="Państwa-miasta bez kartek: losowa litera, wasze kategorie i zegar. Każdy pisze na swoim telefonie, a punkty liczą się same.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/panstwa-miasta/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Państwa-miasta online na kilka telefonów, z punktacją">
+  <meta property="og:description" content="Państwa-miasta bez kartek: losowa litera, wasze kategorie i zegar. Każdy pisze na swoim telefonie, a punkty liczą się same.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/panstwa-miasta/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/panstwa-miasta.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -26,6 +39,20 @@
     <a class="topbar-title" href="./">Państwa-miasta</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Państwa-miasta</h2>
+    <p>Gra z zeszytów w kratkę, tylko bez zeszytów. Telefon losuje literę, a każda osoba wpisuje u siebie państwo, miasto, rzekę i resztę kategorii. Punkty dodają się same.</p>
+    <p>Do wyboru jest prawie trzydzieści kategorii, a własne można dopisać, na przykład „wymówka na spóźnienie”. Sporne odpowiedzi rozstrzyga głosowanie, więc nie trzeba się kłócić, czy Kopydłowo to miasto. Chociaż można.</p>
+    <h3>Jak liczą się punkty?</h3>
+    <p>15 punktów za jedyną odpowiedź w kategorii, 10 za taką, której nie ma nikt inny, i 5 za powtórzoną.</p>
+    <h3>Ile trwa runda?</h3>
+    <p>Od minuty do trzech, jak ustawicie. Kto wypełni wszystko, może nacisnąć „Stop” i zostawić reszcie 10 sekund.</p>
+    <h3>Czy telefon sprawdza, czy odpowiedź jest prawdziwa?</h3>
+    <p>Nie, sprawdza tylko pierwszą literę. O reszcie decydujecie wy: na każdą odpowiedź można zgłosić sprzeciw.</p>
+    <p class="about-more">Zobacz też: <a href="../literowka/">Literówka</a>, <a href="../quiz/">Quiz</a>, <a href="../platanina/">Plątanina</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="panstwa-miasta.js"></script>
 </body>
