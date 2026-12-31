@@ -20,7 +20,13 @@
 //   });
 //   room.dispatch({ ... });
 //   room.unlock(hasło);   // po role "locked": ponowna próba z hasłem
+//   room.takeHost();      // gość prosi o rolę gospodarza; po przejęciu onStatus poda role: "host"
 //   room.leave();
+//
+// takeHost() jest dla gier, w których stan musi liczyć konkretne urządzenie, np. telewizor
+// z symulacją na żywo. Woła je tylko to jedno urządzenie, gdy onStatus poda mu role: "client".
+// Gdyby robiły to dwa naraz, odbierałyby sobie rolę bez końca. Ruch innego gracza wysłany
+// dokładnie w chwili przejęcia może przepaść.
 //
 // Lista pokoi (tylko przez serwer):
 //   await prepareRoom("nazwa-gry-KOD", { name, password })  // przed wejściem do nowego pokoju
@@ -63,6 +69,10 @@ const PEER_OPTIONS = { debug: 0, config: { iceServers: ICE_SERVERS } };
 // Dlatego urządzenia co chwilę dają znać, że żyją, a milczące uznajemy za rozłączone.
 const HEARTBEAT_EVERY = 2000;
 const SILENCE_LIMIT = 7000;
+// Przekazanie roli gospodarza przez PeerJS: po tylu ms dotychczasowy gospodarz zwalnia adres pokoju
+// (żeby zdążyły dojść ostatnie wiadomości), a pozostałe urządzenia tyle czekają, aż zajmie go następca.
+const HANDOVER_FLUSH = 300;
+const HANDOVER_WAIT = 4000;
 
 // Nazwa i klucz hasła pokoi, do których to urządzenie wchodziło (localStorage, żeby po
 // zamknięciu karty nie trzeba było znów wpisywać hasła). Samo hasło nie jest zapisywane.
@@ -161,6 +171,7 @@ export function createSharedState(options) {
       return inner.role;
     },
     unlock: (password) => inner.unlock(password),
+    takeHost: () => inner.takeHost(),
     leave() {
       closed = true;
       inner.leave();
@@ -217,6 +228,11 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
     if (role === "client" && isOpen()) send({ type: "action", action });
     // Gospodarz albo brak połączenia: zmieniamy stan na miejscu.
     else commit(reduce(state, action));
+  }
+
+  // Serwer odpowie nową rolą. Bez połączenia nie ma o co prosić: po powrocie gra dostanie rolę od nowa.
+  function takeHost() {
+    if (role === "client") send({ type: "host" });
   }
 
   // Pokój ma hasło, a to urządzenie go nie zna (albo zna złe). Czekamy na unlock().
@@ -361,6 +377,7 @@ function createServerState({ roomId, initial, reduce, onChange, onStatus = () =>
       return role;
     },
     unlock,
+    takeHost,
     leave,
   };
 }
@@ -383,6 +400,7 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
   const lastSeen = new Map(); // gość -> kiedy ostatnio się odezwał (u gospodarza)
   let hostSeen = 0;           // kiedy ostatnio odezwał się gospodarz (u gościa)
   let failures = 0;           // nieudane próby połączenia z gospodarzem z rzędu
+  let successor = false;      // gospodarz zapowiedział, że rolę przejmie po nim inne urządzenie
 
   const report = () => onStatus({ role, devices });
 
@@ -402,7 +420,7 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
       }
       if (dropped) broadcast();
     } else if (role === "client" && hostConn) {
-      if (now - hostSeen > SILENCE_LIMIT) retry(300);
+      if (now - hostSeen > SILENCE_LIMIT) hostGone();
       else if (hostConn.open) hostConn.send({ type: "ping" });
     }
   }, HEARTBEAT_EVERY);
@@ -437,7 +455,26 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
     }
   }
 
+  function takeHost() {
+    if (role === "client" && hostConn?.open) hostConn.send({ type: "host" });
+  }
+
+  // Gość prosi o rolę gospodarza. Zapowiadamy zmianę wszystkim i zwalniamy adres pokoju.
+  function handOver(next) {
+    for (const conn of guests) {
+      if (conn.open) conn.send({ type: "handover", mine: conn === next });
+    }
+    const p = peer;
+    setTimeout(() => p === peer && role === "host" && retry(HANDOVER_WAIT), HANDOVER_FLUSH);
+  }
+
+  // Gospodarz zniknął. Adres pokoju zajmuje pierwsze urządzenie, chyba że zapowiedział następcę.
+  function hostGone() {
+    retry(successor ? HANDOVER_WAIT : 300);
+  }
+
   function cleanup() {
+    successor = false;
     clearTimeout(retryTimer);
     clearTimeout(connectTimer);
     const old = peer;
@@ -478,6 +515,7 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
         if (p !== peer) return;
         lastSeen.set(conn, Date.now());
         if (message?.type === "action") commit(reduce(state, message.action));
+        else if (message?.type === "host") handOver(conn);
       });
       const drop = () => {
         lastSeen.delete(conn);
@@ -537,6 +575,7 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
       conn.on("data", (message) => {
         if (p !== peer) return;
         hostSeen = Date.now();
+        if (message?.type === "handover") successor = !message.mine;
         if (message?.type !== "state") return;
         devices = message.devices ?? devices;
         state = message.state;
@@ -545,7 +584,7 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
       });
       conn.on("close", () => {
         if (p !== peer) return;
-        if (opened) retry(300);
+        if (opened) hostGone();
         else connectFailed();
       });
       conn.on("error", () => {
@@ -587,6 +626,7 @@ function createPeerState({ roomId, initial, reduce, onChange, onStatus = () => {
     },
     // Połączenie bezpośrednie nie zna haseł: pokój jest otwarty.
     unlock() {},
+    takeHost,
     leave() {
       closed = true;
       clearInterval(heartbeat);

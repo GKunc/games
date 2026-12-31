@@ -5,14 +5,16 @@
 // - pierwsze urządzenie w pokoju zostaje gospodarzem i liczy stan gry (reduce w przeglądarce),
 // - ruchy gości serwer przekazuje gospodarzowi, a stan od gospodarza rozsyła gościom,
 // - ostatni stan zostaje na serwerze, więc gdy gospodarz zniknie, następne urządzenie
-//   przejmuje jego rolę i gra toczy się dalej.
+//   przejmuje jego rolę i gra toczy się dalej,
+// - urządzenie może samo poprosić o rolę gospodarza (np. telewizor, który wrócił do gry).
 //
 // Wiadomości serwer → urządzenie (JSON):
 //   { type: "role", role: "host" | "client", state?, name }  rola, ostatni znany stan i nazwa pokoju
 //   { type: "state", state }                           nowy stan (do gości)
 //   { type: "action", action }                         ruch gościa (do gospodarza)
 //   { type: "devices", devices }                       ile urządzeń jest w pokoju
-// Urządzenie → serwer: { type: "state", state } od gospodarza, { type: "action", action } od gościa.
+// Urządzenie → serwer: { type: "state", state } od gospodarza, { type: "action", action } od gościa,
+// { type: "host" } od gościa, który chce zostać gospodarzem.
 // Tekst „ping” dostaje odpowiedź „pong” bez budzenia pokoju (nie zużywa limitu zapytań).
 //
 // Lista pokoi: GET /rooms?gra=kryptonim zwraca otwarte pokoje tej gry (w których ktoś jest).
@@ -230,6 +232,8 @@ export class Room extends DurableObject {
     } else if (data?.type === "action" && !me.host) {
       const host = await this.ensureHost();
       if (host && host !== socket) send(host, { type: "action", action: data.action });
+    } else if (data?.type === "host" && !me.host) {
+      await this.handOver(socket);
     }
   }
 
@@ -295,6 +299,22 @@ export class Room extends DurableObject {
     const state = await this.ctx.storage.get("state");
     send(oldest, { type: "role", role: "host", state, name: (await this.meta())?.name ?? "" });
     return oldest;
+  }
+
+  // Oddaje rolę gospodarza urządzeniu, które o nią prosi. Dotychczasowy gospodarz zostaje gościem,
+  // a oba dostają ostatni zapisany stan gry.
+  async handOver(socket) {
+    const state = await this.ctx.storage.get("state");
+    const name = (await this.meta())?.name ?? "";
+    if (socket.readyState !== WebSocket.READY_STATE_OPEN) return;
+    for (const other of this.open([idOf(socket)])) {
+      const attachment = other.deserializeAttachment();
+      if (!attachment.host) continue;
+      other.serializeAttachment({ ...attachment, host: false });
+      send(other, { type: "role", role: "client", state, name });
+    }
+    socket.serializeAttachment({ ...socket.deserializeAttachment(), host: true });
+    send(socket, { type: "role", role: "host", state, name });
   }
 
   announceDevices(except = []) {
