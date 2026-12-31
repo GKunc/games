@@ -6,7 +6,8 @@ compatibility_date = "2026-10-01"
 # Strony, które mogą łączyć się z serwerem (oddzielone przecinkami, bez ukośnika na końcu).
 # localhost i 127.0.0.1 są zawsze dozwolone, do testów lokalnych.
 [vars]
-ALLOWED_ORIGINS = "https://gkunc.github.io"
+# Stary adres zostaje: strona zapisana na telefonie może się jeszcze z niego otwierać.
+ALLOWED_ORIGINS = "https://wieczor-gier.pl,https://gkunc.github.io"
 
 # Pokoje gry: jeden obiekt na pokój.
 [[durable_objects.bindings]]
