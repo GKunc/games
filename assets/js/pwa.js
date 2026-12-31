@@ -58,6 +58,28 @@
   window.pwaReady.catch(() => {});
 })();
 
+// Licznik odsłon i zagrań dla właściciela strony. Wysyła tylko nazwę strony i rodzaj zdarzenia, bez ciasteczek
+// i identyfikatorów, a serwer (server/src/biuro.js) zapisuje same sumy dzienne.
+// Działa tylko pod właściwą domeną, więc testy lokalne niczego nie nabijają.
+
+(() => {
+  // Ten sam serwer co SERVER_URL w sync.js. Pusty adres wyłącza licznik.
+  const COUNTER_URL = "https://wieczor-gier.rozbieganekobiety.workers.dev/licz";
+  const DOMAIN = "wieczor-gier.pl";
+
+  const root = new URL("../../", document.currentScript.src).pathname;
+  // „/” to start, „/games/quiz/” to quiz, a „/quiz-na-impreze/” to quiz-na-impreze.
+  const path = location.pathname.slice(root.length).replace(/^games\//, "").replace(/(^|\/)(index\.html)?$/, "");
+  const page = path || "start";
+
+  window.countEvent = (kind) => {
+    if (!COUNTER_URL || location.hostname !== DOMAIN) return;
+    // Tekst zamiast application/json: przeglądarka nie musi wtedy pytać serwera o zgodę osobnym zapytaniem.
+    navigator.sendBeacon?.(COUNTER_URL, JSON.stringify({ strona: page, co: kind }));
+  };
+  window.countEvent("wejscie");
+})();
+
 // Liczy, w co gra się na tym urządzeniu, żeby ekran wyboru pokazał najczęstsze gry na górze.
 // Jest w tym pliku, bo dołącza go każda gra. Dane zostają w localStorage.
 // Punkt daje dotknięcie gry (samo wejście i powrót nie), najwyżej jeden na pół godziny,
@@ -99,6 +121,7 @@
     counted = now;
     const played = load();
     played[slug] = { points: pointsNow(played[slug], now) + 1, last: now };
+    window.countEvent("gra");
     try {
       localStorage.setItem(KEY, JSON.stringify(played));
     } catch {

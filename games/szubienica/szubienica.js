@@ -8,6 +8,7 @@ const GAME_KEY = "szubienica:gra";
 const SCORE_KEY = "szubienica:wynik";
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 
 function escape(text) {
   return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -106,7 +107,7 @@ function drawing(mistakes, lost) {
 // ---------- Ekran startowy ----------
 
 function renderStart() {
-  document.title = "Szubienica – Wieczór Gier";
+  document.title = START_TITLE;
   const chips = [{ id: "all", name: "Wszystkie" }, ...CATEGORIES]
     .map((c) => `<button type="button" class="pick ${c.id === lastCategory ? "is-active" : ""}" data-category="${c.id}" aria-pressed="${c.id === lastCategory}">${escape(c.name)}</button>`)
     .join("");

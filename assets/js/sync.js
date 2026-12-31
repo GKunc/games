@@ -79,7 +79,7 @@ function loadPeer() {
 const roomName = (roomId) => (ROOM_PREFIX + roomId).toLowerCase().replace(/[^a-z0-9_-]/g, "-");
 // Gra to część identyfikatora przed kodem: „kryptonim-K7Q2” → „kryptonim”.
 const gameOf = (roomId) => roomId.slice(0, roomId.lastIndexOf("-")).toLowerCase();
-const httpBase = () => SERVER_URL.replace(/^ws/, "http");
+export const httpBase = () => SERVER_URL.replace(/^ws/, "http");
 
 function readAccess(roomId) {
   try {

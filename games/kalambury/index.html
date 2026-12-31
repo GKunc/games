@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kalambury – Wieczór Gier</title>
+  <title>Kalambury online: hasła po polsku i licznik czasu – Wieczór Gier</title>
   <meta name="description" content="Pokaż albo narysuj hasło bez słowa. Gra drużynowa na czas, z telefonem w obiegu.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/kalambury/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Kalambury online: hasła po polsku i licznik czasu">
+  <meta property="og:description" content="Pokaż albo narysuj hasło bez słowa. Gra drużynowa na czas, z telefonem w obiegu.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/kalambury/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/kalambury.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -26,6 +39,20 @@
     <a class="topbar-title" href="./">Kalambury</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Kalambury</h2>
+    <p>Kalambury bez wycinania karteczek. Telefon losuje hasło, odmierza czas i liczy punkty, a wy pokazujecie albo rysujecie na kartce. Wystarczy jeden telefon na całe towarzystwo.</p>
+    <p>Hasła są podzielone na zwierzęta, zawody, czynności, przedmioty, sport i przysłowia. Kategorie wybiera się przed grą, więc dla dzieci można zostawić same zwierzęta, a dorosłym dorzucić przysłowia.</p>
+    <h3>Ile osób potrzeba do kalamburów?</h3>
+    <p>Co najmniej cztery, żeby powstały dwie drużyny po dwie osoby. Drużyn może być do czterech.</p>
+    <h3>Ile trwa tura?</h3>
+    <p>30, 45, 60 albo 90 sekund, jak ustawicie przed grą. Tak samo wybiera się liczbę tur.</p>
+    <h3>Czy hasła się powtarzają?</h3>
+    <p>Telefon pamięta pokazane hasła i losuje je ponownie dopiero wtedy, gdy przejdziecie całą talię.</p>
+    <p class="about-more">Zobacz też: <a href="../zakazane-slowa/">Zakazane Słowa</a>, <a href="../na-czole/">Na czole</a>, <a href="../para-rira-raj/">Para Rira Raj</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="kalambury.js"></script>
 </body>

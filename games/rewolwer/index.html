@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rewolwer – Wieczór Gier</title>
+  <title>Rewolwer: gra w skojarzenia dla dwóch drużyn i więcej – Wieczór Gier</title>
   <meta name="description" content="Drużyny na zmianę dostają po jednym słowie skojarzenia do tego samego hasła. Kto pierwszy zgadnie, bierze punkty.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/rewolwer/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Rewolwer: gra w skojarzenia dla dwóch drużyn i więcej">
+  <meta property="og:description" content="Drużyny na zmianę dostają po jednym słowie skojarzenia do tego samego hasła. Kto pierwszy zgadnie, bierze punkty.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/rewolwer/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/rewolwer.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -26,6 +39,20 @@
     <a class="topbar-title" href="./">Rewolwer</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Rewolwer</h2>
+    <p>Wszystkie drużyny polują na to samo hasło. Podpowiadający na zmianę mówią po jednym słowie, a każda nieudana próba zabiera z bębenka jeden nabój i jeden punkt. Kto zgadnie wcześniej, zarobi więcej.</p>
+    <p>Podpowiedzi rywali słyszą wszyscy, więc czasem opłaca się poczekać, aż druga drużyna podsunie brakujące skojarzenie. W grze jest prawie 200 haseł i wystarczy jeden telefon.</p>
+    <h3>Jaka podpowiedź jest dozwolona?</h3>
+    <p>Jedno słowo, bez gestów, bez części hasła i bez słów z tym samym rdzeniem.</p>
+    <h3>Ile osób może grać?</h3>
+    <p>Od czterech do dwunastu, podzielonych na drużyny.</p>
+    <h3>Kto patrzy na ekran?</h3>
+    <p>Tylko podpowiadający. Siadają razem przy telefonie i widzą to samo hasło.</p>
+    <p class="about-more">Zobacz też: <a href="../zakazane-slowa/">Zakazane Słowa</a>, <a href="../kryptonim/">Kryptonim</a>, <a href="../szubienica/">Szubienica</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="rewolwer.js"></script>
 </body>

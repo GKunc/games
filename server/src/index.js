@@ -20,8 +20,16 @@
 // w pustym pokoju ustala jego nazwę (nazwa) i hasło (klucz: skrót SHA-256 hasła liczony
 // w przeglądarce). Do pokoju z hasłem wchodzi tylko urządzenie z tym samym kluczem,
 // inne dostaje { type: "locked" } i zamknięcie połączenia z kodem 4001.
+//
+// Licznik odsłon i panel właściciela są w biuro.js.
 
 import { DurableObject } from "cloudflare:workers";
+import { countVisit, panel } from "./biuro.js";
+// OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+// import { takeInquiry } from "./biuro.js";
+// export { Inbox } from "./biuro.js";
+
+export { Stats } from "./biuro.js";
 
 const ROOM_ID = /^[a-z0-9_-]{1,100}$/;
 const GAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -91,6 +99,17 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/") return text("Wieczór Gier: serwer działa.");
     if (url.pathname === "/rooms" && request.method === "GET") return listRooms(request, env, url);
+    if (url.pathname === "/panel" || url.pathname === "/panel/usun") return panel(request, env, url);
+    if (url.pathname === "/licz" && request.method === "POST") {
+      if (!originAllowed(request.headers.get("Origin"), env.ALLOWED_ORIGINS)) return text("Ta strona nie może korzystać z serwera.", 403);
+      return countVisit(request, env);
+    }
+    // OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+    // if (url.pathname === "/zapytanie" && request.method === "POST") {
+    //   const origin = request.headers.get("Origin");
+    //   if (!originAllowed(origin, env.ALLOWED_ORIGINS)) return text("Ta strona nie może korzystać z serwera.", 403);
+    //   return takeInquiry(request, env, origin);
+    // }
 
     const match = url.pathname.match(/^\/room\/([^/]+)$/);
     if (!match || !ROOM_ID.test(match[1])) return text("Nie ma takiej strony.", 404);

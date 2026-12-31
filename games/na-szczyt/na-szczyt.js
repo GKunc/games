@@ -96,6 +96,7 @@ document.addEventListener("click", keepAwake);
 // ---------- Połączenie ----------
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 const epoch = randomId(); // odróżnia zegar tego urządzenia od zegarów innych gospodarzy
 
 let session = null; // { code, room, me, naming, notice, acted, … }
@@ -553,7 +554,7 @@ document.addEventListener("click", (event) => {
 // ---------- Ekran startowy ----------
 
 function renderStart() {
-  document.title = `${TITLE} – Wieczór Gier`;
+  document.title = START_TITLE;
   document.body.classList.remove("is-tv", "is-phone");
   overlay.hidden = true;
   app.inert = false;

@@ -17,6 +17,7 @@
   };
 
   const app = document.getElementById("app");
+  const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 
   // ---------- Pamięć urządzenia ----------
 
@@ -326,7 +327,7 @@
   function renderStart() {
     stopClock();
     view = null;
-    document.title = "Sudoku – Wieczór Gier";
+    document.title = START_TITLE;
 
     const unfinished = game && !game.done;
     const resume = unfinished
