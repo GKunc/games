@@ -1,5 +1,5 @@
 import { createSharedState, describeStatus, copyRoomAccess } from "../../assets/js/sync.js";
-import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt, qrTile, qrButton } from "../../assets/js/lobby.js";
 import { mountChat, createOutbox } from "../../assets/js/chat.js";
 import * as Z from "./zasady.js";
 import { createLayer } from "./wybuchy.js";
@@ -595,8 +595,10 @@ const statusMarkup = () =>
 
 function shareMarkup(extra = "") {
   if (game.mode !== "online") return extra ? `<div class="share-actions">${extra}</div>` : "";
+  const waiting = Object.keys(game.room.state.players).length < 2;
   return `
     <aside class="share">
+      ${waiting ? qrTile(game.code) : ""}
       <div>
         <p class="share-code">Kod gry <span class="code">${game.code}</span></p>
         <p class="share-text">Druga osoba otwiera tę stronę na swoim telefonie i wpisuje kod.</p>
@@ -604,6 +606,7 @@ function shareMarkup(extra = "") {
       </div>
       <div class="share-actions">
         <button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button>
+        ${waiting ? "" : qrButton(game.code)}
         ${extra}
       </div>
       <p class="share-feedback" role="status" aria-live="polite"></p>

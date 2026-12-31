@@ -8,9 +8,13 @@
 //   });
 //
 // Wejście do pokoju to zmiana adresu na #gra=KOD, tak jak przy linku do gry.
+// Zaproszenie w ramce z kodem gry (.share): qrTile(kod) to widoczny kod QR na czas czekania na graczy,
+// a qrButton() to przycisk do ramki w trakcie gry. Oba powiększają kod po dotknięciu, bez podpinania.
+//
 // Gdy pokój ma hasło, gra pokazuje passwordPrompt(...) i wywołuje room.unlock(hasło).
 
 import { listRooms, prepareRoom } from "./sync.js";
+import { qrSvg } from "./qr.js";
 
 const REFRESH_EVERY = 5000;
 
@@ -136,3 +140,41 @@ export function bindPasswordPrompt(root, room) {
     room.unlock(password);
   });
 }
+
+// ---------- Kod QR z linkiem do pokoju ----------
+
+const roomLink = (code) => `${location.origin}${location.pathname}#gra=${code}`;
+
+// Gry przerysowują ekran przy każdym ruchu, więc ostatni kod zostaje w pamięci.
+let drawn = { link: "", svg: "" };
+function roomQr(code) {
+  const link = roomLink(code);
+  if (drawn.link !== link) drawn = { link, svg: qrSvg(link, "Kod QR z linkiem do pokoju") };
+  return drawn.svg;
+}
+
+export const qrTile = (code) =>
+  `<button type="button" class="qr-tile" data-qr="${escape(code)}" aria-label="Powiększ kod QR z linkiem do pokoju">${roomQr(code)}<span>Zeskanuj, żeby dołączyć</span></button>`;
+
+export const qrButton = (code) => `<button type="button" class="btn-quiet" data-qr="${escape(code)}">Pokaż kod QR</button>`;
+
+// Okno jest poza ekranem gry, więc przerysowanie go nie zamyka.
+let qrDialog = null;
+function openQr(code) {
+  if (!qrDialog) {
+    qrDialog = document.createElement("dialog");
+    qrDialog.className = "qr-dialog";
+    qrDialog.setAttribute("aria-label", "Kod QR z linkiem do pokoju");
+    qrDialog.addEventListener("click", () => qrDialog.close());
+    window.addEventListener("hashchange", () => qrDialog.close());
+    document.body.append(qrDialog);
+  }
+  qrDialog.innerHTML = `${roomQr(code)}
+    <p>Zeskanuj aparatem telefonu, żeby wejść do pokoju <span class="code">${escape(code)}</span></p>
+    <button type="button" class="btn">Zamknij</button>`;
+  qrDialog.showModal();
+}
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-qr]");
+  if (button) openQr(button.dataset.qr);
+});

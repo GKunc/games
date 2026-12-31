@@ -1,6 +1,6 @@
 import * as Z from "./zasady.js";
 import { createSharedState, describeStatus } from "../../assets/js/sync.js";
-import { mountLobby, passwordPrompt, bindPasswordPrompt } from "../../assets/js/lobby.js";
+import { mountLobby, passwordPrompt, bindPasswordPrompt, qrTile, qrButton } from "../../assets/js/lobby.js";
 
 const GAME = "kosci-klamcy";
 const TITLE = "Kości kłamcy";
@@ -373,7 +373,8 @@ function shareBox() {
         </details>`
       : "";
   return `
-    <aside class="share">
+    <aside class="share${session.room.state.phase === "lobby" && isScreen() ? " is-screen" : ""}">
+      ${session.room.state.phase === "lobby" ? qrTile(code) : ""}
       <div>
         <p class="share-code">Kod gry <span class="code">${code}</span></p>
         <p class="share-text">Pozostali otwierają tę stronę na swoich telefonach i wybierają pokój z listy albo wpisują kod.</p>
@@ -382,6 +383,7 @@ function shareBox() {
       </div>
       <div class="share-actions">
         <button type="button" class="btn-quiet" data-action="copy">Kopiuj link do gry</button>
+        ${session.room.state.phase === "lobby" ? "" : qrButton(code)}
         <button type="button" class="btn-quiet" data-action="rename">${isScreen() ? "Dołącz jako gracz" : "Zmień imię"}</button>
       </div>
       ${removal}

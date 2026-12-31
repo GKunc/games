@@ -120,7 +120,7 @@ function renderWaiting() {
     <section class="waiting">
       <h1 class="waiting-title">Czekamy na drugiego rycerza</h1>
       <p>Pojedynek zacznie się sam, gdy ktoś dołączy.</p>
-      ${table.shareBox()}
+      ${table.shareBox({ waiting: true })}
     </section>`);
   table.bindShare();
 }

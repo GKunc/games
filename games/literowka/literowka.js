@@ -166,7 +166,7 @@ function renderWaiting() {
                <p class="start-note">${count < 2 ? "Potrzebne są co najmniej dwie osoby." : "Zacząć może każdy z graczy."}</p>`
         }
       </div>
-      ${table.shareBox()}
+      ${table.shareBox({ waiting: true })}
     </section>`);
   table.bindShare();
   table.app.querySelector("#start")?.addEventListener("click", () => table.dispatch({ t: "start" }));
