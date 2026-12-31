@@ -12,9 +12,10 @@ const listed = new Set(
   }),
 );
 
-// Pliki, które nie muszą być zapisane offline (server/ to kod serwera pokojów, nie część strony).
+// Pliki, które nie muszą być zapisane offline (server/ to kod serwera pokojów, nie część strony,
+// a CNAME to ustawienie domeny w GitHub Pages).
 const skip = (path) =>
-  path === "sw.js" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/") || path.startsWith("server/");
+  path === "sw.js" || path === "CNAME" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/") || path.startsWith("server/");
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

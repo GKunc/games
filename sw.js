@@ -2,7 +2,7 @@
 // Po dodaniu albo zmianie plików dopisz je do FILES i podbij VERSION
 // (node tools/check-sw.mjs pokaże, czego brakuje na liście).
 
-const VERSION = "wieczor-gier-v62";
+const VERSION = "wieczor-gier-v63";
 const EXTERNAL = "wieczor-gier-external";
 
 // Słownik gier słownych waży ponad 1 MB i rzadko się zmienia. Ma osobną pamięć i datę w nazwie pliku,
@@ -84,6 +84,18 @@ const FILES = [
   "games/rewolwer/rewolwer.js",
   "games/rewolwer/hasla.js",
 
+  "games/na-szczyt/",
+  "games/na-szczyt/index.html",
+  "games/na-szczyt/na-szczyt.css",
+  "games/na-szczyt/na-szczyt.js",
+  "games/na-szczyt/zasady.js",
+  "games/na-szczyt/tresc.js",
+  "games/na-szczyt/wspolne.js",
+  "games/na-szczyt/ekran.js",
+  "games/na-szczyt/telefon.js",
+  "games/na-szczyt/gora.js",
+  "games/na-szczyt/zagrywki.js",
+  "games/na-szczyt/zadania.js",
   "games/quiz/",
   "games/quiz/index.html",
   "games/quiz/quiz.css",

@@ -9,7 +9,7 @@ const first = {
   // oryginalne nazwy
   scrabble: "literowka", literaki: "literowka", boggle: "platanina", codenames: "kryptonim", tajniacy: "kryptonim",
   hangman: "szubienica", taboo: "zakazane-slowa", tabu: "zakazane-slowa", charades: "kalambury", pictionary: "kalambury",
-  "heads up": "na-czole", "whisper challenge": "para-rira-raj", password: "rewolwer", kahoot: "quiz", "liar's dice": "kosci-klamcy",
+  "heads up": "na-czole", "whisper challenge": "para-rira-raj", password: "rewolwer", kahoot: "quiz", "wiedza to potęga": "na-szczyt", "knowledge is power": "na-szczyt", "liar's dice": "kosci-klamcy",
   perudo: "kosci-klamcy", spyfall: "szpieg", battleship: "statki", minesweeper: "saper", threes: "2048", snake: "waz",
   "15 puzzle": "pietnastka", memory: "pary", arkanoid: "cegly", "simon says": "echo", "lights out": "zgas-swiatlo",
   "tower of hanoi": "hanoi", mastermind: "szyfr", tetris: "klocki", "flappy bird": "ptaszek", "color lines": "kulki",
@@ -24,7 +24,7 @@ const first = {
   // odmiana, tematyka i całe zdania
   "podobne do tetrisa": "klocki", "gra w statki": "statki", "gra z bombami": "saper", "gra z wężem": "waz", szachy: "skoczek",
   matematyka: "rachmistrz", rycerze: "rebajly", "gry karciane": "pasjans", "gra podobna do scrabble na 4 osoby": "literowka",
-  na: "na-czole",
+  na: "na-czole", "quiz na telewizorze": "na-szczyt", wspinaczka: "na-szczyt",
 };
 
 // Zapytanie o rodzaj albo liczbę graczy: wszystkie znalezione gry mają spełniać warunek.
