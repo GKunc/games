@@ -93,6 +93,20 @@ export const DESCRIPTIONS = {
     related: ["zakazane-slowa", "kryptonim", "szubienica"],
   },
 
+  "na-szczyt": {
+    title: "Na szczyt: quiz na telewizor i telefony dla znajomych",
+    text: [
+      "Quiz imprezowy na jeden duży ekran i telefony. Telewizor albo laptop pokazuje pytania, a każdy odpowiada u siebie. Przed pytaniem możecie rzucić komuś kłodę pod nogi: zamrozić mu odpowiedzi, zabłocić telefon albo zasypać go lawiną.",
+      "Partia ma dwanaście rund: pytania z kategorii wybranych w głosowaniu, dwa wyzwania na czas i wspinaczkę na górę. Punkty decydują, jak wysoko się zaczyna, ale na szczyt trzeba dojść szybkimi i dobrymi odpowiedziami.",
+    ],
+    faq: [
+      ["Co jest potrzebne do gry?", "Telewizor albo laptop z przeglądarką i od dwóch do ośmiu telefonów z internetem. Nikt niczego nie instaluje ani nie zakłada konta."],
+      ["Czy da się grać bez telewizora?", "Wystarczy dowolne urządzenie, które wszyscy widzą, na przykład laptop albo tablet. Ekran nie bierze udziału w grze, ale bez niego partia nie ruszy."],
+      ["Ile trwa partia?", "Około piętnastu minut."],
+    ],
+    related: ["quiz", "szpieg", "kalambury"],
+  },
+
   szpieg: {
     title: "Szpieg: gra imprezowa online na telefony, po polsku",
     text: [

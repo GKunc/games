@@ -46,6 +46,7 @@ quiz-na-impreze/            wyłączona oferta quizu na wesele, panieński i int
 sitemap.xml, robots.txt     dla wyszukiwarek (sitemap.xml tworzy tools/strony.mjs)
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 tools/check-search.mjs      sprawdza, czy wyszukiwarka trafia we właściwe gry
+tools/check-na-szczyt.mjs    sprawdza zasady i treść wyzwań gry Na szczyt
 tools/strony.mjs            wpisuje do HTML podgląd linku, opisy gier i listę gier, tworzy sitemap.xml
 tools/opisy.mjs             treść opisów gier i tytuły stron dla wyszukiwarek
 tools/podglad.mjs           rysuje obrazki podglądu linków
@@ -69,6 +70,7 @@ server/                     serwer pokojów gry i licznik odsłon (Cloudflare Wo
 - **Para Rira Raj** – czytanie hasła z ruchu warg, telefon w obiegu, też na team-rounds.js. Muzyka leci z telefonu do słuchawek zgadującego (opcja `music` silnika). Utwory układa na urządzeniu `games/para-rira-raj/muzyka.js` przez Web Audio, więc nie ma plików dźwiękowych. Hasła są w `games/para-rira-raj/hasla.js`, każde ma co najmniej pięć słów.
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
 - **Quiz** – każdy odpowiada na swoim telefonie (sync.js). Pytania ABCD z bazy w `games/quiz/pytania.js` (ponad 1100 pytań w dziesięciu kategoriach, na trzech poziomach trudności), punkty za trafienie i szybkość. Nowe pytania dopisuj na końcu kategorii, bo gra pamięta zadane pytania po ich numerze na liście. Gracze mogą przed grą dopisać własne pytania. Czas odpowiedzi mierzy zegar gospodarza pokoju.
+- **Na szczyt** – quiz imprezowy na 2–8 telefonów i jeden wspólny ekran (sync.js). Ekran (telewizor, laptop) jest osobną rolą: pokazuje pytania i wyniki, nie gra, a bez niego partia stoi. Partia ma 12 rund: dziewięć pytań z głosowaniem na kategorię i zagrywkami, dwa wyzwania i finał, czyli wspinaczkę na górę. Zasady są w `games/na-szczyt/zasady.js`, bez rysowania ekranu, widoki w `ekran.js` i `telefon.js`, przeszkody w `zagrywki.js`, wyzwania w `zadania.js`, a ich treść w `tresc.js`. Pytania ABCD gra bierze z `games/quiz/pytania.js`, więc nowe pytania w Quizie trafiają też tutaj. Przeszkody i wyzwania liczy telefon gracza, a przez sieć idzie tylko odpowiedź i zbiorczy postęp. Serwer nie mówi, które urządzenie się rozłączyło, dlatego ekran co 2,5 s daje znak gospodarzowi, a po 7 s ciszy zegar staje. Odpowiedzi są we wspólnym stanie, a ekran pokazuje je dopiero przy rozwiązaniu. Po zmianie zasad albo treści uruchom `node tools/check-na-szczyt.mjs`.
 - **Kości kłamcy** – licytacja i blef na kości, każdy na swoim telefonie (sync.js), od dwóch osób. Zasady są w `games/kosci-klamcy/zasady.js`, bez rysowania ekranu. Kości rzuca telefon gospodarza i są we wspólnym stanie, a każdy ekran pokazuje tylko kości swojego gracza. Dzięki temu uśpiony telefon nie blokuje rundy, ale ktoś z narzędziami programisty mógłby podejrzeć cudze.
 - **Szpieg** – każdy na swoim telefonie (sync.js), od trzech graczy. Prowadzący jest nieobowiązkową rolą z poczekalni: nie gra, zna miejsce i szpiega, wybiera miejsce, wyświetla pytania wszystkim, steruje czasem i rozstrzyga remisy. Bez niego rundą steruje każdy. Miejsca, role i pytania pomocnicze są w `games/szpieg/miejsca.js`, zasady w `games/szpieg/zasady.js`. Miejsce i szpieg są we wspólnym stanie, a ekran ukrywa je tak jak w Kościach kłamcy.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
@@ -214,12 +216,12 @@ Stary adres przekierowuje na nowy razem ze ścieżką. Rekordy, zapisane gry i s
 
 Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą. Projekt używa własnych nazw, grafik, list słów i opisów zasad. Nazwy oryginalnych gier są tylko w słowach kluczowych wyszukiwarki.
 
-Wyjątkiem jest część pytań w Quizie. Powstały na podstawie dwóch otwartych baz na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl):
+Wyjątkiem jest część pytań w Quizie, z których korzysta też gra Na szczyt. Powstały na podstawie dwóch otwartych baz na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl):
 
 - [PolQA](https://huggingface.co/datasets/ipipan/polqa) (Piotr Rybak, Piotr Przybyła, Maciej Ogrodniczuk),
 - [Open Trivia Database](https://opentdb.com).
 
-Pytania są przetłumaczone, przeredagowane i uzupełnione o złe odpowiedzi. Te przeróbki też są na licencji CC BY-SA 4.0, więc kto je kopiuje, musi podać źródła i zachować tę samą licencję. W `games/quiz/pytania.js` komentarz nad każdą grupą mówi, skąd pochodzi.
+Pytania są przetłumaczone, przeredagowane i uzupełnione o złe odpowiedzi. Te przeróbki też są na licencji CC BY-SA 4.0, więc kto je kopiuje, musi podać źródła i zachować tę samą licencję. W `games/quiz/pytania.js` komentarz nad każdą grupą mówi, skąd pochodzi. Źródła i licencję podają ekrany startowe obu gier, a w Na szczyt także menu. Treść wyzwań w `games/na-szczyt/tresc.js` jest własna.
 
 ## Aplikacja i gra bez internetu
 

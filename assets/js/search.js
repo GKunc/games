@@ -91,12 +91,16 @@ function matchInflected(target, word) {
   return ending.length <= 2 || /^(i?ami|i?ach|iem|owi|ego|emu|[iy]mi)$/.test(ending) ? 0.5 : Infinity;
 }
 
+// Poprawne nazwy gier, których tu nie ma, a różnią się jedną literą od czyjegoś słowa kluczowego
+// („poker” i „power” z oryginalnej nazwy „Na szczyt”). Nie traktujemy ich jak literówki.
+const NOT_A_TYPO = new Set(["poker"]);
+
 // Liczba literówek (zła, brakująca, zbędna albo przestawiona litera) między wpisanym tekstem a początkiem słowa.
 // Początkiem, bo ktoś może jeszcze pisać. Krótkie słowa i liczby muszą się zgadzać dokładnie,
 // a w średnich pierwsza litera, inaczej „bingo” znalazłoby „lingo”.
 function matchWithTypos(target, word) {
   const allowed = /\d/.test(word) || word.length < 5 ? 0 : word.length < 8 ? 1 : 2;
-  if (!allowed || target.length < word.length - allowed) return Infinity;
+  if (!allowed || NOT_A_TYPO.has(word) || target.length < word.length - allowed) return Infinity;
   if (allowed === 1 && target[0] !== word[0]) return Infinity;
   let before = [];
   let last = Array.from({ length: target.length + 1 }, (_, i) => i);
