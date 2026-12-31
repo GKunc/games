@@ -13,6 +13,7 @@ import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
 // ---------- Pomocnicze ----------
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_KEY = "wieczor-gier:imie";
 const LOCAL_KEY = "bitwa:jeden-telefon";
@@ -218,7 +219,7 @@ const TOGETHER = { 2: "we dwoje", 3: "we troje", 4: "we czworo" };
 const people = (n) => `${n} osoby`; // od 2 do 4
 
 function renderStart() {
-  document.title = "Bitwa – Wieczór Gier";
+  document.title = START_TITLE;
   const local = readJson(localStorage, LOCAL_KEY);
   const inProgress = local?.snapshot && !local.snapshot.winner && local.snapshot.turnNo > 0;
 

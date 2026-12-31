@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Statki – Wieczór Gier</title>
+  <title>Statki online we dwoje albo z komputerem – Wieczór Gier</title>
   <meta name="description" content="Ustaw flotę i zatop statki przeciwnika. Gra z komputerem albo we dwoje, każdy na swoim telefonie.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/statki/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Statki online we dwoje albo z komputerem">
+  <meta property="og:description" content="Ustaw flotę i zatop statki przeciwnika. Gra z komputerem albo we dwoje, każdy na swoim telefonie.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/statki/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/statki.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -26,6 +39,20 @@
     <a class="topbar-title" href="./">Statki</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Statki</h2>
+    <p>Statki takie jak na kartce w kratkę, tylko bez kartki. Ustawiasz dziesięć statków i strzelasz na zmianę z przeciwnikiem. Trafienie daje kolejny strzał.</p>
+    <p>Można grać z komputerem albo we dwoje na dwóch telefonach, także z różnych miejsc. Podczas gry da się do siebie pisać.</p>
+    <h3>Jakie statki ustawia każdy gracz?</h3>
+    <p>Jeden czteromasztowiec, dwa trójmasztowce, trzy dwumasztowce i cztery jednomasztowce.</p>
+    <h3>Czy statki mogą się stykać?</h3>
+    <p>Nie, nawet rogami.</p>
+    <h3>Jak zagrać z kimś na odległość?</h3>
+    <p>Załóż pokój i wyślij link. Druga osoba otwiera go w przeglądarce i dołącza do gry.</p>
+    <p class="about-more">Zobacz też: <a href="../bitwa/">Bitwa</a>, <a href="../kosci-klamcy/">Kości kłamcy</a>, <a href="../czworki/">Czwórki</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="statki.js"></script>
 </body>

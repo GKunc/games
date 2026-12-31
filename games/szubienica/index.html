@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Szubienica – Wieczór Gier</title>
+  <title>Szubienica online: hasła po polsku albo własne – Wieczór Gier</title>
   <meta name="description" content="Zgadujcie litery hasła, zanim szubienica narysuje się do końca. Hasło losowe albo wpisane przez kogoś z was.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/szubienica/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Szubienica online: hasła po polsku albo własne">
+  <meta property="og:description" content="Zgadujcie litery hasła, zanim szubienica narysuje się do końca. Hasło losowe albo wpisane przez kogoś z was.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/szubienica/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/szubienica.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
@@ -25,6 +38,18 @@
     <a class="topbar-title" href="./">Szubienica</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Szubienica</h2>
+    <p>Klasyczna szubienica na jednym ekranie. Telefon losuje hasło z wybranej kategorii albo ktoś z was wpisuje własne, a reszta zgaduje litery.</p>
+    <p>Hasła są po polsku, z ą, ę i całą resztą: zwierzęta, jedzenie, miejsca, przedmioty, zawody i przysłowia. Do końca rysunku macie dziesięć pomyłek.</p>
+    <h3>Czy można grać samemu?</h3>
+    <p>Tak, wystarczy wylosować hasło.</p>
+    <h3>Jak wpisać własne hasło, żeby nikt go nie zobaczył?</h3>
+    <p>Pole jest zakryte jak hasło do konta. Można dodać podpowiedź, na przykład „film”.</p>
+    <p class="about-more">Zobacz też: <a href="../slowko/">Słówko</a>, <a href="../literowka/">Literówka</a>, <a href="../rewolwer/">Rewolwer</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script type="module" src="szubienica.js"></script>
 </body>

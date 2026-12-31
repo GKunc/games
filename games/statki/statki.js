@@ -7,6 +7,7 @@ import { createLayer } from "./wybuchy.js";
 // ---------- Pomocnicze ----------
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_KEY = "wieczor-gier:imie";
 const COMPUTER_ID = "komputer";
@@ -470,7 +471,7 @@ function fleetStatus(sunkShips) {
 // ---------- Ekran startowy ----------
 
 function renderStart() {
-  document.title = "Statki – Wieczór Gier";
+  document.title = START_TITLE;
   const localSaved = readJson(localStorage, localKey);
   const inProgress = localSaved?.state && !localSaved.state.winner && localSaved.state.shots.length > 0;
 

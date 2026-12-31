@@ -303,6 +303,7 @@ function poolSize(settings) {
 // ---------- Pomocnicze ----------
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 
 function escape(text) {
   return String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -358,7 +359,7 @@ function paint(html) {
 // ---------- Ekran startowy ----------
 
 function renderStart() {
-  document.title = "Quiz – Wieczór Gier";
+  document.title = START_TITLE;
   const total = KATEGORIE.reduce((sum, k) => sum + k.pytania.length, 0);
   app.innerHTML = `
     <section class="start">

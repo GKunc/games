@@ -4,7 +4,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const source = readFileSync("sw.js", "utf8");
+const source = readFileSync("sw.js", "utf8").replace(/^\s*\/\/.*$/gm, ""); // bez zakomentowanych linii
 const listed = new Set(
   ["const FILES = [", "const DICTIONARY = ["].flatMap((start) => {
     const from = source.indexOf(start);
@@ -13,7 +13,10 @@ const listed = new Set(
 );
 
 // Pliki, które nie muszą być zapisane offline (server/ to kod serwera pokojów, nie część strony).
+// robots.txt, sitemap.xml i obrazki podglądu linków czytają tylko wyszukiwarki i komunikatory.
 const skip = (path) =>
+  path.startsWith("quiz-na-impreze/") || // OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+  ["CNAME", "robots.txt", "sitemap.xml"].includes(path) || path.startsWith("assets/podglad/") ||
   path === "sw.js" || path === "games/sudoku/sw.js" || path.endsWith(".md") || path.startsWith("tools/") || path.startsWith("server/");
 
 function walk(dir) {

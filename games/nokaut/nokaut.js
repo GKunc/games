@@ -10,6 +10,7 @@ import { setDuo, releaseAll, takeMask, keyDown, keyUp, readPads, padHtml, bindPa
 import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
 
 const app = document.getElementById("app");
+const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
 const canvas = document.createElement("canvas");
 canvas.className = "stage-canvas";
 canvas.setAttribute("aria-hidden", "true");
@@ -150,7 +151,7 @@ function route() {
   const [mode, sub] = location.hash.slice(1).split("/");
   releaseAll();
   document.body.classList.remove("is-playing");
-  document.title = "Nokaut – Wieczór Gier";
+  document.title = START_TITLE;
   view = null;
   stage?.setShift(0, 0);
   if (!stage) return noGraphics();

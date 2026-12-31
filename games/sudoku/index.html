@@ -3,8 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Sudoku – Wieczór Gier</title>
+  <title>Sudoku online po polsku, cztery poziomy trudności – Wieczór Gier</title>
   <meta name="description" content="Klasyczne sudoku na cztery poziomy trudności, z notatkami, podpowiedziami i cofaniem. Działa bez internetu.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/games/sudoku/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Sudoku online po polsku, cztery poziomy trudności">
+  <meta property="og:description" content="Klasyczne sudoku na cztery poziomy trudności, z notatkami, podpowiedziami i cofaniem. Działa bez internetu.">
+  <meta property="og:url" content="https://wieczor-gier.pl/games/sudoku/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/sudoku.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -25,6 +38,18 @@
     <a class="topbar-title" href="./">Sudoku</a>
   </header>
   <main id="app" class="app"></main>
+  <!-- opis gry: tools/strony.mjs -->
+  <section class="about" aria-labelledby="about-title">
+    <h2 id="about-title">O grze Sudoku</h2>
+    <p>Sudoku na cztery poziomy trudności, z notatkami, podpowiedziami i cofaniem. Gra zapisuje się sama, więc można ją przerwać i wrócić do niej później.</p>
+    <p>Po pierwszym otwarciu działa także bez internetu. Nie ma konta ani ograniczenia liczby plansz.</p>
+    <h3>Czy da się grać na klawiaturze?</h3>
+    <p>Tak. Strzałki przesuwają zaznaczenie, cyfry wpisują, a Shift z cyfrą dodaje notatkę.</p>
+    <h3>Czy podpowiedź psuje rekord?</h3>
+    <p>Tak, rekord liczy się tylko bez podpowiedzi.</p>
+    <p class="about-more">Zobacz też: <a href="../obrazki/">Obrazki logiczne</a>, <a href="../saper/">Saper</a>, <a href="../2048/">2048</a>.</p>
+  </section>
+  <!-- /opis gry -->
   <!-- Zwykłe skrypty zamiast modułów: gra działa też otwarta prosto z dysku. -->
   <script src="../../assets/js/pwa.js" defer></script>
   <script src="engine.js" defer></script>

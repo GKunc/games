@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wieczór Gier</title>
   <meta name="description" content="Gry towarzyskie w przeglądarce: słowne, imprezowe i dedukcyjne. Na jednym ekranie albo z telefonem w obiegu.">
+  <!-- podgląd linku: tools/strony.mjs -->
+  <link rel="canonical" href="https://wieczor-gier.pl/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Wieczór Gier">
+  <meta property="og:locale" content="pl_PL">
+  <meta property="og:title" content="Wieczór Gier">
+  <meta property="og:description" content="Gry towarzyskie w przeglądarce: słowne, imprezowe i dedukcyjne. Na jednym ekranie albo z telefonem w obiegu.">
+  <meta property="og:url" content="https://wieczor-gier.pl/">
+  <meta property="og:image" content="https://wieczor-gier.pl/assets/podglad/wieczor-gier.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /podgląd linku -->
   <meta name="theme-color" content="#1E36C8">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
@@ -40,6 +53,9 @@
       <h2 class="shortcuts-title" id="newest-title">Najnowsze gry</h2>
       <ul class="shortcuts-list"></ul>
     </section>
+    <!-- OFERTA WYŁĄCZONA (README, „Oferta quizu na imprezy”)
+    <a class="offer-link" href="quiz-na-impreze/"><strong>Quiz o was</strong> na wesele, panieński albo integrację</a>
+    -->
     <!-- Pole odsłania home.js: strona przychodzi z sieci, a skrypt może być jeszcze stary, z pamięci. -->
     <form class="search" id="search" role="search" hidden>
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
@@ -50,7 +66,58 @@
     </form>
     <nav class="filters" aria-label="Rodzaj gry" id="filters"></nav>
     <p class="sr" id="search-status" role="status"></p>
-    <ul class="shelf" id="shelf"></ul>
+    <ul class="shelf" id="shelf">
+      <li><a class="box" href="games/kryptonim/" style="--box:#FFC93C"><h2 class="box-name">Kryptonim</h2><p class="box-pitch">Kapitan podaje jedno słowo i liczbę. Drużyna szuka na planszy kart, które do niego pasują, omijając zabójcę.</p></a></li>
+      <li><a class="box" href="games/szubienica/" style="--box:#7CC7FF"><h2 class="box-name">Szubienica</h2><p class="box-pitch">Zgadujcie litery hasła, zanim szubienica narysuje się do końca. Hasło losowe albo wpisane przez kogoś z was.</p></a></li>
+      <li><a class="box" href="games/literowka/" style="--box:#FFE08A"><h2 class="box-name">Literówka</h2><p class="box-pitch">Układaj słowa z siedmiu liter, krzyżuj je na planszy i poluj na pola z premią. Z komputerem na trzech poziomach albo do czterech osób, a słowa sprawdza telefon.</p></a></li>
+      <li><a class="box" href="games/platanina/" style="--box:#5EE0C8"><h2 class="box-name">Plątanina</h2><p class="box-pitch">Siatka liter, zegar i dziesiątki ukrytych słów. Łącz palcem sąsiednie litery i znajdź słowa, na które nie wpadnie nikt inny. Samemu albo w kilka osób.</p></a></li>
+      <li><a class="box" href="games/zakazane-slowa/" style="--box:#FF6F91"><h2 class="box-name">Zakazane Słowa</h2><p class="box-pitch">Opisz hasło drużynie, ale bez pięciu słów, które same cisną się na język. Czas leci.</p></a></li>
+      <li><a class="box" href="games/kalambury/" style="--box:#9BE15D"><h2 class="box-name">Kalambury</h2><p class="box-pitch">Pokaż albo narysuj hasło bez słowa. Telefon losuje hasła, odmierza czas i liczy punkty drużyn.</p></a></li>
+      <li><a class="box" href="games/na-czole/" style="--box:#FF9F5A"><h2 class="box-name">Na czole</h2><p class="box-pitch">Telefon przy czole, drużyna podpowiada, a ty zgadujesz. Przechyl w dół, gdy trafisz, w górę, żeby pominąć.</p></a></li>
+      <li><a class="box" href="games/para-rira-raj/" style="--box:#5FC9FF"><h2 class="box-name">Para Rira Raj</h2><p class="box-pitch">W słuchawkach dudni muzyka, a ty czytasz hasło z ruchu warg. Im głupsze hasło, tym lepsza zabawa dla reszty.</p></a></li>
+      <li><a class="box" href="games/rewolwer/" style="--box:#5EE0C8"><h2 class="box-name">Rewolwer</h2><p class="box-pitch">Jedno hasło, drużyny na zmianę dostają po jednym słowie skojarzenia. Kto pierwszy zgadnie, bierze punkty, a każdy strzał jest wart mniej.</p></a></li>
+      <li><a class="box" href="games/quiz/" style="--box:#C9A0FF"><h2 class="box-name">Quiz</h2><p class="box-pitch">Pytanie, cztery odpowiedzi i tykający zegar. Punkty za trafienie i szybkość, a do bazy możecie dopisać własne pytania.</p></a></li>
+      <li><a class="box" href="games/kosci-klamcy/" style="--box:#FF8A5B"><h2 class="box-name">Kości kłamcy</h2><p class="box-pitch">Każdy widzi tylko swoje kości. Licytuj, ile piątek jest na całym stole, blefuj i sprawdzaj innych. Kto się pomyli, traci kość.</p></a></li>
+      <li><a class="box" href="games/szpieg/" style="--box:#F7A8FF"><h2 class="box-name">Szpieg</h2><p class="box-pitch">Wszyscy wiedzą, gdzie jesteście, tylko szpieg nie. Zadawajcie pytania i znajdźcie go, zanim zgadnie miejsce. Ktoś może poprowadzić grę, a pytania podsuwa telefon.</p></a></li>
+      <li><a class="box" href="games/statki/" style="--box:#B79CFF"><h2 class="box-name">Statki</h2><p class="box-pitch">Ustaw flotę na kartce w kratkę i zatop statki przeciwnika. Z komputerem albo we dwoje, każdy na swoim telefonie.</p></a></li>
+      <li><a class="box" href="games/sudoku/" style="--box:#FFB3D9"><h2 class="box-name">Sudoku</h2><p class="box-pitch">Klasyczne sudoku na cztery poziomy, z notatkami, podpowiedziami i cofaniem. Raz otwarte działa bez internetu, także jako aplikacja na telefonie.</p></a></li>
+      <li><a class="box" href="games/saper/" style="--box:#D7F75B"><h2 class="box-name">Saper</h2><p class="box-pitch">Odkrywaj pola i omijaj miny, kierując się liczbami. Flagi stawiasz przytrzymaniem palca. Trzy poziomy, rekordy czasu i gra bez internetu.</p></a></li>
+      <li><a class="box" href="games/2048/" style="--box:#FFE3A3"><h2 class="box-name">2048</h2><p class="box-pitch">Przesuwaj płytki palcem i łącz takie same liczby, aż dojdziesz do 2048. Jeden ruch można cofnąć, a gra zapisuje się sama.</p></a></li>
+      <li><a class="box" href="games/waz/" style="--box:#9BE15D"><h2 class="box-name">Wąż</h2><p class="box-pitch">Zbieraj owoce, rośnij i nie wjedź w ścianę ani we własny ogon. Steruj przesunięciem palca, a wąż z każdym owocem przyspiesza.</p></a></li>
+      <li><a class="box" href="games/pietnastka/" style="--box:#7CC7FF"><h2 class="box-name">Piętnastka</h2><p class="box-pitch">Przesuwaj płytki na puste pole, aż ułożą się po kolei. Plansze od 3×3 do 5×5, licznik ruchów i czasu, rekord dla każdego rozmiaru.</p></a></li>
+      <li><a class="box" href="games/pary/" style="--box:#B79CFF"><h2 class="box-name">Pary</h2><p class="box-pitch">Odkrywaj po dwie karty i zapamiętuj obrazki. Znajdź wszystkie pary w jak najmniejszej liczbie ruchów. Trzy rozmiary planszy.</p></a></li>
+      <li><a class="box" href="games/cegly/" style="--box:#FF8A5B"><h2 class="box-name">Cegły</h2><p class="box-pitch">Odbijaj piłkę paletką prowadzoną palcem i rozbij wszystkie cegły. Każdy poziom jest szybszy, a twardsze cegły trzeba trafić dwa razy.</p></a></li>
+      <li><a class="box" href="games/echo/" style="--box:#FF6F91"><h2 class="box-name">Echo</h2><p class="box-pitch">Cztery kolorowe pola błyskają po kolei. Powtórz sekwencję, a co rundę dojdzie jeszcze jeden kolor. Jak długo wytrzyma twoja pamięć?</p></a></li>
+      <li><a class="box" href="games/zgas-swiatlo/" style="--box:#FFC93C"><h2 class="box-name">Zgaś światło</h2><p class="box-pitch">Dotknięcie lampy przełącza ją i czterech sąsiadów. Zgaś wszystkie na planszy 5×5. Każdy poziom ma więcej zapalonych lamp.</p></a></li>
+      <li><a class="box" href="games/hanoi/" style="--box:#FF9F5A"><h2 class="box-name">Wieże Hanoi</h2><p class="box-pitch">Przenieś cały stos krążków na prawy słupek, po jednym, nigdy nie kładąc większego na mniejszym. Uda się w minimalnej liczbie ruchów?</p></a></li>
+      <li><a class="box" href="games/szyfr/" style="--box:#5EE0C8"><h2 class="box-name">Szyfr</h2><p class="box-pitch">Telefon ukrywa układ czterech kolorów. Masz dziesięć prób, a po każdej dowiesz się, ile kolorów trafiłeś i ile stoi na swoim miejscu.</p></a></li>
+      <li><a class="box" href="games/klocki/" style="--box:#7CC7FF"><h2 class="box-name">Klocki</h2><p class="box-pitch">Spadające figury z czterech kwadratów. Układaj je tak, żeby wypełniały całe rzędy, bo pełne znikają. Z każdym poziomem klocki lecą szybciej.</p></a></li>
+      <li><a class="box" href="games/ptaszek/" style="--box:#FFC93C"><h2 class="box-name">Ptaszek</h2><p class="box-pitch">Każde stuknięcie podrzuca ptaszka do góry. Przelatuj przez szczeliny między kominami i nie spadnij na ziemię. Ile kominów dasz radę?</p></a></li>
+      <li><a class="box" href="games/kulki/" style="--box:#FF6F91"><h2 class="box-name">Kulki</h2><p class="box-pitch">Przestawiaj kulki i układaj po pięć tego samego koloru w linii, żeby znikały. Każdy ruch bez linii dokłada trzy nowe. Jak długo utrzymasz wolne miejsce?</p></a></li>
+      <li><a class="box" href="games/samotnik/" style="--box:#D9C48F"><h2 class="box-name">Samotnik</h2><p class="box-pitch">Klasyczna łamigłówka z 32 pionkami na planszy w kształcie krzyża. Przeskakuj, zbijaj i zostaw tylko jeden pionek, najlepiej na środku.</p></a></li>
+      <li><a class="box" href="games/zalewanie/" style="--box:#9BE15D"><h2 class="box-name">Zalewanie</h2><p class="box-pitch">Plama w lewym górnym rogu przejmuje kolor, który wybierzesz, i wchłania sąsiadów w tym kolorze. Zalej całą planszę, zanim skończą się ruchy.</p></a></li>
+      <li><a class="box" href="games/chomiki/" style="--box:#D7F75B"><h2 class="box-name">Chomiki</h2><p class="box-pitch">Chomiki wyskakują z norek coraz szybciej. Masz 45 sekund, żeby stuknąć jak najwięcej. Gwiazdka to bonus, a jeża lepiej nie dotykać.</p></a></li>
+      <li><a class="box" href="games/wieza/" style="--box:#FFB3D9"><h2 class="box-name">Wieża</h2><p class="box-pitch">Bloki przesuwają się nad wieżą. Stuknij, gdy są równo nad poprzednim, bo wszystko, co wystaje, odpada. Jak wysoko zbudujesz?</p></a></li>
+      <li><a class="box" href="games/czworki/" style="--box:#FFC93C"><h2 class="box-name">Czwórki</h2><p class="box-pitch">Wrzucaj żetony do kolumn i ułóż cztery w linii, poziomo, pionowo albo po skosie, zanim zrobi to komputer. Trzy poziomy trudności.</p></a></li>
+      <li><a class="box" href="games/obrazki/" style="--box:#FFF4D6"><h2 class="box-name">Obrazki logiczne</h2><p class="box-pitch">Liczby przy wierszach i kolumnach mówią, ile pól z rzędu trzeba zamalować. Rozszyfruj je i odkryj ukryty wzór. Plansze od 5×5 do 10×10.</p></a></li>
+      <li><a class="box" href="games/pasjans/" style="--box:#3DD6A3"><h2 class="box-name">Pasjans</h2><p class="box-pitch">Klasyczny pasjans Klondike przerobiony na dotyk: stuknij kartę, a sama znajdzie najlepsze miejsce. Cofanie bez limitu i zapis rozgrywki.</p></a></li>
+      <li><a class="box" href="games/reversi/" style="--box:#1C7A4C"><h2 class="box-name">Reversi</h2><p class="box-pitch">Połóż pionek tak, żeby zamknąć pionki komputera między swoimi, a zmienią kolor. Na koniec wygrywa ten, kogo pionków jest więcej.</p></a></li>
+      <li><a class="box" href="games/ul/" style="--box:#FFC93C"><h2 class="box-name">Ul</h2><p class="box-pitch">Siedem liter w plastrze miodu, a ta ze środka musi być w każdym słowie. Układaj, zbieraj punkty i awansuj od larwy do królowej ula.</p></a></li>
+      <li><a class="box" href="games/slowko/" style="--box:#9BE15D"><h2 class="box-name">Słówko</h2><p class="box-pitch">Odgadnij polskie słowo z pięciu liter w sześciu próbach. Zielone litery są na swoim miejscu, żółte gdzie indziej w słowie. Graj ile chcesz, bez czekania do jutra.</p></a></li>
+      <li><a class="box" href="games/labirynt/" style="--box:#D7F75B"><h2 class="box-name">Labirynt</h2><p class="box-pitch">Przesuń palcem, a kulka potoczy się korytarzem aż do rozwidlenia. Znajdź drogę do wyjścia. Każdy poziom to nowy, losowy i większy labirynt.</p></a></li>
+      <li><a class="box" href="games/zbijak/" style="--box:#FF9F5A"><h2 class="box-name">Zbijak</h2><p class="box-pitch">Stukaj grupy stykających się klocków jednego koloru, żeby je zbić. Im większa grupa, tym więcej punktów, więc opłaca się planować. Pusta plansza to bonus.</p></a></li>
+      <li><a class="box" href="games/rury/" style="--box:#7CC7FF"><h2 class="box-name">Rury</h2><p class="box-pitch">Stukaj kafelki, żeby je obracać, i połącz wszystkie krany ze źródłem w środku. Woda płynie na niebiesko tam, gdzie rury są już połączone.</p></a></li>
+      <li><a class="box" href="games/rachmistrz/" style="--box:#FFE3A3"><h2 class="box-name">Rachmistrz</h2><p class="box-pitch">Dodawanie, odejmowanie, mnożenie i dzielenie na czas. Masz minutę, a każda dobra odpowiedź podnosi poprzeczkę. Seria pięciu trafień dodaje sekundy.</p></a></li>
+      <li><a class="box" href="games/magazynier/" style="--box:#C98A5A"><h2 class="box-name">Magazynier</h2><p class="box-pitch">Wepchnij skrzynie na oznaczone pola w ciasnym magazynie. Skrzynie da się tylko pchać, nie ciągnąć, więc jeden zły ruch może zablokować drogę.</p></a></li>
+      <li><a class="box" href="games/kalaha/" style="--box:#C98A5A"><h2 class="box-name">Kalaha</h2><p class="box-pitch">Jedna z najstarszych gier świata. Rozsiewaj kamienie po dołkach, trafiaj do magazynu po dodatkowy ruch i przechwytuj kamienie komputera.</p></a></li>
+      <li><a class="box" href="games/skoczek/" style="--box:#B7A9E8"><h2 class="box-name">Skoczek</h2><p class="box-pitch">Klasyczna zagadka szachowa: przeprowadź skoczka przez wszystkie pola planszy, każde odwiedzając tylko raz. Łatwo zacząć, trudno skończyć.</p></a></li>
+      <li><a class="box" href="games/kolory/" style="--box:#FF4D6D"><h2 class="box-name">Kolory</h2><p class="box-pitch">Napis „zielony” wypisany na czerwono. Zgadza się czy nie? Odpowiadaj błyskawicznie przez 45 sekund, a mózg będzie próbował cię oszukać.</p></a></li>
+      <li><a class="box" href="games/hop/" style="--box:#D7F75B"><h2 class="box-name">Hop</h2><p class="box-pitch">Ludzik sam odbija się od platform, a ty kierujesz go w lewo i w prawo. Wspinaj się jak najwyżej i nie spadnij. Sprężyny wybijają wysoko, pomarańczowe platformy pękają.</p></a></li>
+      <li><a class="box" href="games/piatka/" style="--box:#E0315B"><h2 class="box-name">Piątka</h2><p class="box-pitch">Kółko i krzyżyk w wersji, w której trzeba myśleć: ułóż pięć krzyżyków w linii na planszy 13×13, zanim komputer zrobi to samo z kółkami.</p></a></li>
+      <li><a class="box" href="games/bitwa/" style="--box:#FF8A5B"><h2 class="box-name">Bitwa</h2><p class="box-pitch">Od dwóch do czterech drużyn żuków na mapie, która rozpada się od wybuchów. Siedem map, dwadzieścia pięć rodzajów broni i sprzętu, a na kilku telefonach także czat.</p></a></li>
+      <li><a class="box" href="games/rebajly/" style="--box:#FF6F91"><h2 class="box-name">Rębajły</h2><p class="box-pitch">Dwaj rycerze na pomoście nad krokodylami. Planujecie po trzy ruchy w tajemnicy, a potem patrzycie, komu odpadła ręka, noga albo głowa. Bez rąk i nóg da się jeszcze gryźć.</p></a></li>
+      <li><a class="box" href="games/nokaut/" style="--box:#FF5A4A"><h2 class="box-name">Nokaut</h2><p class="box-pitch">Bijatyka 3D z sześcioma postaciami: od górala po robota z kotła i rynien. Turniej, walka z komputerem, trening albo pojedynek we dwoje na jednym urządzeniu.</p></a></li>
+    </ul>
     <p class="empty" id="empty" hidden>Nie ma jeszcze gier w tej kategorii.</p>
     <button type="button" class="btn-quiet" id="search-all" hidden>Szukaj we wszystkich</button>
   </main>
@@ -62,6 +129,7 @@
       <button type="button" class="btn" id="install-button" hidden>Zainstaluj</button>
     </section>
     <p>Gry są inspirowane klasycznymi grami towarzyskimi i nie są powiązane z żadnym wydawcą.</p>
+    <p>Liczymy odsłony i zagrania bez ciasteczek i bez zbierania danych o graczach.</p>
   </footer>
 
   <script src="assets/js/pwa.js" defer></script>
