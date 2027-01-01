@@ -1,66 +1,15 @@
 // Krótkie dźwięki robione w Web Audio, bez plików.
 
-const MUTE_KEY = "bitwa:cisza";
+import { createSound } from "../../assets/js/dzwiek.js";
+
 let context = null;
 let output = null; // wspólne wyjście wszystkich dźwięków
 let noiseBuffer = null;
-let muted = false;
-try {
-  muted = localStorage.getItem(MUTE_KEY) === "1";
-} catch {
-  // Bez zapisu dźwięk jest włączony.
-}
 
-export const isMuted = () => muted;
-
-export function toggleMuted() {
-  muted = !muted;
-  try {
-    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  } catch {
-    // Ustawienie zostanie do zamknięcia karty.
-  }
-  if (muted) {
-    // Oddajemy głośnik, żeby można było grać przy własnej muzyce.
-    context?.suspend().catch(() => {});
-    setSession("auto");
-  }
-  return muted;
-}
-
-// Przeglądarka pozwala grać dopiero po dotknięciu ekranu. Telefon liczy za nie dopiero podniesienie palca
-// (pointerup, touchend, click), a nie samo przyłożenie, dlatego słuchamy tego na całej stronie (listenForTouch).
-export function unlockSound() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio || muted) return;
-  setSession("playback");
-  if (!context) {
-    context = new Audio();
-    output = loud(context);
-  }
-  // Nie tylko "suspended": iPhone po blokadzie ekranu, rozmowie albo wyjściu do innej aplikacji daje "interrupted".
-  if (context.state !== "running") context.resume().catch(() => {});
-}
-
-export function listenForTouch(then) {
-  const unlock = () => {
-    unlockSound();
-    then?.();
-  };
-  for (const type of ["pointerup", "touchend", "click", "keydown"]) window.addEventListener(type, unlock, { capture: true, passive: true });
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && context) unlockSound();
-  });
-}
-
-// Bez tego przełącznik wyciszenia z boku iPhone'a wycisza też grę.
-function setSession(type) {
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = type;
-  } catch {
-    // Starsza przeglądarka: zostaje ustawienie domyślne.
-  }
-}
+export const { isMuted, toggleMuted, unlockSound, listenForTouch } = createSound("bitwa:cisza", (audio) => {
+  context = audio;
+  output = loud(audio);
+});
 
 // Głośniej, bo głośnik telefonu jest mały. Łagodne obcinanie nie pozwala zatrzeszczeć, gdy gra wiele dźwięków
 // naraz, a niskim tonom dokłada wyższe, które taki głośnik potrafi zagrać.
@@ -361,7 +310,7 @@ const SOUNDS = {
 };
 
 export function play(name, arg) {
-  if (muted || !context || context.state !== "running") return;
+  if (isMuted() || context?.state !== "running") return;
   SOUNDS[name]?.(arg);
 }
 

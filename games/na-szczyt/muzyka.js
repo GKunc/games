@@ -6,7 +6,10 @@
 //
 //   MUSIC.follow(stan)     dobiera utwór do etapu gry i gra dźwięk przejścia
 //   MUSIC.tick(sekundy)    tykanie w ostatnich pięciu sekundach
+//   MUSIC.unlock()         po dotknięciu i po powrocie na stronę: przeglądarka może grać
 //   MUSIC.stop()           koniec roli ekranu
+
+import { setSession, wake } from "../../assets/js/dzwiek.js";
 
 const RATE = 44100;
 const BARS = 8;
@@ -231,6 +234,7 @@ function open() {
   master.gain.value = on ? 1 : 0;
   master.connect(audio.destination);
   audio.addEventListener("statechange", () => onChange());
+  prepareAll();
 }
 
 function silence() {
@@ -280,10 +284,7 @@ function jingle(notes, delay = 0) {
 export const MUSIC = {
   follow(state) {
     try {
-      if (!audio) {
-        open();
-        prepareAll();
-      }
+      open();
     } catch {
       return; // przeglądarka bez Web Audio
     }
@@ -305,14 +306,19 @@ export const MUSIC = {
     if (audio) play(null);
   },
   // Przeglądarka pozwala na dźwięk dopiero po pierwszym dotknięciu strony, np. po jej odświeżeniu.
-  unlock: () => audio?.state === "suspended" && audio.resume().catch(() => {}),
-  toggle() {
-    if (audio?.state === "suspended") {
-      on = true;
-      this.unlock();
-    } else {
-      on = !on;
+  unlock() {
+    setSession(on ? "playback" : "auto");
+    try {
+      open();
+    } catch {
+      return; // przeglądarka bez Web Audio
     }
+    wake(audio);
+  },
+  toggle() {
+    // Gdy dźwięk stoi, przycisk „Włącz dźwięk” tylko go przywraca.
+    on = audio && audio.state !== "running" ? true : !on;
+    this.unlock();
     if (master) master.gain.setTargetAtTime(on ? 1 : 0, audio.currentTime, 0.05);
     try {
       localStorage.setItem(KEY, on ? "1" : "0");
