@@ -1,0 +1,288 @@
+/* ---------- Drużyny ---------- */
+
+.ns-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.ns-team {
+  border-width: 3px;
+}
+
+.ns-team.is-a { border-color: var(--team-a); }
+.ns-team.is-b { border-color: var(--team-b); }
+
+.ns-members {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.ns-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.ns-members .btn-quiet {
+  flex: none;
+}
+
+/* ---------- Runda ---------- */
+
+.ns {
+  display: grid;
+  justify-items: center;
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.ns > * {
+  max-width: 100%;
+}
+
+.ns .share {
+  width: 100%;
+}
+
+.ns-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.ns-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.3rem 0.9rem 0.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ns-score.is-a { background: var(--team-a); }
+.ns-score.is-b { background: var(--team-b); }
+
+.ns-score strong {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.ns-score.is-now {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.ns-score:not(.is-now) {
+  opacity: 0.72;
+}
+
+.ns-status {
+  min-height: 3em;
+  margin: 1rem 0 0;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.ns-clue {
+  margin: 0.25rem 0 0;
+  text-align: center;
+}
+
+.ns-word {
+  display: inline-block;
+  padding: 0.1em 0.5em 0.18em;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--ivory);
+  box-shadow: 4px 4px 0 var(--ink);
+  color: var(--ink);
+  font-size: clamp(1.4rem, 6vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ns-aloud {
+  font-weight: 700;
+}
+
+/* ---------- Tarcza ---------- */
+
+.ns-dial {
+  display: block;
+  width: min(100%, 30rem);
+  margin-top: 1rem;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ns-dial.is-aiming {
+  touch-action: none;
+  cursor: grab;
+}
+
+.ns-dial.is-dragging {
+  cursor: grabbing;
+}
+
+.ns-dial:focus-visible {
+  border-radius: 12px;
+}
+
+.ns-face { fill: var(--ivory); }
+.ns-rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.ns-ticks { stroke: rgb(18 15 61 / 0.55); stroke-width: 2.5; }
+.ns-base { fill: var(--table-deep); stroke: var(--ink); stroke-width: 4; }
+.ns-knob { fill: var(--team-c); stroke: var(--ink); stroke-width: 4; }
+
+.ns-zone { stroke: var(--ink); stroke-width: 2; }
+.ns-zone.is-4 { fill: #FF6F91; }
+.ns-zone.is-3 { fill: var(--team-a); }
+.ns-zone.is-2 { fill: var(--team-d); }
+
+.ns-zone-text {
+  fill: var(--ink);
+  font: 800 19px var(--font);
+  text-anchor: middle;
+}
+
+/* Zasłona obraca się wokół osi i chowa pod podstawą. */
+.ns-cover {
+  fill: #8FA3F5;
+  transform-origin: 200px 200px;
+  transition: transform 0.9s cubic-bezier(0.6, 0, 0.3, 1);
+}
+
+.is-open .ns-cover {
+  transform: rotate(180deg);
+}
+
+.ns-needle {
+  opacity: 0;
+  transform-origin: 200px 200px;
+  transition: transform 0.25s ease-out, opacity 0.2s;
+}
+
+.has-needle .ns-needle {
+  opacity: 1;
+}
+
+.is-dragging .ns-needle {
+  transition: none;
+}
+
+.ns-needle path { fill: #E0315B; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.ns-tip { fill: var(--ivory); stroke: var(--ink); stroke-width: 3; }
+
+.ns-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: min(100%, 30rem);
+  margin-top: 0.75rem;
+  font-size: clamp(1.05rem, 4.6vw, 1.4rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.ns-ends p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ns-ends p:last-child {
+  text-align: right;
+}
+
+.ns-mover {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.85);
+}
+
+.ns-controls {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 30rem);
+  margin-top: 0.5rem;
+}
+
+.ns-form .text-input {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.ns-tip-text {
+  margin: 0.6rem 0 0.9rem;
+  font-size: 0.95rem;
+  color: rgb(242 244 255 / 0.85);
+}
+
+.ns-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.ns-side {
+  padding: 1.1rem 0.5rem;
+  background: transparent;
+  color: var(--chalk);
+  border-color: rgb(242 244 255 / 0.55);
+  box-shadow: none;
+}
+
+.ns-side.is-on {
+  border-color: var(--ink);
+  background: var(--team-c);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.ns-scores.is-final {
+  max-width: 30rem;
+}
+
+@media (min-width: 52rem) {
+  .ns.is-screen {
+    max-width: 60rem;
+  }
+
+  .is-screen .ns-dial,
+  .is-screen .ns-ends {
+    width: min(100%, calc((100dvh - 20rem) * 1.72));
+  }
+
+  .is-screen .ns-ends {
+    font-size: 2.2rem;
+  }
+
+  .is-screen .ns-word {
+    font-size: 3rem;
+  }
+
+  .is-screen .ns-status {
+    min-height: 0;
+    font-size: 1.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-cover,
+  .ns-needle {
+    transition: none;
+  }
+}

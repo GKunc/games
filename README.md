@@ -36,7 +36,9 @@ assets/js/qr.js             kod QR rysowany na urządzeniu; zaproszenie do pokoj
 assets/js/chat.js           czat w pokoju gry na kilku telefonach (Bitwa, Statki, Rębajły)
 assets/css/chat.css         wygląd czatu
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
-assets/js/room-game.js      gry w pokoju albo na jednym urządzeniu: ekran startowy, dołączanie, udostępnianie (Literówka, Plątanina, Rębajły)
+assets/js/room-game.js      gry w pokoju albo na jednym urządzeniu: ekran startowy, dołączanie, udostępnianie, zegar etapów (Literówka, Plątanina, Rębajły, Państwa-miasta, Na skali, Tajne misje, Rozbrajanie, Pierogarnia, Kreski, Głuchy rysunek)
+assets/js/zegar.js          zegar etapu gry w pokoju: czyste funkcje, bez ekranu
+assets/js/losowe.js         losowanie, także z ziarna, z którego każdy telefon liczy to samo
 assets/js/slownik.js        słownik gier słownych: czy słowo istnieje, przeszukiwanie litera po literze
 assets/slownik/             spakowany słownik (opis niżej)
 assets/css/room-game.css    style gier na room-game.js
@@ -48,6 +50,8 @@ sitemap.xml, robots.txt     dla wyszukiwarek (sitemap.xml tworzy tools/strony.mj
 tools/check-sw.mjs          sprawdza, czy sw.js zna wszystkie pliki strony
 tools/check-search.mjs      sprawdza, czy wyszukiwarka trafia we właściwe gry
 tools/check-na-szczyt.mjs    sprawdza zasady i treść wyzwań gry Na szczyt
+tools/check-<slug>.mjs      to samo dla gier: panstwa-miasta, na-skali, tajne-misje, rozbrajanie, pierogarnia, kreski, gluchy-rysunek
+tools/testy.mjs             wspólne dla tych skryptów: uruchamianie testów i pokój bez sieci
 tools/strony.mjs            wpisuje do HTML podgląd linku, opisy gier i listę gier, tworzy sitemap.xml
 tools/opisy.mjs             treść opisów gier i tytuły stron dla wyszukiwarek
 tools/podglad.mjs           rysuje obrazki podglądu linków
@@ -72,6 +76,13 @@ server/                     serwer pokojów gry i licznik odsłon (Cloudflare Wo
 - **Rewolwer** – jeden ekran dla podpowiadających, drużyny na zmianę dają po jednym skojarzeniu.
 - **Quiz** – każdy odpowiada na swoim telefonie (sync.js). Pytania ABCD z bazy w `games/quiz/pytania.js` (ponad 1100 pytań w dziesięciu kategoriach, na trzech poziomach trudności), punkty za trafienie i szybkość. Nowe pytania dopisuj na końcu kategorii, bo gra pamięta zadane pytania po ich numerze na liście. Gracze mogą przed grą dopisać własne pytania. Czas odpowiedzi mierzy zegar gospodarza pokoju.
 - **Na szczyt** – quiz imprezowy na 2–8 telefonów i jeden wspólny ekran (sync.js). Ekran (telewizor, laptop) jest osobną rolą: pokazuje pytania i wyniki, nie gra, a bez niego partia stoi. Partia ma 12 rund: dziewięć pytań z głosowaniem na kategorię i zagrywkami, dwa wyzwania i finał, czyli wspinaczkę na górę. Zasady są w `games/na-szczyt/zasady.js`, bez rysowania ekranu, widoki w `ekran.js` i `telefon.js`, przeszkody w `zagrywki.js`, wyzwania w `zadania.js`, a ich treść w `tresc.js`. Muzykę i dźwięki układa na ekranie `muzyka.js` przez Web Audio, bez plików dźwiękowych, a telefony milczą. Czas etapów jest w `TIMES` w zasadach. Pytania ABCD gra bierze z `games/quiz/pytania.js`, więc nowe pytania w Quizie trafiają też tutaj. Przeszkody i wyzwania liczy telefon gracza, a przez sieć idzie tylko odpowiedź i zbiorczy postęp. Serwer nie mówi, które urządzenie się rozłączyło, dlatego ekran co 2,5 s daje znak gospodarzowi, a po 7 s ciszy zegar staje. Odpowiedzi są we wspólnym stanie, a ekran pokazuje je dopiero przy rozwiązaniu. Po zmianie zasad albo treści uruchom `node tools/check-na-szczyt.mjs`.
+- **Państwa-miasta** – litera, od pięciu do ośmiu kategorii i czas, każdy na swoim telefonie (room-game.js, z zegarem). Zasady i punkty są w `games/panstwa-miasta/zasady.js`. Porównywanie odpowiedzi pomija wielkość liter, polskie znaki i myślniki, a „Łódź” pasuje i do Ł, i do L. Odpowiedzi trafiają do wspólnego stanu w trakcie pisania, a ekran pokazuje je dopiero po rundzie. Sprawdza: `node tools/check-panstwa-miasta.mjs`.
+- **Na skali** – dwie drużyny, jedno hasło i ukryty punkt na skali. Skale są w `games/na-skali/skale.js`, tarcza w `tarcza.js`. Przeciąganą wskazówkę telefon wysyła kilka razy na sekundę, a u siebie pokazuje ją od razu. Sprawdza: `node tools/check-na-skali.mjs`.
+- **Tajne misje** – gra w tle na cały wieczór: cel, misja i czterocyfrowy kod, który złapana osoba podaje na głos. Misje są w `games/tajne-misje/misje.js`. Pokój bez nikogo zapomina stan po kilku godzinach, dlatego stan ma numer (`rev`), a telefon z nowszą kopią odsyła ją do pokoju. Można też wrócić z innego telefonu, wpisując swój kod. Sprawdza: `node tools/check-tajne-misje.mjs`.
+- **Rozbrajanie** – saper widzi bombę, reszta różne strony instrukcji. Bomba, instrukcja i rozwiązania wynikają z jednego ziarna (`games/rozbrajanie/bomba.js`), więc we wspólnym stanie jest tylko ono i postęp. Moduły rysuje `moduly.js`, strony instrukcji `instrukcja.js`, a dźwięki układa `dzwieki.js`. Gdy telefon sapera zniknie, zegar staje. Po zmianie generatora uruchom `node tools/check-rozbrajanie.mjs`: rozwiązuje tysiące bomb samą instrukcją i sprawdza, czy wynik jest jednoznaczny.
+- **Pierogarnia** – zbieranie składników i kupowanie przepisów, 2–4 osoby. Przepisy i goście są w `games/pierogarnia/przepisy.js`, zasady w `zasady.js`, rysunki dań w `rysunki.js`. Stosy i zeszyty są we wspólnym stanie, a ekran pokazuje tylko własny zeszyt. `node tools/check-pierogarnia.mjs` rozgrywa też tysiące losowych partii.
+- **Kreski** – zręcznościowa na 2–8 osób: arena na wspólnym ekranie, telefony jako pady, albo do czterech osób na jednej klawiaturze bez internetu. Ruch, przerwy i zderzenia liczy `games/kreski/symulacja.js`, bez rysowania i bez sieci, 60 kroków na sekundę. Robi to tylko ekran i dlatego musi być gospodarzem pokoju: skręt telefonu trafia prosto do symulacji i nic nie jest rozsyłane, a do wspólnego stanu idzie dopiero to, kto odpadł. Ekran, który wrócił po zerwaniu połączenia, odbiera rolę gospodarza (`takeHost`), a przerwana runda zaczyna się od nowa z tymi samymi punktami. W poczekalni telefon mierzy opóźnienie sterowania. Sprawdza: `node tools/check-kreski.mjs`.
+- **Głuchy rysunek** – zdanie, rysunek, opis, rysunek… dla 4–10 osób. Przydział łańcuchów jest w `games/gluchy-rysunek/zasady.js` (`shift`), zdania startowe w `zdania.js`. Rysunek to lista kresek (`rysunek.js`), a nie obrazek. Leży w schowku pokoju (opis niżej), a we wspólnym stanie jest tylko jego klucz, bo wszystkie rysunki nie zmieściłyby się w jednej wiadomości. Przez zapasowe PeerJS schowka nie ma, więc gra mówi wtedy, że potrzebuje serwera. Sprawdza: `node tools/check-gluchy-rysunek.mjs`.
 - **Kości kłamcy** – licytacja i blef na kości, każdy na swoim telefonie (sync.js), od dwóch osób. Zasady są w `games/kosci-klamcy/zasady.js`, bez rysowania ekranu. Kości rzuca telefon gospodarza i są we wspólnym stanie, a każdy ekran pokazuje tylko kości swojego gracza. Dzięki temu uśpiony telefon nie blokuje rundy, ale ktoś z narzędziami programisty mógłby podejrzeć cudze.
 - **Szpieg** – każdy na swoim telefonie (sync.js), od trzech graczy. Prowadzący jest nieobowiązkową rolą z poczekalni: nie gra, zna miejsce i szpiega, wybiera miejsce, wyświetla pytania wszystkim, steruje czasem i rozstrzyga remisy. Bez niego rundą steruje każdy. Miejsca, role i pytania pomocnicze są w `games/szpieg/miejsca.js`, zasady w `games/szpieg/zasady.js`. Miejsce i szpieg są we wspólnym stanie, a ekran ukrywa je tak jak w Kościach kłamcy.
 - **Sudoku** – łamigłówka dla jednej osoby, działa bez internetu (opis niżej).
@@ -155,6 +166,8 @@ Service worker trzyma słownik w osobnej pamięci, więc zwykłe aktualizacje st
 
 - Pierwsze urządzenie zostaje gospodarzem i trzyma stan gry. Pozostałe wysyłają mu ruchy i dostają z powrotem aktualny stan.
 - Gdy gospodarz zniknie (zamknięta karta, uśpiony telefon), rolę przejmuje następne urządzenie i gra toczy się dalej.
+- Gość może poprosić o rolę gospodarza: `room.takeHost()`. Jest to dla gier, w których stan musi liczyć konkretne urządzenie, np. telewizor z symulacją na żywo, który wrócił po zerwaniu połączenia. Dotychczasowy gospodarz zostaje gościem, a stan gry się nie zmienia. Przez serwer trwa to ułamek sekundy, przez zapasowe PeerJS telefony łączą się na nowo przez ok. 5 s. Prosić może tylko jedno urządzenie w pokoju, bo dwa odbierałyby sobie rolę bez końca. Wymaga serwera wdrożonego z tą zmianą: starszy pomija prośbę.
+- Pokój ma schowek na dane za duże na wspólny stan, np. rysunki: `room.putItem(klucz, tekst)`, `room.getItem(klucz)` i `room.clearItems(początek)`, którym gospodarz usuwa wpisy z poprzednich partii. Wpis ma najwyżej 60 tys. znaków, a wpisów jest najwyżej 120 na pokój. Schowek działa tylko przez serwer wdrożony z tą zmianą. Czy jest dostępny, mówi `items` w `onStatus`, a w grach na room-game.js `table.hasItems`.
 - Ruchy idą przez mały serwer pokojów (folder `server/`, darmowy plan Cloudflare). Działa w każdej sieci z internetem, Wi-Fi albo danych komórkowych, bez względu na to, czy telefony są w jednej sieci. Serwer nie zna zasad gier, tylko przekazuje ruchy i pamięta ostatni stan, więc nowa gra nie wymaga zmian po stronie serwera.
 - Adres serwera jest w `SERVER_URL` w `sync.js`. Gdy jest pusty albo serwer nie odpowiada (np. po wyczerpaniu dziennego limitu), urządzenia łączą się zapasowo bezpośrednio przez WebRTC z darmowym serwerem PeerJS. To połączenie bywa zawodne: gdy się nie uda, ruch idzie przez serwer TURN, a własny można wpisać w `TURN_SERVERS`. Jeśli połączenia nie ma, gracz po ok. 20 s widzi komunikat o błędzie, a gra dalej próbuje w tle.
 
@@ -183,6 +196,8 @@ Serwer przyjmuje połączenia tylko ze stron z `ALLOWED_ORIGINS` w `server/wrang
 Do testów lokalnych: `npm run dev` w `server/` uruchamia serwer pod `ws://localhost:8787`.
 
 Gra podaje funkcję `reduce(stan, akcja)`, która jest jedynym miejscem zmiany stanu, i rysuje ekran w `onChange`. Przykład użycia jest w `games/kryptonim/kryptonim.js`.
+
+Nowej grze w pokoju wystarczy zwykle `createRoomGame` z `assets/js/room-game.js`: ma ekran startowy, dołączanie, udostępnianie i zapis. Opcje dla gier z etapami na czas, z urządzeniem, bez którego gra musi się zatrzymać, i z obowiązkowym wspólnym ekranem opisuje komentarz na początku tego pliku.
 
 ## Dodawanie gry
 

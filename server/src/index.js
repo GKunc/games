@@ -5,14 +5,22 @@
 // - pierwsze urządzenie w pokoju zostaje gospodarzem i liczy stan gry (reduce w przeglądarce),
 // - ruchy gości serwer przekazuje gospodarzowi, a stan od gospodarza rozsyła gościom,
 // - ostatni stan zostaje na serwerze, więc gdy gospodarz zniknie, następne urządzenie
-//   przejmuje jego rolę i gra toczy się dalej.
+//   przejmuje jego rolę i gra toczy się dalej,
+// - urządzenie może samo poprosić o rolę gospodarza (np. telewizor, który wrócił do gry),
+// - dane za duże do stanu (np. rysunki) leżą w schowku pokoju, każde pod swoim kluczem.
 //
 // Wiadomości serwer → urządzenie (JSON):
-//   { type: "role", role: "host" | "client", state?, name }  rola, ostatni znany stan i nazwa pokoju
+//   { type: "role", role: "host" | "client", state?, name, items: true }  rola, ostatni znany stan i nazwa pokoju
+//                                                      (items: serwer ma schowek, starsze go nie miały)
 //   { type: "state", state }                           nowy stan (do gości)
 //   { type: "action", action }                         ruch gościa (do gospodarza)
 //   { type: "devices", devices }                       ile urządzeń jest w pokoju
-// Urządzenie → serwer: { type: "state", state } od gospodarza, { type: "action", action } od gościa.
+//   { type: "stored", key }                            wpis jest w schowku
+//   { type: "item", key, value }                       wpis ze schowka (value: null, gdy go nie ma)
+// Urządzenie → serwer: { type: "state", state } od gospodarza, { type: "action", action } od gościa,
+// { type: "host" } od gościa, który chce zostać gospodarzem.
+// Schowek, od każdego: { type: "put", key, value } i { type: "get", key }. Od gospodarza: { type: "clear", keep },
+// czyli usuń wpisy, których klucz nie zaczyna się od keep (nowa partia sprząta po poprzedniej).
 // Tekst „ping” dostaje odpowiedź „pong” bez budzenia pokoju (nie zużywa limitu zapytań).
 //
 // Lista pokoi: GET /rooms?gra=kryptonim zwraca otwarte pokoje tej gry (w których ktoś jest).
@@ -37,6 +45,9 @@ const KEY = /^[0-9a-f]{64}$/;
 const ROOM_PREFIX = "wieczor-gier-";
 const MAX_NAME = 40;
 const MAX_MESSAGE = 64 * 1024;
+// Schowek pokoju: najwyżej tyle wpisów. Gdy jest pełny, nowy wpis usuwa najstarszy.
+const ITEM_KEY = /^[a-z0-9_-]{1,60}$/;
+const MAX_ITEMS = 120;
 // Urządzenie, które tyle czasu nie wysłało „ping”, uznajemy za rozłączone (uśpiony telefon).
 const SILENCE_LIMIT = 15_000;
 // Jak często sprawdzać ciszę, gdy w pokoju są co najmniej dwa urządzenia.
@@ -165,7 +176,7 @@ export class Room extends DurableObject {
     const host = await this.ensureHost(dropped);
     if (host !== socket) {
       const state = await this.ctx.storage.get("state");
-      send(socket, { type: "role", role: "client", state, name: meta.name });
+      send(socket, { type: "role", role: "client", state, name: meta.name, items: true });
     }
     this.announceDevices(dropped);
     await this.publish(dropped);
@@ -230,7 +241,38 @@ export class Room extends DurableObject {
     } else if (data?.type === "action" && !me.host) {
       const host = await this.ensureHost();
       if (host && host !== socket) send(host, { type: "action", action: data.action });
+    } else if (data?.type === "host" && !me.host) {
+      await this.handOver(socket);
+    } else if (data?.type === "put") {
+      if (await this.putItem(data.key, data.value)) send(socket, { type: "stored", key: data.key });
+    } else if (data?.type === "get" && ITEM_KEY.test(data.key)) {
+      send(socket, { type: "item", key: data.key, value: (await this.ctx.storage.get(`item:${data.key}`)) ?? null });
+    } else if (data?.type === "clear" && me.host) {
+      await this.clearItems(data.keep);
     }
+  }
+
+  // ---------- Schowek pokoju ----------
+  // Wpisy są pod „item:<klucz>”, a pod „items” lista kluczy od najstarszego, żeby nie czytać wszystkich wpisów.
+
+  async putItem(key, value) {
+    if (typeof key !== "string" || !ITEM_KEY.test(key) || typeof value !== "string") return false;
+    const keys = ((await this.ctx.storage.get("items")) ?? []).filter((k) => k !== key);
+    keys.push(key);
+    const removed = keys.splice(0, Math.max(0, keys.length - MAX_ITEMS));
+    if (removed.length) await this.ctx.storage.delete(removed.map((k) => `item:${k}`));
+    await this.ctx.storage.put({ items: keys, [`item:${key}`]: value });
+    return true;
+  }
+
+  async clearItems(keep) {
+    const keys = (await this.ctx.storage.get("items")) ?? [];
+    const kept = typeof keep === "string" && keep ? keys.filter((key) => key.startsWith(keep)) : [];
+    const removed = keys.filter((key) => !kept.includes(key));
+    if (!removed.length) return;
+    // MAX_ITEMS mieści się w limicie 128 kluczy na jedno usunięcie.
+    await this.ctx.storage.delete(removed.map((key) => `item:${key}`));
+    await this.ctx.storage.put("items", kept);
   }
 
   async webSocketClose(socket, code) {
@@ -293,8 +335,24 @@ export class Room extends DurableObject {
     const oldest = sockets.reduce((a, b) => (b.deserializeAttachment().joined < a.deserializeAttachment().joined ? b : a));
     oldest.serializeAttachment({ ...oldest.deserializeAttachment(), host: true });
     const state = await this.ctx.storage.get("state");
-    send(oldest, { type: "role", role: "host", state, name: (await this.meta())?.name ?? "" });
+    send(oldest, { type: "role", role: "host", state, name: (await this.meta())?.name ?? "", items: true });
     return oldest;
+  }
+
+  // Oddaje rolę gospodarza urządzeniu, które o nią prosi. Dotychczasowy gospodarz zostaje gościem,
+  // a oba dostają ostatni zapisany stan gry.
+  async handOver(socket) {
+    const state = await this.ctx.storage.get("state");
+    const name = (await this.meta())?.name ?? "";
+    if (socket.readyState !== WebSocket.READY_STATE_OPEN) return;
+    for (const other of this.open([idOf(socket)])) {
+      const attachment = other.deserializeAttachment();
+      if (!attachment.host) continue;
+      other.serializeAttachment({ ...attachment, host: false });
+      send(other, { type: "role", role: "client", state, name, items: true });
+    }
+    socket.serializeAttachment({ ...socket.deserializeAttachment(), host: true });
+    send(socket, { type: "role", role: "host", state, name, items: true });
   }
 
   announceDevices(except = []) {
