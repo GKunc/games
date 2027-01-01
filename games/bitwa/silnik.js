@@ -13,6 +13,9 @@
 import { W, H, PI, sin, cos, length, clamp, round2, random, randomInt, fillCircle, fillBeam, toSegment } from "./liczby.js";
 import { MAP, generateTerrain } from "./mapy.js";
 import { CODE } from "./kody.js";
+import { barrelAt, placeProps, propsBusy, shakeProps, snapshotProps, stepProps, supplyProps } from "./przedmioty.js";
+import { EVENT, firstEventAt, forecast, isHazard, startOmen, stepHazard, stepOmen } from "./wydarzenia.js";
+import { GHOST_SECONDS, createGhost, ghostInput, stepGhost } from "./duch.js";
 
 export { W, H };
 export const TPS = 60;
@@ -25,14 +28,17 @@ export const suddenDeathTurn = (teams) => 3 * teams * bugsPerTeam(teams); // po 
 export const START_HP = 100;
 export const START_WATER = H - 34;
 export const ROPE_MAX = 260;
+export const FURY_FULL = 140;     // tyle musi się uzbierać z utraconych punktów życia, żeby dostać Furię
+const FURY_FOR_BUG = 30;          // tyle dokłada strata żuka
 
 const GRAVITY = 0.16;
 const MAX_SPEED = 11;
 const SAFE_FALL = 5.4;
 
 // ammo: -1 bez limitu, 0 tylko ze skrzynek. sky: spada z nieba, więc nie działa pod sufitem.
-// extra: tylko ze skrzynki z czaszką, w zwykłych jej nie ma.
+// extra: tylko ze skrzynki z czaszką, w zwykłych jej nie ma. fury: dostępna, gdy pasek furii jest pełny.
 export const WEAPONS = [
+  { id: "furia", name: "Furia", ammo: 0, fury: true, target: true, hint: "Dotknij celu na mapie, potem „Ognia”. Osiem os pogoni stojących tam przeciwników." },
   { id: "rakieta", name: "Rakieta", ammo: -1, aim: true, charge: true, hint: "Przytrzymaj „Ognia”, żeby nabrać mocy. Znosi ją wiatr." },
   { id: "granat", name: "Granat", ammo: -1, aim: true, charge: true, fuse: true, hint: "Odbija się i wybucha po ustawionym czasie." },
   { id: "srutowka", name: "Śrutówka", ammo: -1, aim: true, hint: "Dwa strzały w turze, prosto do celu." },
@@ -80,8 +86,17 @@ const BLAST = {
   mine: [36, 42, 6.5],
   meteor: [80, 65, 9],
   roller: [32, 30, 5.5],
+  wasp: [22, 18, 3.6],
+  barrel: [44, 42, 7],
+  vat: [26, 20, 4],
+  meteorite: [44, 38, 7],
 };
 const BULLETS = 10;
+const WASPS = 8;
+const WASP_SIGHT = 140;           // osa goni przeciwnika, który stoi tak blisko wskazanego miejsca
+const WASP_TIRED = 4 * TPS;
+const WASP_RISE = 24;             // tyle kroków osa wzbija się, nie zważając na ziemię, żeby nie wybuchła strzelcowi pod nogami
+const APPLAUSE = 25;              // o tyle kroków dłużej trwa koniec tury, gdy spiker coś zawołał
 const HORNET_TIRED = 8 * TPS;     // przelot przez całą mapę trwa ok. 5 s
 export const PLANK = 46;          // połowa długości kładki
 const PLANK_R = 6;
@@ -115,7 +130,7 @@ const DEATHS = {
 };
 // Ile kroków trwa każda z nich. Potem na mapie zostają zwłoki.
 export const DYING = { strzepy: 70, polowy: 100, glowa: 46, szkielet: 130, spalony: 130, krwotok: 120, placek: 60, roztopiony: 130, przybity: 80 };
-const blast = (t, kind, x, y) => explode(t, x, y, ...BLAST[kind]);
+export const blast = (t, kind, x, y) => explode(t, x, y, ...BLAST[kind]);
 const FUSED = ["grenade", "cone", "dynamite"]; // wybuchają po czasie
 const HAT = ["rocket", "grenade", "cone", "bottle", "drill", "dynamite", "bomb", "ant", "acid"]; // co może wylecieć po kodzie KAPELUSZ
 const CRATE_LIMIT = 3;            // tyle zwykłych skrzynek może czekać na mapie
@@ -158,7 +173,7 @@ const RING = Array.from({ length: 16 }, (_, i) => {
 });
 
 // Czy żuk stojący środkiem w (x, y) wchodzi w teren.
-function blocked(mask, x, y) {
+export function blocked(mask, x, y) {
   if (solid(mask, x, y)) return true;
   for (const [dx, dy] of RING) if (solid(mask, x + dx, y + dy)) return true;
   return false;
@@ -192,6 +207,8 @@ export function newGame(seed, map = "wyspa", count = 2, first = false) {
     winner: null,
     codes: [],            // działające magiczne kody (kody.js)
     ...(first ? {} : { gore: true }), // śmierci z DEATHS; bez tego pola żuki wybuchają jak w pierwszej wersji gry
+    // Przedmioty, furia, wydarzenia, finały i duchy. Bez tego pola nie ma żadnej z tych rzeczy.
+    ...(first ? {} : { chaos: true, fury: Object.fromEntries(teams.map((team) => [team, 0])), soon: null, event: null }),
   };
   const mask = buildMask(s);
   // Żuki stają na przemian w równo rozłożonych miejscach.
@@ -212,11 +229,15 @@ export function newGame(seed, map = "wyspa", count = 2, first = false) {
   s.wind = rollWind(s);
   s.activeId = 0;
   s.nextIdx.a = 1;
+  if (s.chaos) {
+    placeProps(s, mask);
+    s.eventAt = firstEventAt(s);
+  }
   return s;
 }
 
 function startAmmo(map, first) {
-  const usable = WEAPONS.filter((w) => w.ammo >= 0 && !(w.sky && MAP[map].roof) && (!first || FIRST_ARSENAL.includes(w.id)));
+  const usable = WEAPONS.filter((w) => w.ammo >= 0 && !w.fury && !(w.sky && MAP[map].roof) && (!first || FIRST_ARSENAL.includes(w.id)));
   return Object.fromEntries(usable.map((w) => [w.id, w.ammo]));
 }
 
@@ -252,16 +273,18 @@ export function createTurn(snapshot, mask) {
     bug.moving = !bug.dead && !grounded(mask, bug);
     bug.peak = 0;
   }
+  const ghost = s.ghost ? createGhost(s) : null;
   return {
     s,
     mask,
+    ghost,                  // duch, gdy drużyna nie ma już żuków (duch.js)
     gravity: gravityOf(s),
     cast: [],               // jednorazowe kody użyte w tej turze
     tick: 0,
     phase: "aim",           // aim (czas na ruch) | retreat (ucieczka) | settle (wszystko opada) | done
-    timer: TURN_SECONDS * TPS,
+    timer: (ghost ? GHOST_SECONDS : TURN_SECONDS) * TPS,
     keys: {},
-    weapon: "rakieta",
+    weapon: ghost ? "mina" : "rakieta",
     aim: 20,                // stopnie nad poziomem, w stronę, w którą patrzy żuk
     fuse: 3,
     charging: false,
@@ -277,6 +300,12 @@ export function createTurn(snapshot, mask) {
     torch: null,
     plane: null,
     burst: null,            // seria z karabinu
+    swarm: null,            // wylatujące osy Furii: { left, wait, goal }
+    omen: null,             // wydarzenie albo finał na koniec tury (wydarzenia.js)
+    omened: false,          // w tej turze już było
+    judged: false,          // spiker już ocenił tę turę
+    // Co się w tej turze stało, dla spikera: { id żuka: utracone życie }, zabici przeciwnicy, beczki.
+    tally: { lost: {}, kills: 0, barrels: 0, clumsy: false, wet: false, fresh: s.bugs.every((b) => !b.dead && b.hp >= START_HP) },
     cut: null,              // cięcie nożem albo piłą: { saw, victim, age }
     run: 0,                 // tyle kroków jeszcze biegnie z piłą
     quiet: 0,
@@ -288,18 +317,20 @@ export function createTurn(snapshot, mask) {
 const gravityOf = (s) => (MAP[s.map]?.gravity ?? GRAVITY) * (s.codes.includes("piorko") ? 0.5 : 1);
 
 export const activeBug = (t) => t.s.bugs[t.s.activeId];
-const controllable = (t) => {
+export const controllable = (t) => {
   const bug = activeBug(t);
   return !bug.dead && !t.hurt && !t.cut && !t.run && (t.phase === "aim" || t.phase === "retreat");
 };
 
 export function ammoLeft(t, id, team = t.s.team) {
+  if (WEAPON[id].fury) return (t.s.fury?.[team] ?? 0) >= FURY_FULL ? 1 : 0;
   return WEAPON[id].ammo < 0 ? -1 : (t.s.ammo[team][id] ?? 0);
 }
 
 // Sterowanie: [nazwa, wartość, wartość2]. Ta sama kolejność zdarzeń daje tę samą turę.
 export function input(t, [name, a, b]) {
   if (t.done) return;
+  if (t.ghost) return ghostInput(t, [name, a, b]);
   if (name === "down" || name === "up") {
     const down = name === "down";
     t.keys[a] = down;
@@ -314,7 +345,7 @@ export function input(t, [name, a, b]) {
   if (!controllable(t)) return;
   if (name === "weapon") {
     const weapon = WEAPON[a];
-    if (!weapon || t.phase !== "aim" || t.charging || t.torch || t.plane || t.burst || ammoLeft(t, a) === 0) return;
+    if (!weapon || t.phase !== "aim" || t.charging || t.torch || t.plane || t.burst || t.swarm || ammoLeft(t, a) === 0) return;
     if (t.shots > 0) return; // zaczęta śrutówka musi się skończyć
     t.weapon = a;
     t.target = null;
@@ -368,7 +399,8 @@ function jump(t, backwards) {
 }
 
 function spend(t, id) {
-  if (WEAPON[id].ammo >= 0) t.s.ammo[t.s.team][id] -= 1;
+  if (WEAPON[id].fury) t.s.fury[t.s.team] = 0;
+  else if (WEAPON[id].ammo >= 0) t.s.ammo[t.s.team][id] -= 1;
 }
 
 function aimVector(t, degrees = t.aim) {
@@ -383,7 +415,7 @@ function firePressed(t) {
     return;
   }
   if (t.rope) return releaseRope(t);
-  if (!controllable(t) || t.phase !== "aim" || t.torch || t.plane || t.burst) return;
+  if (!controllable(t) || t.phase !== "aim" || t.torch || t.plane || t.burst || t.swarm) return;
   const weapon = WEAPON[t.weapon];
   if (ammoLeft(t, weapon.id) === 0) return;
   if (weapon.charge) {
@@ -444,6 +476,7 @@ function shootRay(t, degrees, radius, power, knock) {
   for (; steps < 700; steps++) {
     if (solid(t.mask, x, y) || y > t.s.water) break;
     if (t.s.bugs.some((o) => !o.dead && o !== bug && length(o.x - x, o.y - y) <= R + 1)) break;
+    if (barrelAt(t, x, y)) break;
     x += dx * 2;
     y += dy * 2;
   }
@@ -501,6 +534,16 @@ function use(t, id) {
     spend(t, id);
     t.shot = true;
     t.burst = { left: BULLETS, wait: 0 };
+  } else if (id === "furia") {
+    if (!t.target) return;
+    spend(t, id);
+    t.shot = true;
+    t.swarm = { left: WASPS, wait: 0, goal: t.target };
+    bug.facing = t.target[0] < bug.x ? -1 : 1;
+    t.timer = Math.max(t.timer, 3 * TPS); // żeby zdążyły wylecieć wszystkie
+    t.target = null;
+    t.fx.push({ type: "sound", name: "fury" });
+    call(t, "furia");
   } else if (id === "packa") {
     spend(t, id);
     for (const other of t.s.bugs) {
@@ -627,7 +670,8 @@ function releaseRope(t) {
   if (ammoLeft(t, "lina") === 0) t.weapon = "rakieta";
 }
 
-function push(bug, vx, vy) {
+export function push(bug, vx, vy) {
+  bug.soft = false;
   bug.vx = clamp(bug.vx + vx, -MAX_SPEED, MAX_SPEED);
   bug.vy = clamp(bug.vy + vy, -MAX_SPEED, MAX_SPEED);
   bug.moving = true;
@@ -635,13 +679,79 @@ function push(bug, vx, vy) {
 }
 
 // cause: klucz z DEATHS. Liczy się cios, który zabrał ostatnie życie, a nie upadek po nim.
-function damage(t, bug, amount, cause = "wybuch") {
+export function damage(t, bug, amount, cause = "wybuch") {
   if (bug.dead || amount <= 0) return;
+  if (t.s.event?.id === "podwojne") amount *= 2;
   if (t.s.codes.includes("komar")) amount = 1;
   if (bug.hp > 0) bug.cause = cause;
+  hurtBy(t, bug, Math.min(amount, bug.hp));
+  if (cause === "upadek" && bug.id === t.s.activeId) t.tally.clumsy = true;
   bug.hp = Math.max(0, bug.hp - amount);
   t.fx.push({ type: "text", x: bug.x, y: bug.y - R - 12, text: `-${amount}`, team: bug.team });
   if (bug.id === t.s.activeId) endMove(t);
+}
+
+// Utracone życie: dla spikera i na pasek furii drużyny.
+function hurtBy(t, bug, lost) {
+  if (lost <= 0) return;
+  t.tally.lost[bug.id] = (t.tally.lost[bug.id] ?? 0) + lost;
+  anger(t, bug.team, lost);
+}
+
+function anger(t, team, points) {
+  const { fury } = t.s;
+  if (!fury || fury[team] >= FURY_FULL) return;
+  fury[team] = Math.min(FURY_FULL, fury[team] + points);
+  // Drużynie, której nikt nie został, furia już się nie przyda.
+  if (fury[team] >= FURY_FULL && t.s.bugs.some((b) => b.team === team && !b.dead && b.hp > 0)) call(t, "pelna", team);
+}
+
+// Żuk właśnie ginie. how: "woda" albo nic.
+function fell(t, bug, how) {
+  if (how === "woda") {
+    t.tally.wet = true;
+    anger(t, bug.team, bug.hp);
+  } else {
+    hurtBy(t, bug, bug.hp);
+  }
+  anger(t, bug.team, FURY_FOR_BUG);
+  const left = t.s.bugs.filter((b) => b.team === bug.team && !b.dead && b !== bug).length;
+  if (bug.team !== t.s.team && !t.ghost) t.tally.kills += 1;
+  if (t.tally.kills >= 2 && bug.team !== t.s.team) call(t, t.tally.kills === 2 ? "dwa" : "masakra");
+  else if (how === "woda") call(t, "burta");
+  if (left === 0) call(t, "odpada", bug.team);
+  else if (left === 1) call(t, "ostatni", bug.team);
+}
+
+// Zawołanie spikera (spiker.js). Na grę nie wpływa.
+export const call = (t, id, team) => t.fx.push({ type: "call", id, ...(team ? { team } : {}) });
+
+// Po tych broniach spiker nie woła „Pudło”.
+const PEACEFUL = ["pas", "teleport", "palnik", "mina", "kladka", "lina", "plecak"];
+
+// Ocena tury, gdy wszystko już wylądowało, a pokonani jeszcze stoją. Zwraca true, gdy spiker coś zawołał.
+function judge(t) {
+  if (t.judged || t.ghost || !t.s.chaos) return false;
+  t.judged = true;
+  const verdict = verdictOf(t);
+  if (verdict) call(t, verdict);
+  return Boolean(verdict);
+}
+
+function verdictOf(t) {
+  const { lost, kills, clumsy, wet, fresh, barrels } = t.tally;
+  const hurt = Object.keys(lost).map((id) => t.s.bugs[id]);
+  const foes = hurt.filter((b) => b.team !== t.s.team);
+  const own = hurt.filter((b) => b.team === t.s.team && b.id !== t.s.activeId);
+  const sum = (bugs) => bugs.reduce((all, b) => all + lost[b.id], 0);
+  if (sum(own) > sum(foes)) return "swoi";
+  if (foes.length >= 3) return "potrojne";
+  if (foes.length === 2) return "podwojnie";
+  if (foes.length && fresh) return "krew";
+  if (sum(foes) >= 60) return "bomba";
+  if (foes.length || kills || wet) return null;
+  if (lost[t.s.activeId]) return clumsy ? "ladowanie" : "sam";
+  return t.shot && !barrels && !PEACEFUL.includes(t.weapon) ? "pudlo" : null;
 }
 
 // Aktywny żuk oberwał albo utonął: koniec jego ruchu.
@@ -657,8 +767,17 @@ function dropGear(t) {
   t.jetOn = false;
   t.torch = null;
   t.burst = null;
+  t.swarm = null;
   t.cut = null;
   t.run = 0;
+}
+
+// Dołek bez wybuchu.
+export function dig(t, x, y, r, color) {
+  const hole = [Math.round(x), Math.round(y), r];
+  t.s.craters.push(hole);
+  carve(t.mask, hole);
+  t.fx.push({ type: "dig", x: hole[0], y: hole[1], r, ...(color ? { color } : {}) });
 }
 
 export function explode(t, x, y, radius, power, knock, cause) {
@@ -690,6 +809,7 @@ export function explode(t, x, y, radius, power, knock, cause) {
   }
   // Mina w zasięgu wybuchu odpala się chwilę później.
   for (const mine of t.s.mines) if (!mine.fuse && length(mine.x - x, mine.y - y) < radius + 10) mine.fuse = 14;
+  shakeProps(t, x, y, radius);
   const hit = t.s.crates.filter((c) => length(c.x - x, c.y - y) < radius + 8);
   if (hit.length) t.s.crates = t.s.crates.filter((c) => !hit.includes(c));
 }
@@ -727,6 +847,7 @@ function stride(t, bug, dir) {
 
 function drown(t, bug) {
   const corpse = bug.dead;
+  if (!corpse) fell(t, bug, "woda");
   bug.dead = true;
   bug.hp = 0;
   bug.moving = false;
@@ -745,7 +866,7 @@ function drown(t, bug) {
 }
 
 // Przesuwa ciało o (vx, vy) małymi krokami; zwraca normalną terenu przy zderzeniu.
-function advance(t, body, radiusBlocked) {
+export function advance(t, body, radiusBlocked) {
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(body.vx), Math.abs(body.vy))));
   for (let i = 0; i < steps; i++) {
     const x = body.x + body.vx / steps;
@@ -770,7 +891,7 @@ function normalAt(mask, x, y) {
   return d > 0.01 ? [nx / d, ny / d] : [0, -1];
 }
 
-function bounce(body, [nx, ny], keep) {
+export function bounce(body, [nx, ny], keep) {
   const dot = body.vx * nx + body.vy * ny;
   body.vx = (body.vx - 2 * dot * nx) * keep;
   body.vy = (body.vy - 2 * dot * ny) * keep;
@@ -794,7 +915,7 @@ function stepBug(t, bug) {
       if (active && t.jetOn && t.keys.jump && t.jet > 0) {
         bug.moving = true;
         bug.y -= 1;
-      } else if (active && !t.torch && !t.charging && !t.burst) {
+      } else if (active && !t.torch && !t.charging && !t.burst && !t.swarm) {
         const dir = (t.keys.right ? 1 : 0) - (t.keys.left ? 1 : 0);
         if (dir) walk(t, bug, dir);
       }
@@ -845,7 +966,8 @@ function stepBug(t, bug) {
       bounce(bug, normal, 0.4);
     } else {
       // Obrażenia od upadku.
-      if (impact > SAFE_FALL && !t.jetOn && !rubber) damage(t, bug, Math.min(45, Math.round((impact - SAFE_FALL) * 7) + 2), "upadek");
+      if (impact > SAFE_FALL && !t.jetOn && !rubber && !bug.soft) damage(t, bug, Math.min(45, Math.round((impact - SAFE_FALL) * 7) + 2), "upadek");
+      if (normal[1] < -0.5) bug.soft = false;
       if (speed < 2.2 || impact < 1.6) {
         if (normal[1] < -0.5 && grounded(t.mask, bug)) {
           bug.vx = 0;
@@ -872,17 +994,18 @@ function stepBug(t, bug) {
   if (bug.y > t.s.water || bug.x < -40 || bug.x > W + 40) drown(t, bug);
 }
 
-const CONTACT = ["rocket", "bomb", "bottle", "acid", "drill", "hornet", "meteor"]; // wybuchają przy trafieniu
-const WEIGHTLESS = ["hornet", "meteor"];
+const CONTACT = ["rocket", "bomb", "bottle", "acid", "drill", "hornet", "wasp", "meteor", "meteorite"]; // wybuchają przy trafieniu
+const WEIGHTLESS = ["hornet", "wasp", "meteor", "meteorite"];
 
 // Jeden krok pocisku; false, gdy już go nie ma.
 function stepProjectile(t, p) {
   p.age += 1;
   if (["rocket", "bottle", "acid"].includes(p.kind)) p.vx += t.s.wind * 0.0045;
-  if (p.kind === "hornet") {
+  if (p.kind === "hornet" || p.kind === "wasp") {
     // Cel w powietrzu okrążałby bez końca i tura by się nie skończyła.
-    if (p.age > HORNET_TIRED) {
-      blast(t, "hornet", p.x, p.y);
+    const arrived = p.kind === "wasp" && chase(t, p);
+    if (arrived || p.age > (p.kind === "wasp" ? WASP_TIRED : HORNET_TIRED)) {
+      blast(t, p.kind, p.x, p.y);
       return false;
     }
     steerHornet(p);
@@ -897,6 +1020,7 @@ function stepProjectile(t, p) {
   else if (p.kind === "harpoon") flying = flyHarpoon(t, p);
   else if (p.kind === "roller") flying = stepRoller(t, p);
   else if (p.kind === "puddle") flying = stepPuddle(t, p);
+  else if (isHazard(p.kind)) flying = stepHazard(t, p);
   else flying = stepBouncing(t, p);
   if (!flying) return false;
 
@@ -917,7 +1041,8 @@ function flyToHit(t, p) {
   for (let i = 0; i < steps; i++) {
     p.x += p.vx / steps;
     p.y += p.vy / steps;
-    const onBug = t.s.bugs.some((b) => !b.dead && length(b.x - p.x, b.y - p.y) <= R + 2 && !(p.age < 6 && b.id === t.s.activeId));
+    if (p.kind === "wasp" && p.age < WASP_RISE) continue;
+    const onBug = t.s.bugs.some((b) => !b.dead && length(b.x - p.x, b.y - p.y) <= R + 2 && !(p.age < 6 && b.id === t.s.activeId)) || Boolean(barrelAt(t, p.x, p.y));
     const inside = solid(t.mask, p.x, p.y);
     if (!onBug && inside && p.kind === "drill" && drillOn(t, p)) return true;
     if (onBug || inside) {
@@ -956,14 +1081,25 @@ function steerHornet(p) {
   p.vy += ((dy / dist) * 5.4 - p.vy) * 0.07;
 }
 
+// Osa goni swojego żuka, a gdy go nie ma, leci w jedno miejsce. Zwraca true, gdy tam dotarła.
+function chase(t, p) {
+  const prey = t.s.bugs[p.prey];
+  if (prey && !prey.dead) p.goal = [prey.x, prey.y];
+  return p.age > WASP_RISE && length(p.goal[0] - p.x, p.goal[1] - p.y) < 9;
+}
+
 function shatter(t, p) {
   const speed = length(p.vx, p.vy) || 1;
   const x = p.x - (p.vx / speed) * 6;
   const y = p.y - (p.vy / speed) * 6;
-  for (let i = 0; i < 12; i++) {
-    t.projectiles.push({ kind: "flame", x, y, vx: (i - 5.5) * 0.34 + random(t.s) - 0.5, vy: -1.4 - random(t.s) * 1.8, life: 150 + randomInt(t.s, 0, 40), landed: false, fuse: 0, age: 0 });
-  }
+  flames(t, x, y, 12);
   t.fx.push({ type: "poof", x, y, color: ["#FFC93C", "#FF8A5B"] }, { type: "sound", name: "glass" });
+}
+
+export function flames(t, x, y, count) {
+  for (let i = 0; i < count; i++) {
+    t.projectiles.push({ kind: "flame", x, y, vx: (i - (count - 1) / 2) * 0.34 + random(t.s) - 0.5, vy: -1.4 - random(t.s) * 1.8, life: 150 + randomInt(t.s, 0, 40), landed: false, fuse: 0, age: 0 });
+  }
 }
 
 function stepFlame(t, p) {
@@ -1098,7 +1234,7 @@ function stepRoller(t, p) {
   return true;
 }
 
-function spill(t, p) {
+export function spill(t, p) {
   t.fx.push({ type: "poof", x: p.x, y: p.y, color: ["#B6F23C", "#6FBF1F"] }, { type: "sound", name: "glass" }, { type: "sound", name: "sizzle" });
   for (const bug of t.s.bugs) if (!bug.dead && length(bug.x - p.x, bug.y - p.y) < 34) damage(t, bug, 28, "kwas");
   t.projectiles.push({ kind: "puddle", x: p.x, y: p.y, vx: 0, vy: 0, life: 150, fuse: 0, age: 0 });
@@ -1197,6 +1333,27 @@ function stepBurst(t) {
   shootRay(t, t.aim + (random(t.s) * 2 - 1) * 4, 7, 5, 1.2);
   if (last && !t.hurt) {
     t.burst = null;
+    finishAttack(t);
+  }
+}
+
+// Furia: osy wylatują jedna po drugiej w górę, trochę w różne strony, a potem skręcają do celu.
+function stepSwarm(t) {
+  const { swarm } = t;
+  swarm.wait -= 1;
+  if (swarm.wait > 0) return;
+  swarm.wait = 7;
+  swarm.left -= 1;
+  const bug = activeBug(t);
+  const [dx, dy] = aimVector(t, 45 + random(t.s) * 70);
+  const goal = [swarm.goal[0] + random(t.s) * 44 - 22, swarm.goal[1] + random(t.s) * 24 - 12];
+  const far = (b) => length(b.x - swarm.goal[0], b.y - swarm.goal[1]);
+  const foes = t.s.bugs.filter((b) => !b.dead && b.team !== bug.team && far(b) < WASP_SIGHT).sort((a, b) => far(a) - far(b) || a.id - b.id);
+  const prey = foes.length ? foes[swarm.left % foes.length].id : -1;
+  t.projectiles.push({ kind: "wasp", prey, x: bug.x + dx * (R + 3), y: bug.y + dy * (R + 3), vx: dx * 4.8, vy: dy * 4.8, goal, fuse: 0, age: 0 });
+  t.fx.push({ type: "sound", name: "wasp" });
+  if (swarm.left <= 0) {
+    t.swarm = null;
     finishAttack(t);
   }
 }
@@ -1314,6 +1471,7 @@ function stepSaw(t) {
 const gibs = (t, bug, n, power, kinds) => t.fx.push({ type: "gibs", x: bug.x, y: bug.y - 2, n, power, kinds, team: bug.team });
 
 function die(t, bug, kind) {
+  fell(t, bug);
   Object.assign(bug, { hp: 0, dead: true, moving: false, flat: 0, death: kind, dying: DYING[kind] });
   t.fx.push({ type: "sound", name: "scream" });
   if (bug.id === t.s.activeId) endMove(t);
@@ -1513,6 +1671,7 @@ function stepCut(t) {
 const blood = (t, x, y, vx, vy, n) => t.fx.push({ type: "blood", x, y, vx, vy, n });
 
 function behead(t, victim, dir) {
+  fell(t, victim);
   Object.assign(victim, { hp: 0, dead: true, beheaded: true, moving: false, slump: SLUMP });
   victim.head = { x: victim.x + victim.facing * 5, y: victim.y - 5, vx: dir * 1.1, vy: -3.3, a: 0, moving: true };
   activeBug(t).bloody = true;
@@ -1622,6 +1781,9 @@ export function step(t) {
   if (t.torch) stepTorch(t);
   if (t.plane) stepPlane(t);
   if (t.burst) stepBurst(t);
+  if (t.swarm) stepSwarm(t);
+  if (t.ghost) stepGhost(t);
+  if (t.omen) stepOmen(t);
   if (t.run) stepRun(t);
   if (t.cut) stepCut(t);
   for (const other of t.s.bugs) stepBug(t, other);
@@ -1632,6 +1794,7 @@ export function step(t) {
   for (const p of flying) if (stepProjectile(t, p)) t.projectiles.push(p);
   burnBugs(t);
   stepMines(t);
+  stepProps(t);
   stepCrates(t);
 
   if (t.phase === "aim" || t.phase === "retreat") {
@@ -1640,7 +1803,7 @@ export function step(t) {
     if (t.timer <= 0) {
       t.phase = "settle";
       dropGear(t);
-    } else if (bug.dead) {
+    } else if (bug.dead && !t.ghost) {
       t.phase = "settle";
     }
   } else if (t.phase === "settle") {
@@ -1649,9 +1812,13 @@ export function step(t) {
 }
 
 function settle(t) {
-  const busy = t.projectiles.length || t.plane || t.s.mines.some((m) => m.fuse) || t.s.bugs.some((b) => (!b.dead && b.moving) || b.held || b.slump || b.dying || b.sinking || b.head?.moving);
+  const busy = t.projectiles.length || t.plane || t.omen || propsBusy(t) || t.s.mines.some((m) => m.fuse) || t.s.bugs.some((b) => (!b.dead && b.moving) || b.held || b.slump || b.dying || b.sinking || b.head?.moving);
   t.quiet = busy ? 0 : t.quiet + 1;
   if (t.quiet < TPS * 0.75) return;
+  if (judge(t)) {
+    t.quiet = -APPLAUSE;
+    return;
+  }
   // Pokonane żuki giną po kolei.
   const fallen = t.s.bugs.find((b) => !b.dead && b.hp <= 0);
   if (fallen && t.s.gore) {
@@ -1664,6 +1831,10 @@ function settle(t) {
   if (fallen) {
     fallen.dead = true;
     explode(t, fallen.x, fallen.y, 24, 20, 4);
+    t.quiet = 0;
+    return;
+  }
+  if (startOmen(t)) {
     t.quiet = 0;
     return;
   }
@@ -1683,6 +1854,7 @@ export function nextSnapshot(t) {
   }));
   s.crates = s.crates.map((c) => ({ x: c.x, y: c.y, gift: c.gift }));
   s.mines = s.mines.map((m) => ({ x: round2(m.x), y: m.y }));
+  if (s.props) s.props = snapshotProps(s.props);
   s.turnNo += 1;
   return passTurn(s, t.mask);
 }
@@ -1694,9 +1866,15 @@ function passTurn(s, mask) {
     s.winner = left[0] ?? "remis";
     return s;
   }
-  // Kolejna drużyna, która ma jeszcze jakiegoś żuka.
+  // Kolejna drużyna, która ma jeszcze jakiegoś żuka. W trzy i cztery osoby także ta bez żuków, jako duch.
   do s.team = teams[(teams.indexOf(s.team) + 1) % teams.length];
-  while (!left.includes(s.team));
+  while (!left.includes(s.team) && !(s.chaos && teams.length > 2));
+  if (s.chaos) s.ghost = !left.includes(s.team);
+  if (s.ghost) {
+    s.activeId = s.bugs.find((b) => b.team === s.team).id;
+    if (s.event && !EVENT[s.event.id].round) s.event = null; // już się rozegrało
+    return s;
+  }
   const squad = s.bugs.filter((b) => b.team === s.team);
   for (let i = 0; i < squad.length; i++) {
     const index = (s.nextIdx[s.team] + i) % squad.length;
@@ -1707,18 +1885,19 @@ function passTurn(s, mask) {
     }
   }
   s.wind = rollWind(s);
-  if (s.turnNo >= suddenDeathTurn(teams.length)) s.water -= 14;
+  if (s.gust) s.wind = s.gust; // wicher ducha
+  delete s.gust;
+  if (s.chaos) forecast(s, left.length, suddenDeathTurn(teams.length));
+  else if (s.turnNo >= suddenDeathTurn(teams.length)) s.water -= 14;
   const skulls = s.crates.filter(isSkull).length;
   if (s.turnNo >= 2 && s.crates.length - skulls < CRATE_LIMIT && random(s) < 0.35) dropCrate(s, mask);
   if (s.gore && skulls < SKULL_LIMIT && random(s) < SKULL_CHANCE) dropCrate(s, mask, true, true);
+  if (s.chaos) supplyProps(s, mask);
   return s;
 }
 
 // falling: skrzynka zaczyna na górze i opada na spadochronie, zamiast od razu stać na ziemi.
-function dropCrate(s, mask, falling = false, skull = false) {
-  // Tylko to, czego da się użyć na tej mapie i w tej partii.
-  const weapons = Object.keys(s.ammo.a).filter((id) => Boolean(WEAPON[id].extra) === skull);
-  const gifts = skull ? weapons : ["hp", "hp", "hp", "hp", "hp", ...weapons];
+export function dropCrate(s, mask, falling = false, skull = false) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const x = randomInt(s, 120, W - 120);
     let y = 20;
@@ -1727,9 +1906,16 @@ function dropCrate(s, mask, falling = false, skull = false) {
     while (y < s.water && !solid(mask, x, y + 8)) y++;
     if (y >= s.water - 10 || solid(mask, x, y)) continue;
     if (s.bugs.some((b) => !b.dead && length(b.x - x, b.y - y) < 40)) continue;
-    s.crates.push({ x, y: falling ? top : y, gift: gifts[randomInt(s, 0, gifts.length - 1)], ...(skull ? { fresh: true } : {}) }); // fresh: tylko w pierwszej turze
+    s.crates.push({ x, y: falling ? top : y, gift: giftFor(s, skull), ...(skull ? { fresh: true } : {}) }); // fresh: tylko w pierwszej turze
     return;
   }
+}
+
+// Zawartość skrzynki: tylko to, czego da się użyć na tej mapie i w tej partii.
+export function giftFor(s, skull) {
+  const weapons = Object.keys(s.ammo.a).filter((id) => Boolean(WEAPON[id].extra) === skull);
+  const gifts = skull ? weapons : ["hp", "hp", "hp", "hp", "hp", ...weapons];
+  return gifts[randomInt(s, 0, gifts.length - 1)];
 }
 
 // Przeciwnik zniknął: tura przepada bez ruchu.

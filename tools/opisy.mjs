@@ -209,6 +209,7 @@ export const DESCRIPTIONS = {
     text: [
       "Drużyny żuków na mapie, która rozpada się od wybuchów. Na zmianę ruszacie się, celujecie z poprawką na wiatr i strzelacie, aż zostanie jedna drużyna.",
       "Jest siedem map i dwadzieścia pięć rodzajów broni i sprzętu. Można grać na jednym urządzeniu albo na kilku telefonach, wtedy także z czatem.",
+      "Na mapie stoją beczki i trampoliny, co kilka tur coś się dzieje (trzęsienie ziemi, tornado, deszcz min), a każda mapa kończy się inaczej. Kto oberwie, zbiera furię na jeden superatak, a w trzy i cztery osoby pokonana drużyna wraca jako duch.",
     ],
     faq: [
       ["Ile osób może grać?", "Dwie, trzy albo cztery. Każda ma własną drużynę żuków."],

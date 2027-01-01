@@ -5,6 +5,20 @@ const INK = "#120F3D";
 const line = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
 
 const ART = {
+  furia: `
+    <path d="M16 1 L20 8 L28 5 L25 13 L31 18 L24 20 L25 29 L17 24 L9 30 L9 21 L1 18 L7 13 L4 5 L12 8 Z" fill="#FF4D6D" ${line}/>
+    <ellipse cx="16" cy="17" rx="6.5" ry="5" fill="#FFC93C" ${line}/>
+    <path d="M14 12.4 V21.6 M18 12.4 V21.6" stroke="${INK}" stroke-width="2"/>`,
+  skrzynka: `
+    <path d="M5 13 Q5 2 16 2 Q27 2 27 13 Z" fill="#FF4D6D" ${line}/>
+    <path d="M12 13 Q12 5 16 2 Q20 5 20 13 Z" fill="#FFF4D6" ${line}/>
+    <path d="M5 13 L11 19 M27 13 L21 19" fill="none" ${line}/>
+    <rect x="9" y="18" width="14" height="12" rx="2" fill="#E0A452" ${line}/>
+    <path d="M9 24 H23" fill="none" ${line}/>`,
+  wicher: `
+    <path d="M2 11 H19 Q25 11 25 6.5 Q25 3 21.5 3 Q18.5 3 18.5 6" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M5 17 H26 M2 23 H17 Q22 23 22 27 Q22 30 19 30" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
+    <path d="M2 11 H19 Q25 11 25 6.5 Q25 3 21.5 3 Q18.5 3 18.5 6 M5 17 H26 M2 23 H17 Q22 23 22 27 Q22 30 19 30" fill="none" stroke="#9FD8FF" stroke-width="2.8" stroke-linecap="round"/>`,
   rakieta: `
     <path d="M9 12 L3 8 L5 16 L3 24 L9 20 Z" fill="#FF4D6D" ${line}/>
     <path d="M8 11 H20 Q29 13 30 16 Q29 19 20 21 H8 Z" fill="#F2F4FF" ${line}/>

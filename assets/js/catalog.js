@@ -651,7 +651,7 @@ export const games = [
   {
     slug: "bitwa",
     name: "Bitwa",
-    pitch: "Od dwóch do czterech drużyn żuków na mapie, która rozpada się od wybuchów. Siedem map, dwadzieścia pięć rodzajów broni i sprzętu, a na kilku telefonach także czat.",
+    pitch: "Od dwóch do czterech drużyn żuków na mapie, która rozpada się od wybuchów. Siedem map, dwadzieścia pięć rodzajów broni i sprzętu, beczki, tornada i duchy, a na kilku telefonach także czat.",
     keywords: "worms, wormsy, robaki, armageddon, hedgewars, scorched earth, artyleria, strzelanka, strzelanie, wojna, walka, bazooka, granaty, czołgi",
     category: "arcade",
     players: "2–4",

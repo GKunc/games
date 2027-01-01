@@ -8,7 +8,10 @@ import { emptyRoom, reduce, isOutdated, canJoin, canStart, RULES, MAX_PLAYERS } 
 import { createTerrain, createEffects, addEffect, stepEffects, draw, mapPreview } from "./rysowanie.js";
 import { TEAM_COLOR } from "./zuk.js";
 import { iconSvg } from "./ikony.js";
-import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
+import { play, unlockSound, listenForTouch, isMuted, toggleMuted } from "./dzwieki.js";
+import { CALLS, say, hush, primeVoice } from "./spiker.js";
+import { eventNext, eventNow } from "./wydarzenia.js";
+import { hauntsOn } from "./duch.js";
 
 // ---------- Pomocnicze ----------
 
@@ -25,6 +28,10 @@ const PING_EVERY = 1000;      // jak często dajemy znać, że tura trwa, gdy ni
 const NOTICE_FOR = 4000;      // jak długo widać napis o rzuconym kodzie (przy kilku kodach dłużej)
 const SKIP_AFTER = 40000;     // po takim czasie bez wieści można pominąć turę przeciwnika
 const SKIP_AWAY = 12000;      // a po takim, gdy poprzednią też przespał
+const SKIP_GHOST = 9000;      // tura ducha mija sama, gdy jego telefon śpi: po takim czasie
+const SKIP_GHOST_AWAY = 2500; // albo po takim, gdy spał już poprzednio
+const CALL_FOR = 1700;        // jak długo widać zawołanie spikera
+const CALL_RUSH = 900;        // i jak długo, gdy czeka już następne
 
 const escape = (text) => String(text).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const randomBytes = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -261,7 +268,11 @@ function renderStart() {
           <li>Każda osoba ma swoją drużynę: we dwoje po cztery żuki, w trzy i cztery osoby po trzy. Żuk ma ${S.START_HP} punktów życia, a w turze steruje się jednym, po kolei.</li>
           <li>Masz ${S.TURN_SECONDS} sekund: chodź, skacz, wybierz broń, wyceluj i strzel. Po strzale zostają ${S.RETREAT_SECONDS} sekundy na ucieczkę.</li>
           <li>Wybuchy niszczą teren i odrzucają. Upadek z wysoka boli, a woda kończy grę żuka od razu. Jeśli oberwiesz we własnej turze, tracisz resztę ruchu.</li>
-          <li>Zbieraj skrzynki: leczą albo dokładają broń, także taką, której nie ma na początku. Po ${S.suddenDeathTurn(2)} turach woda zaczyna się podnosić (we troje po ${S.suddenDeathTurn(3)}, we czworo po ${S.suddenDeathTurn(4)}).</li>
+          <li>Zbieraj skrzynki: leczą albo dokładają broń, także taką, której nie ma na początku. Czerwone beczki wybuchają, zielone rozlewają kwas, a trampoliny wybijają w górę.</li>
+          <li>Każde stracone życie napełnia pasek furii drużyny. Pełny daje Furię, czyli osiem wściekłych os naraz.</li>
+          <li>Co kilka tur coś się dzieje: tornado, trzęsienie ziemi, deszcz min, mgła. Zapowiedź widać turę wcześniej, pod zegarem.</li>
+          <li>Po ${S.suddenDeathTurn(2)} turach zaczyna się finał (we troje po ${S.suddenDeathTurn(3)}, we czworo po ${S.suddenDeathTurn(4)}), na każdej mapie inny. Wtedy podnosi się też woda.</li>
+          <li>W trzy i cztery osoby ten, kto stracił wszystkie żuki, gra dalej jako duch. Raz na kolejkę zrzuca minę albo skrzynkę albo zmienia wiatr.</li>
           <li>Sterowanie: przyciski na ekranie albo klawiatura (strzałki, Enter skok, Backspace salto, spacja ogień, Q broń, 1–5 czas lontu, T czat). Dotknij mapy, żeby wycelować, przeciągnij, żeby się rozejrzeć.</li>
           <li>Na kilku telefonach możecie do siebie pisać. Czat otwiera dymek z prawej strony, a nowa wiadomość na chwilę pojawia się na mapie.</li>
         </ol>
@@ -470,10 +481,11 @@ const ARENA = `
     <canvas aria-label="Pole bitwy"></canvas>
     <div class="hud">
       <div class="hud-side"></div>
-      <div class="hud-middle"><span class="hud-time"></span><span class="hud-wind"></span></div>
+      <div class="hud-middle"><span class="hud-time"></span><span class="hud-wind"></span><span class="hud-omens"><span class="hud-omen" hidden></span><span class="hud-omen is-next" hidden></span></span></div>
       <div class="hud-side"></div>
     </div>
     <p class="hud-message" role="status"></p>
+    <p class="hud-call" role="status"></p>
     <div class="tools">
       <a class="round" href="#" aria-label="Wyjdź z bitwy">✕</a>
       <button type="button" class="round" data-tool="sound"></button>
@@ -523,6 +535,9 @@ function createView() {
     codesOpen: false, // pole na magiczny kod na początku tury
     codeNote: "",     // co zrobił ostatni kod
     notice: null,     // { text, until }: napis o kodzie, widoczny u wszystkich graczy
+    calls: [],        // zawołania spikera, które czekają na swoją kolej: { text, say, sound, team }
+    callSince: 0,     // od kiedy widać obecne
+    skippedAt: 0,     // kiedy ostatnio pominęliśmy śpiącego ducha
     chat: game.mode === "online" ? mountChat({ root, tools: root.querySelector(".tools"), send: (text) => game.outbox.add(text), onMessage: () => play("message") }) : null,
   };
   bindArena(view);
@@ -556,7 +571,13 @@ function loadTurn(view, snapshot, turnNo, match) {
     view.terrain = createTerrain(view.turn.mask, snapshot.seed, snapshot.map);
     for (const bug of snapshot.bugs) if ((bug.beheaded || (bug.death && bug.death !== "spalony")) && !bug.drowned) view.terrain.pool([bug.x, bug.y + S.R, 18]);
   }
-  if (view.match !== match) buildHud(view, S.teamsOf(snapshot));
+  if (view.match !== match) {
+    buildHud(view, S.teamsOf(snapshot));
+    view.effects = createEffects();
+    view.calls = [];
+  } else if (snapshot.winner) {
+    announce(view, "wygrana");
+  }
   view.match = match;
   view.turnNo = turnNo;
   view.events = [];
@@ -608,6 +629,33 @@ function applyInputs(view, events) {
   }
 }
 
+// Spiker: napis na środku, sygnał i głos. Zawołania idą po kolei, a gdy jest ich za dużo, przepadają najstarsze.
+function announce(view, id, team) {
+  const { text, say: spoken, sound } = CALLS[id];
+  view.calls.push({ text: text.replace("{kto}", team ? nameOf(team) : ""), say: spoken ?? text, sound, team });
+  if (view.calls.length > 3) view.calls.shift();
+}
+
+function showCalls(view, now) {
+  const age = now - view.callSince;
+  const el = view.root.querySelector(".hud-call");
+  if (!view.calls.length) {
+    if (age > CALL_FOR && el.textContent) el.textContent = "";
+    return;
+  }
+  if (age < CALL_RUSH) return;
+  const call = view.calls.shift();
+  view.callSince = now;
+  el.textContent = call.text;
+  el.style.setProperty("--team", call.team ? TEAM_COLOR[call.team] : "var(--team-d)");
+  // Animacja od nowa, także gdy poprzedni napis jeszcze wisi.
+  el.classList.remove("is-new");
+  void el.offsetWidth;
+  el.classList.add("is-new");
+  play(call.sound);
+  if (!isMuted()) say(call.say);
+}
+
 function showFx(view, loud = true) {
   const turn = view.turn;
   const spells = []; // na inne telefony kilka kodów dociera naraz
@@ -616,6 +664,7 @@ function showFx(view, loud = true) {
     if (fx.type === "pool") view.terrain.pool([fx.x, fx.y, fx.r]);
     if (!loud) continue;
     if (fx.type === "sound") play(fx.name, fx.r);
+    else if (fx.type === "call") announce(view, fx.id, fx.team);
     else if (fx.type === "code") spells.push(codeText(fx.id, fx.on));
     else if (fx.type === "skull") {
       const now = performance.now();
@@ -692,12 +741,15 @@ function simulate(view, steps, now) {
     if (state.snapshot.winner) return;
     if (mySeat() === state.snapshot.team) {
       // Gram. Czas rusza dopiero po pierwszym dotknięciu, żeby nikt nie tracił tury z uśpionym telefonem.
+      // Duch na swoim telefonie rusza od razu, żeby pozostali nie czekali na kogoś, kto już odpadł.
+      if (!view.started && view.turn.ghost && game.mode === "online") view.started = true;
       if (!view.started) return;
       for (let i = 0; i < steps && !view.turn.done; i++) advanceTurn(view, view.events);
       if (view.turn.done) finishTurn(view, now);
       else flush(view, now);
     } else {
       replay(view, state.live, steps);
+      skipGhost(view, now);
     }
   } else if (state.last?.turnNo === view.turnNo) {
     // Przeciwnik skończył turę: dooglądamy ją i przechodzimy do następnej.
@@ -707,6 +759,15 @@ function simulate(view, steps, now) {
       if (!state.snapshot.winner && mySeat() === state.snapshot.team) play("turn");
     }
   }
+}
+
+// Śpiącego ducha pomijamy bez pytania. Gdy zrobi to kilka telefonów naraz, pokój przyjmie tylko pierwsze pominięcie.
+function skipGhost(view, now) {
+  const state = game.room.state;
+  if (!view.turn.ghost || !mySeat() || now - view.skippedAt < 3000) return;
+  if (now - view.heardAt < (state.away?.includes(state.snapshot.team) ? SKIP_GHOST_AWAY : SKIP_GHOST)) return;
+  view.skippedAt = now;
+  game.room.dispatch({ t: "skip", by: game.me.id, turnNo: view.turnNo });
 }
 
 function replay(view, log, steps) {
@@ -731,7 +792,8 @@ function moveCamera(view) {
   const closeUp = Math.max(close, !prey?.dead ? Math.min(5, height / 125, width / 110) : Math.min(4, height / 165, width / 150));
   const chase = Math.max(close, Math.min(2.6, height / 240, width / 230)); // bieg z piłą, walec i lot z harpunem
   const gory = turn.run || ["roller", "puddle"].includes(flying?.kind) || flying?.hooked?.length;
-  const scale = prey ? closeUp : gory ? chase : camera.overview ? fit : (camera.zoom ?? close);
+  const wide = Math.max(fit, close * 0.55); // wydarzenia i finał dzieją się na całej mapie
+  const scale = prey ? closeUp : turn.omen ? wide : gory ? chase : camera.overview ? fit : (camera.zoom ?? close);
   camera.scale += (scale - camera.scale) * 0.15;
 
   let target;
@@ -741,7 +803,10 @@ function moveCamera(view) {
     const between = (from, to) => from + Math.max(-28, Math.min(28, (to - from) / 2));
     target = { x: between(prey.x, head.x), y: prey.sinking ? turn.s.water - 8 : between(prey.y, head.y) - 8 };
     camera.free = 0;
-  } else if (camera.overview && !gory) target = { x: S.W / 2, y: S.H / 2 };
+  } else if (turn.omen?.id === "tornado") target = { x: turn.omen.x, y: S.H / 2 };
+  else if (turn.omen && !flying) target = { x: view.effects.bolts[0]?.x ?? camera.x, y: S.H / 2 };
+  else if (camera.overview && !gory) target = { x: S.W / 2, y: S.H / 2 };
+  else if (turn.ghost && !flying) target = turn.ghost;
   else if (flying) target = flying;
   else if (turn.plane) target = { x: turn.plane.goal, y: 300 };
   else if (camera.free > 0) camera.free -= 1;
@@ -772,6 +837,7 @@ function toWorld(view, clientX, clientY) {
 function tapMap(view, clientX, clientY) {
   if (!iPlay(view)) return;
   const [x, y] = toWorld(view, clientX, clientY);
+  if (view.turn.ghost) return command("target", Math.round(x), Math.round(y));
   const weapon = S.WEAPONS.find((w) => w.id === view.turn.weapon);
   if (weapon.target) return command("target", Math.round(x), Math.round(y));
   if (view.turn.rope) return;
@@ -840,7 +906,7 @@ function bindArena(view) {
     sound.setAttribute("aria-label", isMuted() ? "Włącz dźwięk" : "Wycisz");
   };
   sound.addEventListener("click", () => {
-    toggleMuted();
+    if (toggleMuted()) hush();
     unlockSound();
     paintSound();
   });
@@ -901,6 +967,9 @@ function bindArena(view) {
     unlockSound();
     if (action === "start") {
       view.started = true;
+    } else if (action === "rest") {
+      command("weapon", "pas");
+      command("down", "fire");
     } else if (action === "codes") {
       view.codesOpen = true;
       updateHud(view, performance.now());
@@ -940,10 +1009,17 @@ function toggleWeapons(view) {
     return;
   }
   const { turn } = view;
+  panel.classList.toggle("is-short", Boolean(turn.ghost));
+  if (turn.ghost) {
+    panel.innerHTML = `<div class="weapon-list">${hauntsOn(turn.s.map).map((h) => `<button type="button" class="weapon" data-weapon="${h.id}" aria-pressed="${h.id === turn.weapon}">${iconSvg(h.id)}${h.name}</button>`).join("")}</div>`;
+    panel.hidden = false;
+    return;
+  }
   panel.innerHTML = `
-    <div class="weapon-list">${S.WEAPONS.map((w) => {
+    <div class="weapon-list">${S.WEAPONS.filter((w) => !w.fury || turn.s.fury).map((w) => {
       const left = S.ammoLeft(turn, w.id);
-      return `<button type="button" class="weapon" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${iconSvg(w.id)}${w.name}<small>${left < 0 ? "∞" : w.extra && !left && turn.s.gore ? iconSvg("czaszka") : left}</small></button>`;
+      const count = w.fury ? `${furyPercent(turn.s, turn.s.team)}%` : left < 0 ? "∞" : w.extra && !left && turn.s.gore ? iconSvg("czaszka") : left;
+      return `<button type="button" class="weapon${w.fury ? " is-fury" : ""}" data-weapon="${w.id}" aria-pressed="${w.id === turn.weapon}" ${left === 0 ? "disabled" : ""}>${iconSvg(w.id)}${w.name}<small>${count}</small></button>`;
     }).join("")}</div>
     ${turn.s.gore ? `<p class="weapon-note">${iconSvg("czaszka")} Tylko ze skrzynki z czaszką. Często spada z nieba.</p>` : ""}
     <div class="fuses">Lont:${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="weapon" data-fuse="${n}" aria-pressed="${n === turn.fuse}">${n} s</button>`).join("")}</div>`;
@@ -952,9 +1028,14 @@ function toggleWeapons(view) {
 
 // ---------- Napisy na ekranie ----------
 
+const furyPercent = (s, team) => Math.floor((100 * (s.fury?.[team] ?? 0)) / S.FURY_FULL);
+
 const setText = (el, text) => {
   if (el.textContent !== text) el.textContent = text;
 };
+
+// Broń w łapkach albo to, co wybrał duch.
+const heldWeapon = (turn) => (turn.ghost ? hauntsOn(turn.s.map) : S.WEAPONS).find((w) => w.id === turn.weapon);
 
 function updateHud(view, now) {
   const { root, turn } = view;
@@ -966,10 +1047,11 @@ function updateHud(view, now) {
     const team = el.dataset.team;
     const squad = s.bugs.filter((b) => b.team === team);
     const hp = squad.reduce((sum, b) => sum + (b.dead ? 0 : b.hp), 0);
-    const html = `<span style="color:${TEAM_COLOR[team]}">${escape(nameOf(team))}</span><div class="hud-bar"><i style="width:${Math.min(100, (100 * hp) / (squad.length * S.START_HP))}%;background:${TEAM_COLOR[team]}"></i></div>`;
+    const html = `<span style="color:${TEAM_COLOR[team]}">${escape(nameOf(team))}</span><div class="hud-bar"><i style="width:${Math.min(100, (100 * hp) / (squad.length * S.START_HP))}%;background:${TEAM_COLOR[team]}"></i></div>${s.fury ? `<div class="hud-fury" title="Furia"><i style="width:${furyPercent(s, team)}%"></i></div>` : ""}`;
     if (el.dataset.html !== html) el.innerHTML = el.dataset.html = html;
     el.classList.toggle("is-turn", team === s.team);
     el.classList.toggle("is-out", squad.every((b) => b.dead));
+    el.classList.toggle("is-furious", furyPercent(s, team) >= 100);
   }
 
   const time = root.querySelector(".hud-time");
@@ -978,13 +1060,22 @@ function updateHud(view, now) {
   time.classList.toggle("is-low", turn.phase === "retreat" || (turn.phase === "aim" && turn.timer <= 10 * S.TPS));
   const arrows = s.wind === 0 ? "cisza" : (s.wind > 0 ? "▶" : "◀").repeat(Math.ceil(Math.abs(s.wind) / 3.5));
   setText(root.querySelector(".hud-wind"), `Wiatr ${arrows}`);
+  // Co trwa i co będzie za turę.
+  const omens = s.winner ? [] : [eventNow(s)?.short, eventNext(s) && `Za turę: ${eventNext(s).short}`];
+  for (const [i, el] of root.querySelectorAll(".hud-omen").entries()) {
+    setText(el, omens[i] || "");
+    el.hidden = !omens[i];
+  }
+  root.dataset.omens = omens.filter(Boolean).length;
+  showCalls(view, now);
 
-  const weapon = S.WEAPONS.find((w) => w.id === turn.weapon);
-  const left = S.ammoLeft(turn, weapon.id);
+  const weapon = heldWeapon(turn);
+  const left = turn.ghost ? -1 : S.ammoLeft(turn, weapon.id);
   const current = root.querySelector('[data-tool="weapons"]');
   const currentHtml = `${iconSvg(weapon.id)}<span>${weapon.name}${left < 0 ? "" : ` (${left})`}${weapon.fuse ? ` · ${turn.fuse} s` : ""} ▾</span>`;
   if (current.dataset.html !== currentHtml) current.innerHTML = current.dataset.html = currentHtml;
   root.querySelector(".pad").classList.toggle("is-off", !playing);
+  root.querySelector(".pad").classList.toggle("is-ghost", Boolean(turn.ghost));
   if (!playing || turn.phase !== "aim") root.querySelector(".weapons").hidden = true;
 
   let message = "";
@@ -992,7 +1083,8 @@ function updateHud(view, now) {
   if (game.mode === "online" && !["host", "client"].includes(syncStatus.role)) message = describeStatus(syncStatus);
   else if (s.winner) message = "";
   else if (view.notice?.until > now && !turn.cut) message = view.notice.text; // sceny cięcia nie zasłaniamy
-  else if (!playing) message = view.turnNo === state.live.turnNo ? `Ruch: ${nameOf(s.team)} (${bug.name})` : "";
+  else if (!playing) message = view.turnNo === state.live.turnNo ? `Ruch: ${nameOf(s.team)} (${turn.ghost ? "duch" : bug.name})` : "";
+  else if (turn.ghost) message = view.started && turn.phase === "aim" ? weapon.hint : "";
   else if (turn.cut) message = "";
   else if (turn.run) message = "„Skok” działa.";
   else if (view.started && turn.phase === "aim") message = turn.shots === 1 ? "Jeszcze jeden strzał." : weapon.hint;
@@ -1017,11 +1109,15 @@ function updateOverlay(view, now, playing) {
       <div class="mode-actions">${mySeat() ? '<button type="button" class="btn" data-action="rematch">Rewanż</button>' : ""}${
         mySeat() && game.mode === "online" ? '<button type="button" class="btn-quiet" data-action="lobby">Zmień skład</button>' : ""
       }<a class="btn-quiet" href="#">Menu</a></div>`;
+  } else if (playing && !view.started && view.turn.ghost) {
+    html = game.mode === "online" ? "" : `<h2 style="color:${TEAM_COLOR[s.team]}">${TEAM_NAME[s.team]} zza grobu</h2>
+      <p>Nie macie już żuków, ale wasz duch może raz na kolejkę zrzucić minę albo skrzynkę albo zmienić wiatr.</p>
+      <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Strasz</button><button type="button" class="btn-quiet" data-action="rest">Pomiń</button></div>`;
   } else if (playing && !view.started) {
     const bug = s.bugs[s.activeId];
     html = `<h2 style="color:${TEAM_COLOR[s.team]}">${game.mode === "local" ? `${TEAM_NAME[s.team]}, wasza tura` : "Twoja tura"}</h2>
       <p>${s.turnNo < S.teamsOf(s).length && s.map ? `Mapa: ${mapName(s.map)}. ` : ""}Ruszasz żukiem ${bug.name}. Czas ruszy po dotknięciu.</p>
-      ${s.turnNo < 2 ? outdatedNote() : ""}${codesMarkup(view)}
+      ${forecastMarkup(s)}${s.turnNo < 2 ? outdatedNote() : ""}${codesMarkup(view)}
       <div class="mode-actions"><button type="button" class="btn btn-big" data-action="start">Do boju</button>${
         view.codesOpen || !codesWork() ? "" : '<button type="button" class="btn-quiet" data-action="codes">Magiczny kod</button>'
       }</div>`;
@@ -1035,6 +1131,13 @@ function updateOverlay(view, now, playing) {
     overlay.hidden = !html;
     paintPreviews(overlay);
   }
+}
+
+// Co się dzieje w tej turze, co będzie w następnej i czy Furia jest gotowa.
+function forecastMarkup(s) {
+  const line = (label, event) => (event ? `<p class="overlay-note"><strong>${label}${event.name}.</strong> ${event.text}</p>` : "");
+  const ready = furyPercent(s, s.team) >= 100 ? '<p class="overlay-note is-fury"><strong>Furia gotowa!</strong> Jest na początku listy broni.</p>' : "";
+  return ready + line(s.finale ? "Finał: " : "Teraz: ", eventNow(s)) + line("Za turę: ", eventNext(s));
 }
 
 // Telefon ze starszą wersją gry nie zna kodów i policzyłby turę inaczej.
@@ -1091,7 +1194,7 @@ function frame(now) {
     canvas.height = Math.round(height * ratio);
   }
   const turn = view.turn;
-  const aimable = S.WEAPONS.find((w) => w.id === turn.weapon).aim && turn.phase === "aim" && !turn.rope && !turn.s.winner;
+  const aimable = !turn.ghost && heldWeapon(turn).aim && turn.phase === "aim" && !turn.rope && !turn.s.winner;
   draw(canvas.getContext("2d"), { turn, terrain: view.terrain, effects: view.effects, camera: view.camera, width, height, time: now, aiming: aimable });
   updateHud(view, now);
 }
@@ -1177,6 +1280,7 @@ window.addEventListener("keyup", (event) => {
   if (key) release(key);
 });
 window.addEventListener("blur", releaseAll);
+listenForTouch(primeVoice);
 // Klawisz trzymany w chwili otwarcia czatu nie może zostać wciśnięty na stałe.
 window.addEventListener("focusin", (event) => event.target.closest("input") && releaseAll());
 window.addEventListener("hashchange", route);
