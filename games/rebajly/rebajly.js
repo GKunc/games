@@ -2,7 +2,7 @@ import * as Z from "./zasady.js";
 import * as T from "./teksty.js";
 import { createScene } from "./scena.js";
 import { SOUND_OFF, SOUND_ON, moveIcon } from "./ikony.js";
-import { isMuted, play, toggleMuted, unlockSound } from "./dzwieki.js";
+import { isMuted, listenForTouch, play, toggleMuted } from "./dzwieki.js";
 import { TEAM } from "./rycerz.js";
 import { createRoomGame, escape, plural } from "../../assets/js/room-game.js";
 import { createOutbox, mountChat } from "../../assets/js/chat.js";
@@ -482,8 +482,6 @@ function bindArena(view) {
     paintSound();
   });
   paintSound();
-  root.addEventListener("pointerdown", unlockSound);
-  root.addEventListener("keydown", unlockSound);
 
   view.panel.addEventListener("click", (event) => {
     const button = event.target.closest("button");
@@ -578,4 +576,5 @@ function tick(view, now) {
   if (view.phase === "plan") paint(view);
 }
 
+listenForTouch();
 table.run();

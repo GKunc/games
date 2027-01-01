@@ -7,7 +7,7 @@ import { LEVELS, createBot } from "./komputer.js";
 import { ARENAS } from "./areny.js";
 import { createStage } from "./scena.js";
 import { setDuo, releaseAll, takeMask, keyDown, keyUp, readPads, padHtml, bindPads } from "./sterowanie.js";
-import { play, unlockSound, isMuted, toggleMuted } from "./dzwieki.js";
+import { play, listenForTouch, isMuted, toggleMuted } from "./dzwieki.js";
 
 const app = document.getElementById("app");
 const START_TITLE = document.title; // tytuł z HTML, dłuższy, dla wyszukiwarek
@@ -282,8 +282,7 @@ function choose(mode) {
 
   root.addEventListener("click", (event) => {
     const button = event.target.closest("button");
-    if (!button) return unlockSound();
-    unlockSound();
+    if (!button) return;
     play("pick");
     if (button.dataset.fighter) {
       const side = Number(button.closest(".roster").dataset.side);
@@ -691,7 +690,6 @@ function finish(mode, winner) {
 }
 
 function onFightClick(event) {
-  unlockSound();
   const button = event.target.closest("button");
   if (!button) return;
   const { action, set, value, who } = button.dataset;
@@ -816,15 +814,14 @@ window.addEventListener("keydown", (event) => {
   if (view.paused || view.finished) return; // strzałki i litery należą wtedy do panelu
   if (keyDown(event)) {
     event.preventDefault();
-    unlockSound();
     setTouching(false);
   }
 });
 window.addEventListener("keyup", keyUp);
 window.addEventListener("pointerdown", (event) => {
-  unlockSound();
   if (event.pointerType === "touch") setTouching(true);
 }, { capture: true });
+listenForTouch();
 window.addEventListener("blur", releaseAll);
 window.addEventListener("resize", layout);
 document.addEventListener("visibilitychange", () => document.hidden && !view?.paused && pause());

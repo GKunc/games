@@ -1,25 +1,12 @@
 // Dźwięki bomby zrobione w Web Audio, bez plików. Gra je tylko telefon sapera.
 
-import { readJson, writeJson } from "../../assets/js/room-game.js";
+import { createSound } from "../../assets/js/dzwiek.js";
 
-const MUTE_KEY = "rozbrajanie:cisza";
 let context = null;
-let muted = Boolean(readJson(localStorage, MUTE_KEY));
 
-export const isMuted = () => muted;
-
-export function toggleMuted() {
-  muted = !muted;
-  writeJson(localStorage, MUTE_KEY, muted);
-}
-
-// Przeglądarka pozwala grać dopiero po dotknięciu ekranu.
-export function unlockSound() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
-  context ??= new Audio();
-  if (context.state === "suspended") context.resume().catch(() => {});
-}
+export const { isMuted, toggleMuted, listenForTouch } = createSound("rozbrajanie:cisza", (audio) => {
+  context = audio;
+});
 
 function tone(from, to, seconds, type, volume, delay = 0) {
   const at = context.currentTime + delay;
@@ -68,5 +55,5 @@ const SOUNDS = {
 };
 
 export function play(name, value) {
-  if (!muted && context?.state === "running") SOUNDS[name](value);
+  if (!isMuted() && context?.state === "running") SOUNDS[name](value);
 }

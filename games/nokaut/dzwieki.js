@@ -1,41 +1,18 @@
 // Dźwięki walki robione w Web Audio, bez plików.
 
-const MUTE_KEY = "nokaut:cisza";
+import { createSound } from "../../assets/js/dzwiek.js";
+
 let context = null;
 let out = null;
 let noiseBuffer = null;
-let muted = false;
-try {
-  muted = localStorage.getItem(MUTE_KEY) === "1";
-} catch {
-  // Bez zapisu dźwięk jest włączony.
-}
 
-export const isMuted = () => muted;
-
-export function toggleMuted() {
-  muted = !muted;
-  try {
-    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  } catch {
-    // Ustawienie zostanie do zamknięcia karty.
-  }
-  return muted;
-}
-
-// Przeglądarka pozwala grać dopiero po dotknięciu ekranu.
-export function unlockSound() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
-  if (!context) {
-    context = new Audio();
-    // Kompresor pilnuje, żeby kilka ciosów naraz nie trzeszczało.
-    out = context.createDynamicsCompressor();
-    out.threshold.value = -14;
-    out.connect(context.destination);
-  }
-  if (context.state === "suspended") context.resume();
-}
+export const { isMuted, toggleMuted, listenForTouch } = createSound("nokaut:cisza", (audio) => {
+  context = audio;
+  // Kompresor pilnuje, żeby kilka ciosów naraz nie trzeszczało.
+  out = context.createDynamicsCompressor();
+  out.threshold.value = -14;
+  out.connect(context.destination);
+});
 
 function tone(from, to, seconds, { type = "square", volume = 0.1, delay = 0, attack = 0.002 } = {}) {
   const at = context.currentTime + delay;
@@ -152,6 +129,6 @@ const SOUNDS = {
 };
 
 export function play(name, arg) {
-  if (muted || !context || context.state !== "running") return;
+  if (isMuted() || context?.state !== "running") return;
   SOUNDS[name]?.(arg);
 }

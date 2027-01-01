@@ -37,6 +37,7 @@ assets/js/chat.js           czat w pokoju gry na kilku telefonach (Bitwa, Statki
 assets/css/chat.css         wygląd czatu
 assets/js/team-rounds.js    silnik gier drużynowych na czas z telefonem w obiegu
 assets/js/room-game.js      gry w pokoju albo na jednym urządzeniu: ekran startowy, dołączanie, udostępnianie, zegar etapów (Literówka, Plątanina, Rębajły, Państwa-miasta, Na skali, Tajne misje, Rozbrajanie, Pierogarnia, Kreski, Głuchy rysunek)
+assets/js/dzwiek.js         odblokowanie dźwięku dotknięciem, powrót po przerwie i wyciszenie (Bitwa, Rębajły, Nokaut, Rozbrajanie, Na szczyt)
 assets/js/zegar.js          zegar etapu gry w pokoju: czyste funkcje, bez ekranu
 assets/js/losowe.js         losowanie, także z ziarna, z którego każdy telefon liczy to samo
 assets/js/slownik.js        słownik gier słownych: czy słowo istnieje, przeszukiwanie litera po literze

@@ -2,7 +2,7 @@ import * as Z from "./zasady.js";
 import { LEVELS } from "./bomba.js";
 import { MODULE_NAMES, PAGE_NAMES, pageMarkup, solutionMarkup } from "./instrukcja.js";
 import { bindModule, frameModule, moduleMarkup, updateModule } from "./moduly.js";
-import { isMuted, play as sound, toggleMuted, unlockSound } from "./dzwieki.js";
+import { isMuted, listenForTouch, play as sound, toggleMuted } from "./dzwieki.js";
 import { createRoomGame, escape, keepAwake, playerList, plural } from "../../assets/js/room-game.js";
 import { clockText } from "../../assets/js/zegar.js";
 
@@ -27,8 +27,7 @@ const table = createRoomGame({
 });
 const { app } = table;
 keepAwake(() => table.active && !table.isScreen && Z.playing(table.state, table.me?.id));
-document.addEventListener("pointerdown", unlockSound);
-document.addEventListener("keydown", unlockSound);
+listenForTouch();
 
 const minutes = (level) => clockText(level.time * 1000);
 const modulesText = (n) => `${n} ${plural(n, "moduł", "moduły", "modułów")}`;

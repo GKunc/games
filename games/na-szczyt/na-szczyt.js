@@ -479,6 +479,7 @@ function becomeScreen() {
     session.naming = false;
     return render();
   }
+  MUSIC.unlock(); // póki trwa kliknięcie, bo ekranu może już nikt nie dotknąć
   if (session.me?.id) send({ t: "leave" });
   enterAs({ id: randomId(), role: "screen" });
 }
@@ -569,6 +570,11 @@ document.addEventListener("click", (event) => {
     setMe(null);
     render();
   }
+});
+
+// Po blokadzie ekranu albo wyjściu do innej aplikacji dźwięk sam nie wraca.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && session?.me && isScreen()) MUSIC.unlock();
 });
 
 // ---------- Ekran startowy ----------

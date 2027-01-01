@@ -1,39 +1,16 @@
 // Dźwięki walki robione w Web Audio, bez plików.
 
-const MUTE_KEY = "rebajly:cisza";
+import { createSound } from "../../assets/js/dzwiek.js";
+
 let context = null;
 let output = null;
 let noiseBuffer = null;
-let muted = false;
-try {
-  muted = localStorage.getItem(MUTE_KEY) === "1";
-} catch {
-  // Bez zapisu dźwięk jest włączony.
-}
 
-export const isMuted = () => muted;
-
-export function toggleMuted() {
-  muted = !muted;
-  try {
-    localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  } catch {
-    // Ustawienie zostanie do zamknięcia karty.
-  }
-  return muted;
-}
-
-// Przeglądarka pozwala grać dopiero po dotknięciu ekranu.
-export function unlockSound() {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
-  if (!context) {
-    context = new Audio();
-    output = context.createDynamicsCompressor(); // kilka dźwięków naraz nie trzeszczy
-    output.connect(context.destination);
-  }
-  if (context.state === "suspended") context.resume();
-}
+export const { isMuted, toggleMuted, listenForTouch } = createSound("rebajly:cisza", (audio) => {
+  context = audio;
+  output = context.createDynamicsCompressor(); // kilka dźwięków naraz nie trzeszczy
+  output.connect(context.destination);
+});
 
 function envelope(at, seconds, volume, attack = 0.004) {
   const gain = context.createGain();
@@ -194,6 +171,6 @@ const SOUNDS = {
 };
 
 export function play(name) {
-  if (muted || !context || context.state !== "running") return;
+  if (isMuted() || context?.state !== "running") return;
   SOUNDS[name]?.();
 }
