@@ -243,6 +243,24 @@ body.is-playing .topbar {
   border-radius: 3px;
 }
 
+.hud-fury {
+  height: 0.28rem;
+  margin-top: 0.2rem;
+  border-radius: 2px;
+  background: rgb(242 244 255 / 0.14);
+}
+
+.hud-fury i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ff4d6d, #ffc93c);
+}
+
+.hud-team.is-furious {
+  box-shadow: 0 0 0 2px #ff4d6d, 0 0 14px 2px rgb(255 77 109 / 0.75);
+}
+
 .hud-team.is-turn {
   border-color: var(--ivory);
 }
@@ -277,6 +295,7 @@ body.is-playing .topbar {
 }
 
 .hud-middle {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -298,6 +317,94 @@ body.is-playing .topbar {
 
 .hud-wind {
   font-size: 0.8rem;
+}
+
+/* Poza układem paska, żeby szeroka etykieta nie spychała drużyn do nowej linii. */
+.hud-omens {
+  position: absolute;
+  top: calc(100% + 0.2rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.2rem;
+}
+
+.hud-omen {
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+  background: rgb(232 48 79 / 0.85);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.hud-omen.is-next {
+  background: #ffc93c;
+  color: var(--ink);
+}
+
+/* Na wąskim ekranie etykiety stoją jedna pod drugą, a reszta zjeżdża niżej. */
+@media (max-width: 35rem) {
+  .hud-omens {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .arena:not(.is-crowd)[data-omens="1"] {
+    --hud-more: 0.5rem;
+  }
+
+  .arena:not(.is-crowd)[data-omens="2"] {
+    --hud-more: 1.8rem;
+  }
+
+  /* Obok przycisków z prawej strony, a nie pod nimi. */
+  .arena .hud-message {
+    max-width: calc(100vw - 7.5rem);
+  }
+}
+
+/* Zawołanie spikera: wpada, chwilę stoi i znika samo. */
+.hud-call {
+  z-index: 1;
+  position: absolute;
+  top: max(27%, 7.4rem);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  max-width: 94vw;
+  color: var(--team, var(--team-d));
+  font-size: clamp(1.7rem, 7.5vmin, 3.4rem);
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-text-stroke: 0.22em var(--ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.hud-call.is-new {
+  animation: call 1.7s both;
+}
+
+.hud-call:empty {
+  display: none;
+}
+
+@keyframes call {
+  0% { opacity: 0; transform: scale(2.2) rotate(-5deg); }
+  12% { opacity: 1; transform: scale(0.94) rotate(-3deg); }
+  20%, 78% { opacity: 1; transform: scale(1) rotate(-3deg); }
+  100% { opacity: 0; transform: translateY(-1.2rem) rotate(-3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-call.is-new {
+    animation: none;
+  }
 }
 
 .hud-message {
@@ -406,6 +513,12 @@ body.is-playing .topbar {
   opacity: 0.35;
 }
 
+/* Duch nie skacze. */
+.pad.is-ghost [data-key="jump"],
+.pad.is-ghost [data-key="flip"] {
+  visibility: hidden;
+}
+
 .weapons {
   z-index: 2;
   position: absolute;
@@ -442,6 +555,16 @@ body.is-playing .topbar {
 
 .weapon[aria-pressed="true"] {
   background: var(--team-d);
+}
+
+.weapon.is-fury:enabled {
+  background: linear-gradient(#ffd95c, #ff6a82);
+}
+
+.weapon.is-fury small {
+  top: 0.05rem;
+  right: 0.25rem;
+  font-size: 0.66rem;
 }
 
 .weapon:disabled {
@@ -533,6 +656,10 @@ body.is-playing .topbar {
 
 .overlay-note {
   font-size: 0.9rem;
+}
+
+.overlay-note.is-fury strong {
+  color: #ff9bab;
 }
 
 /* ---------- Magiczne kody ---------- */
@@ -634,6 +761,10 @@ body.is-playing .topbar {
     inset: 3.5rem 10rem 0.5rem 9rem;
     max-width: 34rem;
     max-height: none;
+  }
+
+  .weapons.is-short {
+    bottom: auto;
   }
 
   .weapon-list {

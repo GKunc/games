@@ -5,6 +5,8 @@ import { generateTerrain } from "./mapy.js";
 import { themeOf } from "./motywy.js";
 import { iconImage } from "./ikony.js";
 import { TEAM_COLOR, INK, BLOOD, oval, drawBug } from "./zuk.js";
+import { drawBolt, drawFog, drawGhost, drawHazard, drawProp, drawRage, drawTornado } from "./dodatki.js";
+import { isHazard } from "./wydarzenia.js";
 import { drawChunk, drawChainsaw, drawCorpse, drawCut, drawCutHere, drawDeath, drawHarpoon, drawKnife, drawPuddle, drawRoller, drawSevered, drawSinking } from "./smierc.js";
 
 // ---------- Teren ----------
@@ -184,7 +186,7 @@ export function mapPreview(map) {
 // ---------- Efekty ----------
 
 export function createEffects() {
-  return { particles: [], smoke: [], texts: [], rings: [], beams: [], blood: [], chunks: [], lens: [], flash: 0, shake: 0 };
+  return { particles: [], smoke: [], texts: [], rings: [], beams: [], blood: [], chunks: [], lens: [], bolts: [], springs: [], flash: 0, shake: 0, fog: 0 };
 }
 
 export function addEffect(effects, fx, map) {
@@ -223,6 +225,18 @@ export function addEffect(effects, fx, map) {
     spray(fx.x, fx.y, 4, fx.color ?? ["#96624a", "#C79A78"], 4);
   } else if (fx.type === "build") {
     spray(fx.x, fx.y, 12, ["#E0A452", "#FFF4D6"], 4);
+  } else if (fx.type === "shake") {
+    effects.shake = Math.max(effects.shake, fx.power);
+  } else if (fx.type === "bolt") {
+    effects.bolts.push({ x: fx.x, y: fx.y, life: 22 });
+    effects.shake = Math.max(effects.shake, 9);
+  } else if (fx.type === "spring") {
+    effects.springs.push({ x: fx.x, y: fx.y, life: 24 });
+    spray(fx.x, fx.y, 6, ["#5B9BFF", "#FFF4D6"], 4);
+  } else if (fx.type === "gust") {
+    for (let i = 0; i < 26; i++) {
+      effects.particles.push({ x: fx.x, y: fx.y + (Math.random() - 0.5) * 50, vx: fx.dir * (5 + Math.random() * 7), vy: -1.5 - Math.random(), life: 30 + Math.random() * 20, size: 3, color: i % 2 ? "#DDE3F5" : "#9FD8FF" });
+    }
   } else if (fx.type === "punch") {
     spray(fx.x, fx.y, 10, "#FFF4D6", 4);
   } else if (fx.type === "text") {
@@ -337,8 +351,10 @@ export function stepEffects(effects, terrain) {
   effects.smoke = effects.smoke.filter((p) => p.age < p.life);
   for (const ring of effects.rings) ring.age += 1;
   effects.rings = effects.rings.filter((r) => r.age < 18);
-  for (const beam of effects.beams) beam.life -= 1;
-  effects.beams = effects.beams.filter((b) => b.life > 0);
+  for (const list of ["beams", "bolts", "springs"]) {
+    for (const item of effects[list]) item.life -= 1;
+    effects[list] = effects[list].filter((item) => item.life > 0);
+  }
   effects.shake *= 0.88;
 }
 
@@ -381,6 +397,7 @@ function drawLens(ctx, effects, width, height) {
 function drawHeld(ctx, turn) {
   const bug = activeBug(turn);
   const id = turn.weapon;
+  if (turn.ghost) return;
   if (id === "pila" && turn.phase === "aim" && (turn.run || !bug.moving)) {
     const shake = turn.run ? Math.random() - 0.5 : 0;
     ctx.save();
@@ -627,14 +644,18 @@ function drawProjectile(ctx, p, time) {
     ctx.moveTo(1 + twist, -3.5);
     ctx.lineTo(-1 + twist, 3.5);
     ctx.stroke();
-  } else if (p.kind === "hornet") {
+  } else if (isHazard(p.kind)) {
+    drawHazard(ctx, p);
+  } else if (p.kind === "hornet" || p.kind === "wasp") {
+    const angry = p.kind === "wasp";
     ctx.scale(p.vx < 0 ? -1 : 1, 1);
+    if (angry) ctx.scale(0.8, 0.8);
     ctx.rotate(Math.atan2(p.vy, Math.abs(p.vx)));
     const flap = Math.sin(time / 12) * 4;
     ctx.lineWidth = 1;
     oval(ctx, -1, -7 - flap / 2, 4, 5, "rgb(242 244 255 / 0.75)");
     ctx.lineWidth = 1.5;
-    oval(ctx, -2, 0, 9, 5, "#FFC93C");
+    oval(ctx, -2, 0, 9, 5, angry ? "#FF4D6D" : "#FFC93C");
     ctx.fillStyle = INK;
     ctx.fillRect(-6, -4, 2.5, 8);
     ctx.fillRect(-1, -5, 2.5, 10);
@@ -662,8 +683,9 @@ function drawProjectile(ctx, p, time) {
     ctx.fillRect(-7, -9, 8, 5);
     ctx.strokeRect(-7, -9, 8, 5);
     oval(ctx, 2.5, -9 - Math.random(), 1.6, 1.6, "#FFC93C", false);
-  } else if (p.kind === "meteor") {
+  } else if (p.kind === "meteor" || p.kind === "meteorite") {
     ctx.rotate(Math.atan2(p.vy, p.vx));
+    if (p.kind === "meteorite") ctx.scale(0.6, 0.6);
     for (let i = 5; i > 0; i--) oval(ctx, -i * 13, Math.sin(time / 40 + i) * 4, 19 - i * 2.4, 15 - i * 2, `rgb(255 ${220 - i * 32} 60 / ${0.7 - i * 0.1})`, false);
     oval(ctx, 0, 0, 20, 19, "#7A5566");
     oval(ctx, 6, -6, 5, 4, "#5A3C4E", false);
@@ -829,10 +851,19 @@ export function draw(ctx, view) {
 
   drawBackdrop(ctx, camera, time, theme);
   if (theme.clouds) drawClouds(ctx, time, s.wind, theme.clouds);
+  if (s.finale) {
+    // Finał widać po pociemniałym niebie.
+    ctx.fillStyle = "rgb(38 8 40 / 0.36)";
+    ctx.fillRect(camera.x - width / camera.scale, camera.y - height / camera.scale, (2 * width) / camera.scale, (2 * height) / camera.scale);
+  }
   drawWater(ctx, s.water, time, -8, theme.water.back);
   ctx.drawImage(terrain.canvas, 0, 0);
 
   for (const mine of s.mines) drawMine(ctx, mine, time);
+  for (const prop of s.props ?? []) {
+    const spring = effects.springs.find((f) => f.x === prop.x && f.y === prop.y);
+    drawProp(ctx, prop, time, spring ? Math.abs(Math.cos(spring.life / 3)) * (spring.life / 24) : 0);
+  }
   for (const crate of s.crates) drawCrate(ctx, crate, !solid(turn.mask, crate.x, crate.y + 8), time);
 
   if (turn.rope) {
@@ -858,11 +889,12 @@ export function draw(ctx, view) {
       drawDeath(ctx, bug, time);
       continue;
     }
-    const active = bug.id === s.activeId && turn.phase !== "done" && !s.winner;
+    const active = bug.id === s.activeId && !turn.ghost && turn.phase !== "done" && !s.winner;
     // W rytm dyskoteki podskakują i obracają się wszyscy poza tym, kto celuje.
     const dancing = disco && !active && !bug.dead && !bug.moving;
     const hop = dancing ? Math.abs(Math.sin(time / 170 + bug.id)) * 6 : 0;
     const facing = dancing ? (Math.sin(time / 340 + bug.id) > 0 ? 1 : -1) : bug.facing;
+    if (active && (turn.swarm || (turn.weapon === "furia" && turn.phase === "aim"))) drawRage(ctx, bug, time);
     ctx.save();
     if (bug.flat) {
       // Rozjechany, ale żywy: leży płasko, a potem sprężynuje z powrotem.
@@ -954,6 +986,7 @@ export function draw(ctx, view) {
   }
 
   for (const p of turn.projectiles) drawProjectile(ctx, p, time);
+  if (turn.omen?.id === "tornado") drawTornado(ctx, turn.omen, s.water, time);
 
   if (turn.plane) {
     ctx.save();
@@ -971,6 +1004,7 @@ export function draw(ctx, view) {
     ctx.restore();
   }
 
+  for (const bolt of effects.bolts) drawBolt(ctx, bolt);
   for (const beam of effects.beams) {
     ctx.strokeStyle = `rgb(255 244 214 / ${beam.life / 10})`;
     ctx.lineWidth = 2;
@@ -1019,6 +1053,20 @@ export function draw(ctx, view) {
   for (const bug of s.bugs) if (bug.sinking) drawSinking(ctx, bug, s.water, time);
   drawWater(ctx, s.water, time, 2, theme.water.front, theme.water.foam);
   if (theme.embers) drawEmbers(ctx, s.water, time);
+  // Mgła rzednie po strzale, żeby było widać, co się stało.
+  const foggy = s.event?.id !== "mgla" || s.winner ? 0 : turn.phase === "aim" ? 1 : 0.25;
+  effects.fog += (foggy - effects.fog) * 0.05;
+  if (effects.fog > 0.02) {
+    const holes = s.bugs.filter((b) => b.team === s.team && !b.dead).map((b) => ({ x: b.x, y: b.y, r: 210 }));
+    for (const p of turn.projectiles) holes.push({ x: p.x, y: p.y, r: 110 });
+    for (const ring of effects.rings) holes.push({ x: ring.x, y: ring.y, r: ring.r * 3.5 });
+    if (turn.ghost) holes.push({ x: turn.ghost.x, y: turn.ghost.y, r: 210 });
+    ctx.save();
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    drawFog(ctx, view, holes, effects.fog);
+    ctx.restore();
+  }
+  if (turn.ghost) drawGhost(ctx, turn.ghost, s.team, time);
   for (const t of effects.texts) label(ctx, t.x, t.y, t.text, t.color, 15);
   if (disco) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);

@@ -17,7 +17,7 @@ import { addMessage } from "../../assets/js/chat.js";
 // Podbij, gdy zmienią się mapy, bronie, fizyka, magiczne kody albo liczba drużyn. Zaraz po aktualizacji strony
 // jeden telefon może mieć jeszcze poprzednią wersję z pamięci. Taka para gra na pierwszej mapie i pierwszym
 // zestawem broni, które obie wersje liczą tak samo, i bez kodów. W trzy i cztery osoby grają tylko nowe wersje.
-export const RULES = 8;
+export const RULES = 9;
 
 export const MAX_PLAYERS = TEAMS.length;
 
